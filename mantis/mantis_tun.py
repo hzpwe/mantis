@@ -1,0 +1,262 @@
+"""MANTIS-TUN: Multi-RPC Failover Engine & Priority Fee Mode Controller for Solana Devnet."""
+
+from __future__ import annotations
+
+import os
+import threading
+import time
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+import requests
+
+PUBLIC_DEVNET_RPC = "https://api.devnet.solana.com"
+TRITON_DEVNET_RPC = "https://devnet.rpcpool.com"
+
+# Priority fee presets (micro-lamports per CU at 600,000 CU limit)
+# cheap: 0 priority fee -> 5,000 lamports/tx (0.000005 SOL)
+# fast:  50,000 micro-lamports/CU * 600,000 CU = 30,000 lamports priority -> 35,000 lamports/tx (0.000035 SOL)
+FEE_MODES = {
+    "cheap": {"label": "Обычный (дешёвый)", "micro_lamports_per_cu": 0},
+    "fast": {"label": "Ускорить в час пик", "micro_lamports_per_cu": 50_000},
+}
+
+
+@dataclass
+class RpcNode:
+    name: str
+    url: str
+    healthy: bool = True
+    latency_ms: Optional[float] = None
+    last_slot: int = 0
+    last_error: Optional[str] = None
+    fail_count: int = 0
+    success_count: int = 0
+
+    def public_dict(self) -> dict[str, Any]:
+        # Never expose raw URLs that may contain API keys
+        return {
+            "name": self.name,
+            "healthy": self.healthy,
+            "latency_ms": round(self.latency_ms, 1) if self.latency_ms is not None else None,
+            "last_slot": self.last_slot,
+            "fail_count": self.fail_count,
+            "success_count": self.success_count,
+            "last_error": self.last_error,
+        }
+
+
+@dataclass
+class FailoverEvent:
+    timestamp: float
+    from_node: str
+    to_node: str
+    method: str
+    reason: str
+    switch_ms: float
+
+
+class MantisTun:
+    """Serverless multi-RPC tunnel with live health/latency probing and automatic mid-op failover."""
+
+    def __init__(
+        self,
+        nodes: Optional[list[RpcNode]] = None,
+        fee_mode: str = "cheap",
+        timeout: float = 12.0,
+    ):
+        if nodes is None:
+            nodes = self.default_devnet_nodes()
+        if not nodes:
+            raise ValueError("MantisTun requires at least one RPC node")
+        self.nodes: list[RpcNode] = nodes
+        self.active_idx: int = 0
+        self.timeout = timeout
+        self.fee_mode: str = fee_mode if fee_mode in FEE_MODES else "cheap"
+        self.failover_events: list[FailoverEvent] = []
+        self._lock = threading.Lock()
+        self.session = requests.Session()
+
+    @staticmethod
+    def default_devnet_nodes() -> list[RpcNode]:
+        return MantisTun.default_nodes(os.environ.get("MANTIS_NETWORK", "devnet"))
+
+    @staticmethod
+    def default_nodes(network: str = "devnet") -> list[RpcNode]:
+        """Node pool for MANTIS_NETWORK=devnet|mainnet. Extra RPCs: MANTIS_RPC_URLS=url1,url2"""
+        network = network.strip().lower()
+        nodes: list[RpcNode] = []
+        for i, u in enumerate(x for x in os.environ.get("MANTIS_RPC_URLS", "").split(",") if x.strip()):
+            nodes.append(RpcNode(name=f"Custom RPC {i+1}", url=u.strip()))
+        if network == "mainnet":
+            helius_key = os.environ.get("HELIUS_API_KEY", "").strip()
+            if helius_key:
+                nodes.append(RpcNode(name="Helius Mainnet", url=f"https://mainnet.helius-rpc.com/?api-key={helius_key}"))
+            nodes.append(RpcNode(name="Solana Official Mainnet", url="https://api.mainnet-beta.solana.com"))
+            return nodes
+        helius_key = os.environ.get("HELIUS_API_KEY", "").strip()
+        if helius_key:
+            nodes.append(
+                RpcNode(
+                    name="Helius Devnet",
+                    url=f"https://devnet.helius-rpc.com/?api-key={helius_key}",
+                )
+            )
+        nodes.append(RpcNode(name="Solana Official Devnet", url=PUBLIC_DEVNET_RPC))
+        nodes.append(RpcNode(name="Triton RPC Pool Devnet", url=TRITON_DEVNET_RPC))
+        return nodes
+
+    @property
+    def active_node(self) -> RpcNode:
+        return self.nodes[self.active_idx]
+
+    @property
+    def priority_micro_lamports(self) -> int:
+        return FEE_MODES[self.fee_mode]["micro_lamports_per_cu"]
+
+    def set_fee_mode(self, mode: str) -> str:
+        if mode not in FEE_MODES:
+            raise ValueError(f"Unknown fee mode: {mode}")
+        self.fee_mode = mode
+        return self.fee_mode
+
+    def probe_all(self, select_best: bool = True) -> list[dict[str, Any]]:
+        """Probe every RPC node with getSlot and record RTT in ms."""
+        for node in self.nodes:
+            t0 = time.perf_counter()
+            try:
+                r = self.session.post(
+                    node.url,
+                    json={"jsonrpc": "2.0", "id": 1, "method": "getSlot", "params": [{"commitment": "confirmed"}]},
+                    timeout=5.0,
+                )
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                if r.status_code == 200:
+                    body = r.json()
+                    if "result" in body:
+                        node.healthy = True
+                        node.latency_ms = elapsed_ms
+                        node.last_slot = int(body["result"])
+                        node.last_error = None
+                        continue
+                node.healthy = False
+                node.latency_ms = None
+                node.last_error = f"HTTP {r.status_code}"
+            except Exception as exc:
+                node.healthy = False
+                node.latency_ms = None
+                # Sanitize any accidental URL/key from exception message
+                node.last_error = type(exc).__name__
+
+        if select_best:
+            healthy_indices = [i for i, n in enumerate(self.nodes) if n.healthy and n.latency_ms is not None]
+            if healthy_indices:
+                best = min(healthy_indices, key=lambda i: self.nodes[i].latency_ms or 99999.0)
+                with self._lock:
+                    self.active_idx = best
+        return [n.public_dict() for n in self.nodes]
+
+    def rpc_call(self, method: str, params: list[Any], retries_per_node: int = 2) -> Any:
+        """Execute JSON-RPC call on active node; automatically fail over to next nodes on error/429/timeout."""
+        n_nodes = len(self.nodes)
+        start_idx = self.active_idx
+        last_err: Optional[str] = None
+        failover_t0: Optional[float] = None
+        failed_from_name: Optional[str] = None
+        failed_reason: Optional[str] = None
+
+        for offset in range(n_nodes):
+            idx = (start_idx + offset) % n_nodes
+            node = self.nodes[idx]
+            payload = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+
+            for attempt in range(retries_per_node):
+                t0 = time.perf_counter()
+                try:
+                    resp = self.session.post(node.url, json=payload, timeout=self.timeout)
+                    rtt_ms = (time.perf_counter() - t0) * 1000.0
+                    if resp.status_code == 429:
+                        last_err = "HTTP 429 rate-limited"
+                        node.last_error = last_err
+                        if attempt < retries_per_node - 1:
+                            time.sleep(0.25)
+                            continue
+                        break
+                    resp.raise_for_status()
+                    body = resp.json()
+                    if "error" in body:
+                        err_obj = body["error"]
+                        # Transaction simulation / invalid tx errors are chain-level, not RPC outage
+                        code = err_obj.get("code") if isinstance(err_obj, dict) else None
+                        if code == -32002:
+                            raise RuntimeError(f"RPC {method} chain error: {err_obj}")
+                        last_err = f"RPC error: {err_obj}"
+                        node.last_error = last_err
+                        break
+
+                    # Success!
+                    node.healthy = True
+                    node.latency_ms = rtt_ms
+                    node.last_error = None
+                    node.success_count += 1
+                    if method == "getSlot" and isinstance(body["result"], int):
+                        node.last_slot = body["result"]
+
+                    if offset > 0 and failed_from_name is not None and failover_t0 is not None:
+                        switch_ms = (time.perf_counter() - failover_t0) * 1000.0
+                        with self._lock:
+                            self.active_idx = idx
+                            self.failover_events.append(
+                                FailoverEvent(
+                                    timestamp=time.time(),
+                                    from_node=failed_from_name,
+                                    to_node=node.name,
+                                    method=method,
+                                    reason=failed_reason or "unreachable",
+                                    switch_ms=switch_ms,
+                                )
+                            )
+                    return body["result"]
+
+                except RuntimeError:
+                    raise
+                except Exception as exc:
+                    last_err = type(exc).__name__
+                    node.last_error = last_err
+                    if attempt < retries_per_node - 1:
+                        time.sleep(0.15)
+
+            # Node failed all attempts -> mark unhealthy & begin failover
+            node.healthy = False
+            node.fail_count += 1
+            if failover_t0 is None:
+                failover_t0 = time.perf_counter()
+                failed_from_name = node.name
+                failed_reason = last_err or "timeout"
+
+        raise RuntimeError(f"MANTIS-TUN: all {n_nodes} RPC nodes failed for {method} (last: {last_err})")
+
+    def status_dict(self) -> dict[str, Any]:
+        healthy_count = sum(1 for n in self.nodes if n.healthy)
+        latest_slot = max((n.last_slot for n in self.nodes), default=0)
+        return {
+            "active_node": self.active_node.name,
+            "healthy_count": healthy_count,
+            "total_nodes": len(self.nodes),
+            "latest_slot": latest_slot,
+            "fee_mode": self.fee_mode,
+            "fee_mode_label": FEE_MODES[self.fee_mode]["label"],
+            "priority_micro_lamports": self.priority_micro_lamports,
+            "nodes": [n.public_dict() for n in self.nodes],
+            "failover_count": len(self.failover_events),
+            "recent_failovers": [
+                {
+                    "from": e.from_node,
+                    "to": e.to_node,
+                    "method": e.method,
+                    "reason": e.reason,
+                    "switch_ms": round(e.switch_ms, 1),
+                }
+                for e in self.failover_events[-5:]
+            ],
+        }

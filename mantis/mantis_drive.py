@@ -1,0 +1,568 @@
+"""MANTIS-DISK Core Virtual Drive Engine: Time-Travel + PQ Falcon-512 + Pre-Upload Pricing/Guard + Zero-Trace Wipe."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import subprocess
+import time
+import zlib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Optional
+
+from crypto_engine import (
+    DEFAULT_SECTOR_SIZE,
+    KIND_MANIFEST,
+    KIND_PQ_SIG,
+    KIND_SECTOR,
+    CryptoEngine,
+    DecryptedPqSig,
+    DecryptedSector,
+    zero_bytearray,
+)
+from pq_signer import PqSigner
+from pricing import compress_payload, estimate_upload
+from solana_transport import LAMPORTS_PER_SOL, SolanaDevnetTransport
+
+
+@dataclass
+class SnapshotInfo:
+    rev: int
+    slot: int
+    block_time: int
+    manifest_sig: str
+    manifest: dict[str, Any]
+    pq_verified: bool = False
+    pq_sig_tx: Optional[str] = None
+    pq_verify_ms: float = 0.0
+
+    def public_dict(self) -> dict[str, Any]:
+        active_files = [
+            {
+                "name": k,
+                "size": int(v.get("size", 0)),
+                "sectors": int(v.get("n", len(v.get("sectors", [])))),
+                "sha256": str(v.get("sha256", ""))[:12],
+            }
+            for k, v in sorted(self.manifest.get("files", {}).items())
+            if not v.get("deleted", False)
+        ]
+        return {
+            "rev": self.rev,
+            "slot": self.slot,
+            "block_time": self.block_time,
+            "manifest_sig": self.manifest_sig,
+            "file_count": len(active_files),
+            "files": active_files,
+            "pq_verified": self.pq_verified,
+            "pq_sig_tx": self.pq_sig_tx,
+            "pq_verify_ms": round(self.pq_verify_ms, 3),
+        }
+
+
+@dataclass
+class OpMetrics:
+    op: str
+    filename: str
+    file_bytes: int
+    sector_txs: int
+    manifest_txs: int
+    total_txs: int
+    elapsed_s: float
+    total_fee_lamports: int
+    fee_mode: str = "cheap"
+    tx_signatures: list[str] = field(default_factory=list)
+    tx_sizes: list[int] = field(default_factory=list)
+    pq_sig_tx: Optional[str] = None
+    pq_sign_ms: float = 0.0
+    manifest_slot: int = 0
+    compressed_bytes: int = 0
+    compression: str = "none"
+
+    @property
+    def fee_sol(self) -> float:
+        return self.total_fee_lamports / LAMPORTS_PER_SOL
+
+    @property
+    def fee_per_tx_lamports(self) -> float:
+        return self.total_fee_lamports / self.total_txs if self.total_txs else 0.0
+
+
+class MantisDrive:
+    """Encrypted virtual filesystem stored purely as SPL Memo v2 transactions on Solana."""
+
+    def __init__(
+        self,
+        transport: SolanaDevnetTransport,
+        master_key: str,
+        sector_size: int = DEFAULT_SECTOR_SIZE,
+        pq_signer: Optional[PqSigner] = None,
+    ):
+        self.transport = transport
+        self.crypto = CryptoEngine(master_key, transport.keypair.pubkey_bytes, sector_size=sector_size)
+        self.sector_size = sector_size
+        self.pq_signer: Optional[PqSigner] = pq_signer
+        self._manifest: dict[str, Any] = {"v": 1, "rev": 0, "files": {}}
+        self._snapshots: list[SnapshotInfo] = []
+        self._pq_sigs_by_hash: dict[str, tuple[str, bytes]] = {}
+        self._sector_sigs: dict[str, dict[int, str]] = {}
+        self._file_cache: dict[str, bytearray] = {}
+
+        self.time_travel_slot: Optional[int] = None
+        self.read_only: bool = False
+
+        self.last_metrics: Optional[OpMetrics] = None
+        self.last_estimate: Optional[dict[str, Any]] = None
+        self.session_spent_lamports: int = 0
+        self.session_tx_count: int = 0
+        self.mounted: bool = True
+        self.last_read_bps: float = 0.0
+        self.last_write_bps: float = 0.0
+        self.latest_pq_verified: bool = False
+        self.latest_pq_verify_ms: float = 0.0
+
+    def local_cache_bytes(self) -> int:
+        return sum(len(buf) for buf in self._file_cache.values())
+
+    def estimate_upload(
+        self,
+        filename: str,
+        raw_bytes_or_size: bytes | bytearray | int,
+        sol_usd_price: Optional[float] = None,
+    ) -> dict[str, Any]:
+        est = estimate_upload(
+            filename=filename,
+            raw_bytes_or_size=raw_bytes_or_size,
+            sector_size=self.sector_size,
+            fast_mode=(self.transport.tun.fee_mode == "fast"),
+            pq_enabled=(self.pq_signer is not None),
+            sol_usd_price=sol_usd_price,
+        )
+        self.last_estimate = est
+        return est
+
+    def upload_with_guard(
+        self,
+        filename: str,
+        data: bytes | int,
+        confirm_heavy: bool = False,
+        override_limit: bool = False,
+        sol_usd_price: Optional[float] = None,
+    ) -> dict[str, Any]:
+        est = self.estimate_upload(filename, data, sol_usd_price=sol_usd_price)
+        if est["blocked"] and not override_limit:
+            return {"ok": False, "status": "blocked", "estimate": est}
+        if est["requires_confirmation"] and not confirm_heavy:
+            return {"ok": False, "status": "confirm_required", "estimate": est}
+        if not isinstance(data, (bytes, bytearray)):
+            raise ValueError("Actual upload requires raw bytes")
+        m = self.write_file(filename, bytes(data))
+        return {
+            "ok": True,
+            "status": "uploaded",
+            "estimate": est,
+            "actual": {
+                "filename": m.filename,
+                "file_bytes": m.file_bytes,
+                "compressed_bytes": m.compressed_bytes,
+                "compression": m.compression,
+                "total_txs": m.total_txs,
+                "total_fee_lamports": m.total_fee_lamports,
+                "total_fee_sol": m.fee_sol,
+                "elapsed_s": round(m.elapsed_s, 3),
+                "manifest_slot": m.manifest_slot,
+                "tx_signatures": m.tx_signatures,
+                "pq_sig_tx": m.pq_sig_tx,
+                "pq_sign_ms": round(m.pq_sign_ms, 3),
+            },
+        }
+
+    def wipe_local_cache(self) -> None:
+        for buf in self._file_cache.values():
+            zero_bytearray(buf)
+        self._file_cache.clear()
+        self._sector_sigs.clear()
+        self._snapshots.clear()
+        self._pq_sigs_by_hash.clear()
+        self._manifest = {"v": 1, "rev": 0, "files": {}}
+
+    def wipe_zero_trace(self, mountpoint: Optional[str | Path] = None) -> dict[str, Any]:
+        cached_bufs = list(self._file_cache.values())
+        for buf in cached_bufs:
+            zero_bytearray(buf)
+        cache_all_zeroed = all(all(b == 0 for b in buf) for buf in cached_bufs)
+        self._file_cache.clear()
+        self._sector_sigs.clear()
+        self._snapshots.clear()
+        self._pq_sigs_by_hash.clear()
+        self._manifest = {"v": 1, "rev": 0, "files": {}}
+
+        key_zeroed = self.crypto.wipe_key()
+        fuse_unmounted = True
+        if mountpoint is not None:
+            mp = str(mountpoint)
+            try:
+                with open("/proc/mounts", "r", encoding="utf-8") as f:
+                    if mp in f.read():
+                        subprocess.run(["fusermount3", "-u", mp], check=False)
+                        time.sleep(0.25)
+                with open("/proc/mounts", "r", encoding="utf-8") as f:
+                    fuse_unmounted = mp not in f.read()
+            except Exception:
+                fuse_unmounted = False
+
+        self.mounted = False
+        return {
+            "key_zeroed": key_zeroed,
+            "key_len_bytes": len(self.crypto.key_buf),
+            "cache_all_zeroed": cache_all_zeroed,
+            "cache_bytes_remaining": self.local_cache_bytes(),
+            "fuse_unmounted": fuse_unmounted,
+        }
+
+    def sync_from_chain(self, limit: int = 200) -> dict[str, Any]:
+        sig_infos = self.transport.list_all_signatures(limit_total=limit)
+        sig_block_times = {s["signature"]: int(s.get("blockTime") or 0) for s in sig_infos}
+        valid_sigs = [s["signature"] for s in sig_infos if s.get("err") is None]
+        if not valid_sigs:
+            self._manifest = {"v": 1, "rev": 0, "files": {}}
+            self._snapshots = []
+            self._sector_sigs.clear()
+            return self._manifest
+
+        fetched = self.transport.fetch_memos_parallel(valid_sigs)
+        snapshots: list[SnapshotInfo] = []
+        sector_index: dict[str, dict[int, str]] = {}
+        pq_by_hash: dict[str, tuple[str, bytes]] = {}
+
+        for sig, memo, _fee, slot in fetched:
+            if not memo:
+                continue
+            decoded = self.crypto.decrypt_memo(memo)
+            if decoded is None:
+                continue
+            kind, payload = decoded
+            if kind == KIND_MANIFEST and isinstance(payload, dict):
+                snapshots.append(
+                    SnapshotInfo(
+                        rev=int(payload.get("rev", 0)),
+                        slot=slot,
+                        block_time=sig_block_times.get(sig, 0),
+                        manifest_sig=sig,
+                        manifest=payload,
+                    )
+                )
+            elif kind == KIND_SECTOR and isinstance(payload, DecryptedSector):
+                fid = payload.file_id.hex()
+                sector_index.setdefault(fid, {})[payload.sector_idx] = sig
+            elif kind == KIND_PQ_SIG and isinstance(payload, DecryptedPqSig):
+                pq_by_hash[payload.manifest_sha256.hex()] = (sig, payload.wire_sig)
+
+        snapshots.sort(key=lambda s: (s.rev, s.slot), reverse=True)
+
+        if self.pq_signer is not None:
+            for snap in snapshots:
+                digest_hex = self.pq_signer.canonical_manifest_hash(snap.manifest).hex()
+                if digest_hex in pq_by_hash:
+                    pq_tx_sig, wire_sig = pq_by_hash[digest_hex]
+                    vres = self.pq_signer.verify_manifest(snap.manifest, wire_sig)
+                    snap.pq_verified = vres.valid
+                    snap.pq_sig_tx = pq_tx_sig
+                    snap.pq_verify_ms = vres.verify_ms
+
+        self._sector_sigs = sector_index
+        self._pq_sigs_by_hash = pq_by_hash
+        self._snapshots = snapshots
+
+        if self.time_travel_slot is not None:
+            self._apply_snapshot_for_slot(self.time_travel_slot)
+        elif snapshots:
+            self._manifest = snapshots[0].manifest
+            self.latest_pq_verified = snapshots[0].pq_verified
+            self.latest_pq_verify_ms = snapshots[0].pq_verify_ms
+        else:
+            self._manifest = {"v": 1, "rev": 0, "files": {}}
+        return self._manifest
+
+    def list_snapshots(self) -> list[dict[str, Any]]:
+        return [s.public_dict() for s in self._snapshots]
+
+    def _apply_snapshot_for_slot(self, target_slot: int) -> SnapshotInfo:
+        candidates = [s for s in self._snapshots if s.slot <= target_slot]
+        if not candidates:
+            raise ValueError(f"No snapshot found at or before slot {target_slot}")
+        chosen = candidates[0]
+        self._manifest = chosen.manifest
+        self.time_travel_slot = chosen.slot
+        self.read_only = True
+        self.latest_pq_verified = chosen.pq_verified
+        self.latest_pq_verify_ms = chosen.pq_verify_ms
+        return chosen
+
+    def set_time_travel(self, slot: Optional[int]) -> Optional[dict[str, Any]]:
+        for buf in self._file_cache.values():
+            zero_bytearray(buf)
+        self._file_cache.clear()
+
+        if slot is None:
+            self.time_travel_slot = None
+            self.read_only = False
+            if self._snapshots:
+                self._manifest = self._snapshots[0].manifest
+                self.latest_pq_verified = self._snapshots[0].pq_verified
+                self.latest_pq_verify_ms = self._snapshots[0].pq_verify_ms
+            return None
+
+        if not self._snapshots:
+            self.sync_from_chain()
+        chosen = self._apply_snapshot_for_slot(int(slot))
+        return chosen.public_dict()
+
+    def list_files(self) -> dict[str, dict[str, Any]]:
+        files = self._manifest.get("files", {})
+        return {name: meta for name, meta in files.items() if not meta.get("deleted", False)}
+
+    def write_file(self, filename: str, data: bytes) -> OpMetrics:
+        if self.read_only:
+            raise PermissionError("MANTIS-DISK is in read-only Time-Travel mode (EROFS)")
+        clean_name = filename.lstrip("/")
+        t0 = time.perf_counter()
+
+        file_id = os.urandom(8)
+        fid_hex = file_id.hex()
+        payload, cmp_mode = compress_payload(data)
+        sector_memos = self.crypto.encrypt_sectors(file_id, payload)
+        sector_results = self.transport.send_memos_parallel(sector_memos)
+        sector_sigs = [sig for sig, _sz in sector_results]
+        sector_tx_sizes = [sz for _sig, sz in sector_results]
+
+        new_files: dict[str, Any] = {}
+        for k, v in self._manifest.get("files", {}).items():
+            if not v.get("deleted", False):
+                entry = {
+                    "id": v["id"],
+                    "size": v["size"],
+                    "mtime": v.get("mtime", 0),
+                    "sha256": v.get("sha256", ""),
+                    "n": v.get("n", len(v.get("sectors", []))),
+                    "deleted": False,
+                }
+                if v.get("cmp"):
+                    entry["cmp"] = v["cmp"]
+                new_files[k] = entry
+
+        file_entry: dict[str, Any] = {
+            "id": fid_hex,
+            "size": len(data),
+            "mtime": int(time.time()),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "n": len(sector_sigs),
+            "deleted": False,
+        }
+        if cmp_mode != "none":
+            file_entry["cmp"] = cmp_mode
+        new_files[clean_name] = file_entry
+
+        new_manifest = {
+            "v": 1,
+            "rev": int(self._manifest.get("rev", 0)) + 1,
+            "files": new_files,
+        }
+        manifest_memo = self.crypto.encrypt_manifest(new_manifest)
+
+        extra_memos = [manifest_memo]
+        pq_sign_ms = 0.0
+        pq_digest_hex: Optional[str] = None
+        pq_wire_sig: Optional[bytes] = None
+        if self.pq_signer is not None:
+            pq_res = self.pq_signer.sign_manifest(new_manifest)
+            pq_sign_ms = pq_res.sign_ms
+            pq_digest_hex = pq_res.manifest_sha256.hex()
+            pq_wire_sig = pq_res.wire_sig
+            extra_memos.append(self.crypto.encrypt_pq_sig(pq_res.manifest_sha256, pq_res.wire_sig))
+
+        extra_results = self.transport.send_memos_parallel(extra_memos)
+        manifest_sig, _manifest_tx_size = extra_results[0]
+        pq_sig_tx = extra_results[1][0] if len(extra_results) > 1 else None
+        extra_tx_sizes = [sz for _s, sz in extra_results]
+
+        elapsed = time.perf_counter() - t0
+        all_sigs = sector_sigs + [s for s, _sz in extra_results]
+
+        fee_rows = self.transport.fetch_memos_parallel(all_sigs)
+        total_fee = sum(fee for _s, _m, fee, _slot in fee_rows)
+        manifest_slot = next((slot for s, _m, _f, slot in fee_rows if s == manifest_sig), 0)
+
+        self._manifest = new_manifest
+        self._sector_sigs[fid_hex] = {i: s for i, s in enumerate(sector_sigs)}
+        self._file_cache[clean_name] = bytearray(data)
+        if pq_digest_hex and pq_sig_tx and pq_wire_sig:
+            self._pq_sigs_by_hash[pq_digest_hex] = (pq_sig_tx, pq_wire_sig)
+        self._snapshots.insert(
+            0,
+            SnapshotInfo(
+                rev=new_manifest["rev"],
+                slot=manifest_slot,
+                block_time=int(time.time()),
+                manifest_sig=manifest_sig,
+                manifest=new_manifest,
+                pq_verified=pq_sig_tx is not None,
+                pq_sig_tx=pq_sig_tx,
+            ),
+        )
+        self.latest_pq_verified = pq_sig_tx is not None
+        self.session_spent_lamports += total_fee
+        self.session_tx_count += len(all_sigs)
+        if elapsed > 0:
+            self.last_write_bps = len(data) / elapsed
+
+        metrics = OpMetrics(
+            op="write",
+            filename=clean_name,
+            file_bytes=len(data),
+            sector_txs=len(sector_sigs),
+            manifest_txs=len(extra_results),
+            total_txs=len(all_sigs),
+            elapsed_s=elapsed,
+            total_fee_lamports=total_fee,
+            fee_mode=self.transport.tun.fee_mode,
+            tx_signatures=all_sigs,
+            tx_sizes=sector_tx_sizes + extra_tx_sizes,
+            pq_sig_tx=pq_sig_tx,
+            pq_sign_ms=pq_sign_ms,
+            manifest_slot=manifest_slot,
+            compressed_bytes=len(payload),
+            compression=cmp_mode,
+        )
+        self.last_metrics = metrics
+        return metrics
+
+    def read_file(self, filename: str, bypass_cache: bool = False) -> tuple[bytes, OpMetrics]:
+        clean_name = filename.lstrip("/")
+        if not bypass_cache and clean_name in self._file_cache:
+            data = bytes(self._file_cache[clean_name])
+            return data, OpMetrics("read-cache", clean_name, len(data), 0, 0, 0, 0.0, 0)
+
+        t0 = time.perf_counter()
+        active = self.list_files()
+        if clean_name not in active:
+            self.sync_from_chain()
+            active = self.list_files()
+        if clean_name not in active:
+            raise FileNotFoundError(clean_name)
+
+        meta = active[clean_name]
+        fid_hex = meta["id"]
+        expected_id = bytes.fromhex(fid_hex)
+        expected_n = int(meta.get("n", len(meta.get("sectors", []))))
+
+        if meta.get("sectors"):
+            sector_sigs = list(meta["sectors"])
+        else:
+            idx_map = self._sector_sigs.get(fid_hex, {})
+            if len(idx_map) < expected_n:
+                self.sync_from_chain()
+                idx_map = self._sector_sigs.get(fid_hex, {})
+            sector_sigs = [idx_map[i] for i in range(expected_n) if i in idx_map]
+
+        rows = self.transport.fetch_memos_parallel(sector_sigs)
+        sectors: dict[int, bytes] = {}
+        expected_total: Optional[int] = None
+
+        for sig, memo, _fee, _slot in rows:
+            if not memo:
+                raise RuntimeError(f"Missing memo in sector tx {sig}")
+            decoded = self.crypto.decrypt_memo(memo)
+            if decoded is None or decoded[0] != KIND_SECTOR:
+                raise RuntimeError(f"Failed to decrypt sector tx {sig}")
+            sec: DecryptedSector = decoded[1]
+            if sec.file_id != expected_id:
+                raise RuntimeError(f"Sector file_id mismatch in tx {sig}")
+            expected_total = sec.total_sectors
+            sectors[sec.sector_idx] = sec.data
+
+        if expected_total is None or len(sectors) != expected_total:
+            raise RuntimeError(f"Incomplete sectors: got {len(sectors)} expected {expected_total}")
+
+        raw_assembled = b"".join(sectors[i] for i in range(expected_total))
+        data = zlib.decompress(raw_assembled) if meta.get("cmp") == "zlib" else raw_assembled
+        elapsed = time.perf_counter() - t0
+        self._file_cache[clean_name] = bytearray(data)
+        if elapsed > 0:
+            self.last_read_bps = len(data) / elapsed
+
+        metrics = OpMetrics(
+            op="read",
+            filename=clean_name,
+            file_bytes=len(data),
+            sector_txs=len(sector_sigs),
+            manifest_txs=0,
+            total_txs=len(sector_sigs),
+            elapsed_s=elapsed,
+            total_fee_lamports=0,
+            fee_mode=self.transport.tun.fee_mode,
+            tx_signatures=sector_sigs,
+        )
+        self.last_metrics = metrics
+        return data, metrics
+
+    def delete_file(self, filename: str) -> OpMetrics:
+        if self.read_only:
+            raise PermissionError("MANTIS-DISK is in read-only Time-Travel mode (EROFS)")
+        clean_name = filename.lstrip("/")
+        active = self.list_files()
+        if clean_name not in active:
+            raise FileNotFoundError(clean_name)
+
+        t0 = time.perf_counter()
+        new_files: dict[str, Any] = {}
+        for k, v in self._manifest.get("files", {}).items():
+            if k == clean_name or v.get("deleted", False):
+                continue
+            entry = {
+                "id": v["id"],
+                "size": v["size"],
+                "mtime": v.get("mtime", 0),
+                "sha256": v.get("sha256", ""),
+                "n": v.get("n", len(v.get("sectors", []))),
+                "deleted": False,
+            }
+            if v.get("cmp"):
+                entry["cmp"] = v["cmp"]
+            new_files[k] = entry
+
+        new_manifest = {
+            "v": 1,
+            "rev": int(self._manifest.get("rev", 0)) + 1,
+            "files": new_files,
+        }
+        manifest_memo = self.crypto.encrypt_manifest(new_manifest)
+        sig, tx_sz = self.transport.send_memo(manifest_memo)
+        self.transport.confirm_signatures([sig], timeout_s=60.0)
+        elapsed = time.perf_counter() - t0
+
+        _memo, fee, slot = self.transport.get_transaction_memo_and_fee(sig)
+        self._manifest = new_manifest
+        old = self._file_cache.pop(clean_name, None)
+        if old is not None:
+            zero_bytearray(old)
+        self.session_spent_lamports += fee
+        self.session_tx_count += 1
+
+        metrics = OpMetrics(
+            op="delete",
+            filename=clean_name,
+            file_bytes=0,
+            sector_txs=0,
+            manifest_txs=1,
+            total_txs=1,
+            elapsed_s=elapsed,
+            total_fee_lamports=fee,
+            fee_mode=self.transport.tun.fee_mode,
+            tx_signatures=[sig],
+            tx_sizes=[tx_sz],
+            manifest_slot=slot,
+        )
+        self.last_metrics = metrics
+        return metrics

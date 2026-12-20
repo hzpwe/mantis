@@ -1,0 +1,286 @@
+"""Minimal Solana Devnet RPC & SPL Memo v2 transport powered by MANTIS-TUN failover + cheap/fast fee modes."""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import struct
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Optional
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import (
+    Encoding,
+    NoEncryption,
+    PrivateFormat,
+    PublicFormat,
+)
+
+from mantis_tun import MantisTun, RpcNode
+
+BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+BASE58_MAP = {c: i for i, c in enumerate(BASE58_ALPHABET)}
+
+MEMO_PROGRAM_ID = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
+COMPUTE_BUDGET_PROGRAM_ID = "ComputeBudget111111111111111111111111111111"
+LAMPORTS_PER_SOL = 1_000_000_000
+
+
+def b58encode(data: bytes) -> str:
+    n = int.from_bytes(data, "big")
+    out = []
+    while n > 0:
+        n, r = divmod(n, 58)
+        out.append(BASE58_ALPHABET[r])
+    for b in data:
+        if b == 0:
+            out.append(BASE58_ALPHABET[0])
+        else:
+            break
+    return "".join(reversed(out))
+
+
+def b58decode(s: str) -> bytes:
+    n = 0
+    for c in s:
+        n = n * 58 + BASE58_MAP[c]
+    raw = n.to_bytes((n.bit_length() + 7) // 8, "big") if n > 0 else b""
+    pad = 0
+    for c in s:
+        if c == BASE58_ALPHABET[0]:
+            pad += 1
+        else:
+            break
+    return (b"\x00" * pad) + raw
+
+
+def encode_shortvec(val: int) -> bytes:
+    out = bytearray()
+    while True:
+        elem = val & 0x7F
+        val >>= 7
+        if val == 0:
+            out.append(elem)
+            break
+        out.append(elem | 0x80)
+    return bytes(out)
+
+
+@dataclass
+class Keypair:
+    private_key: Ed25519PrivateKey
+    seed: bytes
+    pubkey_bytes: bytes
+    pubkey_b58: str
+
+    @classmethod
+    def generate(cls) -> "Keypair":
+        pk = Ed25519PrivateKey.generate()
+        seed = pk.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption())
+        pub = pk.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        return cls(pk, seed, pub, b58encode(pub))
+
+    @classmethod
+    def load_or_create(cls, path: Path) -> "Keypair":
+        if path.exists():
+            arr = json.loads(path.read_text("utf-8"))
+            raw = bytes(arr)
+            seed = raw[:32]
+            pk = Ed25519PrivateKey.from_private_bytes(seed)
+            pub = pk.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+            return cls(pk, seed, pub, b58encode(pub))
+        kp = cls.generate()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(list(kp.seed + kp.pubkey_bytes)), "utf-8")
+        os.chmod(path, 0o600)
+        return kp
+
+    def sign(self, message: bytes) -> bytes:
+        return self.private_key.sign(message)
+
+
+def build_memo_transaction(
+    kp: Keypair,
+    blockhash_b58: str,
+    memo_text: str,
+    cu_limit: int = 600_000,
+    priority_micro_lamports: int = 0,
+) -> bytes:
+    """Build and sign a legacy Solana tx with SetComputeUnitLimit + optional SetComputeUnitPrice + SPL Memo v2."""
+    memo_bytes = memo_text.encode("utf-8")
+    memo_prog_bytes = b58decode(MEMO_PROGRAM_ID)
+    cb_prog_bytes = b58decode(COMPUTE_BUDGET_PROGRAM_ID)
+    blockhash_bytes = b58decode(blockhash_b58)
+
+    # Header: 1 required signature, 0 readonly signed, 2 readonly unsigned (Memo + ComputeBudget)
+    header = bytes([1, 0, 2])
+    account_keys = encode_shortvec(3) + kp.pubkey_bytes + memo_prog_bytes + cb_prog_bytes
+
+    ixs: list[bytes] = []
+
+    # Ix 0: ComputeBudget::SetComputeUnitLimit(cu_limit) -> tag 0x02 + u32 LE
+    cb_limit_data = struct.pack("<BI", 2, cu_limit)
+    ixs.append(bytes([2]) + encode_shortvec(0) + encode_shortvec(len(cb_limit_data)) + cb_limit_data)
+
+    # Optional Ix 1: ComputeBudget::SetComputeUnitPrice(micro_lamports) -> tag 0x03 + u64 LE
+    if priority_micro_lamports > 0:
+        cb_price_data = struct.pack("<BQ", 3, priority_micro_lamports)
+        ixs.append(bytes([2]) + encode_shortvec(0) + encode_shortvec(len(cb_price_data)) + cb_price_data)
+
+    # Last Ix: SPL Memo v2 -> program_id_index=1, accounts=[0] (signer), data=memo_bytes
+    ixs.append(
+        bytes([1])
+        + encode_shortvec(1)
+        + bytes([0])
+        + encode_shortvec(len(memo_bytes))
+        + memo_bytes
+    )
+
+    instructions = encode_shortvec(len(ixs)) + b"".join(ixs)
+    message = header + account_keys + blockhash_bytes + instructions
+    sig = kp.sign(message)
+    tx = encode_shortvec(1) + sig + message
+    if len(tx) > 1232:
+        raise ValueError(f"Transaction size {len(tx)} exceeds Solana 1232-byte limit")
+    return tx
+
+
+class SolanaDevnetTransport:
+    """Solana devnet transport backed by MANTIS-TUN multi-RPC failover."""
+
+    def __init__(
+        self,
+        keypair: Keypair,
+        rpc_url: Optional[str] = None,
+        tun: Optional[MantisTun] = None,
+        fee_mode: str = "cheap",
+        timeout: float = 15.0,
+    ):
+        self.keypair = keypair
+        if tun is not None:
+            self.tun = tun
+        elif rpc_url:
+            self.tun = MantisTun(nodes=[RpcNode(name="Custom RPC", url=rpc_url)], fee_mode=fee_mode, timeout=timeout)
+        else:
+            self.tun = MantisTun(fee_mode=fee_mode, timeout=timeout)
+
+    @property
+    def rpc_label(self) -> str:
+        return self.tun.active_node.name
+
+    def _rpc(self, method: str, params: list[Any]) -> Any:
+        return self.tun.rpc_call(method, params)
+
+    def get_balance(self) -> int:
+        res = self._rpc("getBalance", [self.keypair.pubkey_b58, {"commitment": "confirmed"}])
+        return int(res["value"])
+
+    def get_slot(self) -> int:
+        return int(self._rpc("getSlot", [{"commitment": "confirmed"}]))
+
+    def get_latest_blockhash(self) -> str:
+        res = self._rpc("getLatestBlockhash", [{"commitment": "confirmed"}])
+        return res["value"]["blockhash"]
+
+    def send_memo(self, memo_text: str, blockhash: Optional[str] = None) -> tuple[str, int]:
+        bh = blockhash or self.get_latest_blockhash()
+        tx_bytes = build_memo_transaction(
+            self.keypair,
+            bh,
+            memo_text,
+            priority_micro_lamports=self.tun.priority_micro_lamports,
+        )
+        tx_b64 = base64.b64encode(tx_bytes).decode("ascii")
+        sig = self._rpc(
+            "sendTransaction",
+            [tx_b64, {"encoding": "base64", "preflightCommitment": "confirmed", "maxRetries": 3}],
+        )
+        return sig, len(tx_bytes)
+
+    def send_memos_parallel(self, memos: list[str], max_workers: int = 5) -> list[tuple[str, int]]:
+        bh = self.get_latest_blockhash()
+        results: list[Optional[tuple[str, int]]] = [None] * len(memos)
+        with ThreadPoolExecutor(max_workers=min(max_workers, max(1, len(memos)))) as pool:
+            futs = {pool.submit(self.send_memo, m, bh): i for i, m in enumerate(memos)}
+            for fut in as_completed(futs):
+                idx = futs[fut]
+                results[idx] = fut.result()
+        sigs = [r[0] for r in results if r is not None]
+        self.confirm_signatures(sigs, timeout_s=60.0)
+        return [r for r in results if r is not None]
+
+    def confirm_signatures(self, sigs: list[str], timeout_s: float = 60.0) -> None:
+        pending = set(sigs)
+        deadline = time.time() + timeout_s
+        while pending and time.time() < deadline:
+            batch = list(pending)
+            res = self._rpc("getSignatureStatuses", [batch, {"searchTransactionHistory": True}])
+            statuses = res["value"]
+            for sig, st in zip(batch, statuses):
+                if st is None:
+                    continue
+                if st.get("err") is not None:
+                    raise RuntimeError(f"Transaction {sig} failed on-chain: {st['err']}")
+                if st.get("confirmationStatus") in ("confirmed", "finalized"):
+                    pending.discard(sig)
+            if pending:
+                time.sleep(0.45)
+        if pending:
+            raise TimeoutError(f"Timed out confirming {len(pending)} signatures: {list(pending)[:3]}")
+
+    def get_transaction_memo_and_fee(self, sig: str) -> tuple[Optional[str], int, int]:
+        res = self._rpc(
+            "getTransaction",
+            [sig, {"encoding": "jsonParsed", "commitment": "confirmed", "maxSupportedTransactionVersion": 0}],
+        )
+        if res is None:
+            return None, 0, 0
+        slot = int(res.get("slot", 0))
+        fee = int((res.get("meta") or {}).get("fee", 0))
+        memo_text: Optional[str] = None
+        msg = (res.get("transaction") or {}).get("message") or {}
+        for ix in msg.get("instructions", []):
+            if ix.get("program") == "spl-memo" or ix.get("programId") == MEMO_PROGRAM_ID:
+                parsed = ix.get("parsed")
+                if isinstance(parsed, str):
+                    memo_text = parsed
+                    break
+        if memo_text is None:
+            for line in (res.get("meta") or {}).get("logMessages") or []:
+                if line.startswith("Program log: Memo (len "):
+                    q1 = line.find('"')
+                    q2 = line.rfind('"')
+                    if q1 != -1 and q2 > q1:
+                        memo_text = line[q1 + 1 : q2]
+                        break
+        return memo_text, fee, slot
+
+    def fetch_memos_parallel(self, sigs: list[str], max_workers: int = 6) -> list[tuple[str, Optional[str], int, int]]:
+        results: list[Optional[tuple[str, Optional[str], int, int]]] = [None] * len(sigs)
+        with ThreadPoolExecutor(max_workers=min(max_workers, max(1, len(sigs)))) as pool:
+            futs = {pool.submit(self.get_transaction_memo_and_fee, s): i for i, s in enumerate(sigs)}
+            for fut in as_completed(futs):
+                idx = futs[fut]
+                memo, fee, slot = fut.result()
+                results[idx] = (sigs[idx], memo, fee, slot)
+        return [r for r in results if r is not None]
+
+    def list_all_signatures(self, limit_total: int = 200) -> list[dict[str, Any]]:
+        all_sigs: list[dict[str, Any]] = []
+        before: Optional[str] = None
+        while len(all_sigs) < limit_total:
+            opts: dict[str, Any] = {"limit": min(100, limit_total - len(all_sigs)), "commitment": "confirmed"}
+            if before:
+                opts["before"] = before
+            batch = self._rpc("getSignaturesForAddress", [self.keypair.pubkey_b58, opts])
+            if not batch:
+                break
+            all_sigs.extend(batch)
+            if len(batch) < opts["limit"]:
+                break
+            before = batch[-1]["signature"]
+        return all_sigs
