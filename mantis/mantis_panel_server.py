@@ -54,6 +54,52 @@ def _content_disposition(filename: str) -> str:
     return f'attachment; filename="{ascii_safe}"; filename*=UTF-8\'\'{utf8_quoted}'
 
 
+def _get_downloads_dir() -> Path:
+    """Real user Downloads folder (Windows Known Folder API, else ~/Downloads)."""
+    d: Optional[Path] = None
+    override = os.environ.get("MANTIS_DOWNLOADS_DIR")
+    if override:
+        d = Path(override)
+    elif sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            import uuid
+
+            class GUID(ctypes.Structure):
+                _fields_ = [("Data1", wintypes.DWORD), ("Data2", wintypes.WORD), ("Data3", wintypes.WORD), ("Data4", ctypes.c_ubyte * 8)]
+
+            u = uuid.UUID("{374DE290-123F-4565-9164-39C4925E467B}")
+            guid = GUID(u.fields[0], u.fields[1], u.fields[2], (ctypes.c_ubyte * 8).from_buffer_copy(u.bytes[8:]))
+            out = ctypes.c_wchar_p()
+            if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(out)) == 0:
+                d = Path(out.value)
+                ctypes.windll.ole32.CoTaskMemFree(out)
+        except Exception:
+            d = None
+    if d is None:
+        d = Path.home() / "Downloads"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _unique_download_path(downloads_dir: Path, filename: str) -> Path:
+    base = os.path.basename(str(filename).replace("\\", "/"))
+    clean = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", base).rstrip(" .")
+    if not clean:
+        clean = "mantis-file.bin"
+    dest = downloads_dir / clean
+    if not dest.exists():
+        return dest
+    stem, ext = os.path.splitext(clean)
+    i = 1
+    while True:
+        cand = downloads_dir / f"{stem} ({i}){ext}"
+        if not cand.exists():
+            return cand
+        i += 1
+
+
 class MantisPanelServer:
     def __init__(
         self,
@@ -479,6 +525,59 @@ class MantisPanelServer:
                         "sync_error": sync_err,
                         "status": st,
                     })
+                elif parsed.path == "/api/save-download":
+                    fname = str(data.get("name") or data.get("filename") or "").strip()
+                    if not fname:
+                        self._send_json({"ok": False, "error": "Не указано имя файла"}, code=400)
+                        return
+                    slot_raw = data.get("slot")
+                    try:
+                        slot_int = int(slot_raw) if slot_raw not in (None, "") else None
+                    except (TypeError, ValueError):
+                        self._send_json({"ok": False, "error": "Некорректный слот"}, code=400)
+                        return
+                    try:
+                        raw, _m = panel_ref.drive.read_file_at_slot(fname, slot=slot_int)
+                    except FileNotFoundError:
+                        self._send_json({"ok": False, "error": f"Файл не найден: {fname}"}, code=404)
+                        return
+                    except PermissionError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=403)
+                        return
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Ошибка расшифровки: {exc}"}, code=500)
+                        return
+                    try:
+                        dest = _unique_download_path(_get_downloads_dir(), fname)
+                        dest.write_bytes(raw)
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Не удалось сохранить файл: {exc}"}, code=500)
+                        return
+                    self._send_json({"ok": True, "path": str(dest), "dir": str(dest.parent), "filename": dest.name, "size": len(raw)})
+                elif parsed.path == "/api/reveal-file":
+                    try:
+                        resolved = Path(str(data.get("path") or "")).resolve()
+                        root = _get_downloads_dir().resolve()
+                    except Exception:
+                        self._send_json({"ok": False, "error": "Некорректный путь"}, code=400)
+                        return
+                    if not data.get("path") or root not in resolved.parents or not resolved.is_file():
+                        self._send_json({"ok": False, "error": "Можно открыть только файлы из папки «Загрузки»"}, code=403)
+                        return
+                    try:
+                        if sys.platform == "win32":
+                            import subprocess
+                            subprocess.Popen(["explorer", f"/select,{resolved}"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                        elif sys.platform == "darwin":
+                            import subprocess
+                            subprocess.Popen(["open", "-R", str(resolved)])
+                        elif os.environ.get("MANTIS_NO_REVEAL") != "1":
+                            import subprocess
+                            subprocess.Popen(["xdg-open", str(resolved.parent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Не удалось открыть папку: {exc}"}, code=500)
+                        return
+                    self._send_json({"ok": True})
                 elif parsed.path == "/api/probe":
                     nodes = panel_ref.drive.transport.tun.probe_all(select_best=True)
                     self._send_json({"ok": True, "nodes": nodes})
