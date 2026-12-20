@@ -8,31 +8,38 @@
 
 ---
 
-## Быстрый старт на Windows (без Python и чёрной консоли)
+## Как установить
 
-1. **Скачай `MANTIS.exe`** — один готовый файл, ничего устанавливать не нужно.
-2. **Запусти двойным кликом.** Откроется графитовое окно MANTIS.
-3. **Придумай мастер-пароль** (минимум 6 символов) → программа создаст твой личный локальный кошелёк Solana и один раз покажет **12 слов для восстановления**.
-4. **Запиши 12 слов** в безопасное место, поставь галочку подтверждения и нажми **«Открыть диск»**.
-5. **Пополни тестовый баланс** (бесплатно): нажми **«Копировать»** рядом с адресом кошелька, получи тестовые SOL на [faucet.solana.com](https://faucet.solana.com), затем нажми **«Обновить»**.
-6. **Готово!** Загружай файлы (до 25 МБ), скачивай, удаляй, откатывай диск назад через «Машину времени» и переключай темы (`Графит`, `Светлая`, `Изумруд`).
+### Способ 1 — основной: из открытого кода через Git (100% прозрачность)
+Весь код открыт — можно прочитать каждую строчку и собрать программу самому.
+```bat
+git clone https://github.com/hzpwe/mantis.git
+cd mantis
+build-windows.bat
+```
+`build-windows.bat` сам поставит нужное (нужен Python 3.12 с python.org) и соберёт твой собственный `dist\MANTIS.exe`. Можно и без сборки: `pip install -r requirements-windows.txt`, потом `python mantis\mantis_desktop.py`.
 
-> **Важно про сеть:** сейчас MANTIS работает в **Solana Devnet** (тестовая сеть с бесплатными монетами — реальные деньги не тратятся). Локальный ключ хранится только на твоём ПК в зашифрованном файле `~/.mantis/vault.enc.json`.
+### Способ 2 — без Python: готовый `MANTIS.exe` из GitHub Releases
+Скачай `MANTIS.exe` и `MANTIS.exe.sha256` в разделе **[Releases](https://github.com/hzpwe/mantis/releases)**. Файл собирается **автоматически сервером GitHub из этого же кода** (лог сборки открыт во вкладке Actions), вручную его никто не трогает.
+Проверь, что файл не подменён:
+```bat
+certutil -hashfile MANTIS.exe SHA256
+```
+Число должно совпасть с содержимым `MANTIS.exe.sha256`. Подписи издателя пока нет, поэтому Windows может показать «Неизвестный издатель» → «Подробнее» → «Выполнить в любом случае».
+
+### Первый запуск
+1. Придумай мастер-пароль (минимум 6 символов).
+2. Запиши 12 слов для восстановления — они показываются только один раз.
+3. Нажми «Копировать» у адреса кошелька, получи бесплатные тестовые SOL на [faucet.solana.com](https://faucet.solana.com), нажми «Обновить».
+
+> **Сеть:** сейчас MANTIS работает в **Solana Devnet** — тестовая сеть, реальные деньги не тратятся. Ключ хранится только на твоём ПК в зашифрованном `~/.mantis/vault.enc.json`.
 
 ---
 
-## Quick Start (English)
-
-1. **Download `MANTIS.exe`** (single standalone Windows x64 executable — no Python, no console window).
-2. **Double-click to launch**, set a master password, and **write down your 12-word BIP-39 recovery phrase** (shown once; never saved to disk).
-3. Copy your Solana Devnet wallet address with **Копировать**, grab free test SOL at [faucet.solana.com](https://faucet.solana.com), click **Обновить**, and start storing encrypted files.
-
-### Run from source (developers / Linux)
-```bash
-python3 -m venv venv && . venv/bin/activate && pip install -r requirements.txt
-(cd pq-helper && cargo build --release) && mkdir -p mantis/bin && cp pq-helper/target/release/mantis-pq mantis/bin/
-python mantis/mantis_desktop.py
-```
+## Install (English)
+- **Option 1 (recommended, fully transparent):** `git clone https://github.com/hzpwe/mantis.git`, then run `build-windows.bat` to build your own `MANTIS.exe`, or run `python mantis/mantis_desktop.py` from source.
+- **Option 2 (no Python):** download `MANTIS.exe` + `MANTIS.exe.sha256` from [Releases](https://github.com/hzpwe/mantis/releases). It is built automatically by GitHub Actions from this exact code. Verify with `certutil -hashfile MANTIS.exe SHA256`.
+- First run: set a master password, write down the 12 words (shown once), fund the devnet address at faucet.solana.com.
 
 ## Features
 - **Local encryption (AES-256-GCM) + BIP-39 12-word seed** (`m/44'/501'/0'/0'`) + encrypted `~/.mantis/vault.enc.json` (`scrypt` + `AES-256-GCM`).
