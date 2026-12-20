@@ -566,8 +566,8 @@ class MantisPanelServer:
                         return
                     try:
                         if sys.platform == "win32":
-                            import subprocess
-                            subprocess.Popen(["explorer", f"/select,{resolved}"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                            if os.environ.get("MANTIS_NO_REVEAL") != "1":
+                                os.startfile(str(resolved.parent))
                         elif sys.platform == "darwin":
                             import subprocess
                             subprocess.Popen(["open", "-R", str(resolved)])
