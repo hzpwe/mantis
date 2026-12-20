@@ -12,13 +12,15 @@ import requests
 
 PUBLIC_DEVNET_RPC = "https://api.devnet.solana.com"
 TRITON_DEVNET_RPC = "https://devnet.rpcpool.com"
+PUBLIC_MAINNET_RPC = "https://api.mainnet-beta.solana.com"
+ANKR_MAINNET_RPC = "https://rpc.ankr.com/solana"
 
 # Priority fee presets (micro-lamports per CU at 600,000 CU limit)
 # cheap: 0 priority fee -> 5,000 lamports/tx (0.000005 SOL)
 # fast:  50,000 micro-lamports/CU * 600,000 CU = 30,000 lamports priority -> 35,000 lamports/tx (0.000035 SOL)
 FEE_MODES = {
-    "cheap": {"label": "Обычный (дешёвый)", "micro_lamports_per_cu": 0},
-    "fast": {"label": "Ускорить в час пик", "micro_lamports_per_cu": 50_000},
+    "cheap": {"label": "Standard (low fee)", "micro_lamports_per_cu": 0},
+    "fast": {"label": "Fast (priority fee)", "micro_lamports_per_cu": 50_000},
 }
 
 
@@ -64,9 +66,11 @@ class MantisTun:
         nodes: Optional[list[RpcNode]] = None,
         fee_mode: str = "cheap",
         timeout: float = 12.0,
+        network: str = "devnet",
     ):
+        self.network: str = "mainnet" if network == "mainnet" else "devnet"
         if nodes is None:
-            nodes = self.default_devnet_nodes()
+            nodes = self.default_nodes_for_network(self.network)
         if not nodes:
             raise ValueError("MantisTun requires at least one RPC node")
         self.nodes: list[RpcNode] = nodes
@@ -76,6 +80,27 @@ class MantisTun:
         self.failover_events: list[FailoverEvent] = []
         self._lock = threading.Lock()
         self.session = requests.Session()
+
+    @classmethod
+    def default_nodes_for_network(cls, network: str) -> list[RpcNode]:
+        if network == "mainnet":
+            return cls.default_mainnet_nodes()
+        return cls.default_devnet_nodes()
+
+    @staticmethod
+    def default_mainnet_nodes() -> list[RpcNode]:
+        nodes: list[RpcNode] = []
+        helius_key = os.environ.get("HELIUS_API_KEY", "").strip()
+        if helius_key:
+            nodes.append(
+                RpcNode(
+                    name="Helius Mainnet",
+                    url=f"https://mainnet.helius-rpc.com/?api-key={helius_key}",
+                )
+            )
+        nodes.append(RpcNode(name="Solana Official Mainnet", url=PUBLIC_MAINNET_RPC))
+        nodes.append(RpcNode(name="Ankr Solana Mainnet", url=ANKR_MAINNET_RPC))
+        return nodes
 
     @staticmethod
     def default_devnet_nodes() -> list[RpcNode]:

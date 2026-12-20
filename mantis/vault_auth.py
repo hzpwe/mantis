@@ -72,20 +72,20 @@ def validate_mnemonic_12(mnemonic: str | list[str]) -> list[str]:
         words = [str(w).strip().lower() for w in mnemonic if str(w).strip()]
 
     if len(words) != 12:
-        raise ValueError(f"Нужно ровно 12 слов (введено: {len(words)})")
+        raise ValueError(f"Exactly 12 words are required (got {len(words)})")
 
     bits = 0
     for i, w in enumerate(words):
         idx = WORD_INDEX.get(w)
         if idx is None:
-            raise ValueError(f"Неизвестное слово #{i + 1}: «{w}»")
+            raise ValueError(f"Unknown word #{i + 1}: '{w}'")
         bits = (bits << 11) | idx
 
     entropy = (bits >> 4).to_bytes(16, "big")
     checksum = bits & 0x0F
     expected = hashlib.sha256(entropy).digest()[0] >> 4
     if checksum != expected:
-        raise ValueError("Контрольная сумма 12 слов не сходится — проверь порядок и написание")
+        raise ValueError("12-word checksum does not match — check word order and spelling")
     return words
 
 
@@ -133,7 +133,7 @@ def save_encrypted_vault(
 ) -> dict[str, Any]:
     """Encrypt Solana Ed25519 seed with scrypt + AES-256-GCM. Never writes mnemonic or plaintext key."""
     if len(password) < 6:
-        raise ValueError("Мастер-пароль должен быть не короче 6 символов")
+        raise ValueError("Master password must be at least 6 characters")
     salt = os.urandom(16)
     nonce = os.urandom(12)
     key = _derive_vault_key(password, salt)
@@ -180,7 +180,7 @@ def read_vault_metadata(vault_path: Path) -> Optional[dict[str, Any]]:
 def decrypt_vault(vault_path: Path, password: str) -> Keypair:
     """Decrypt vault.enc.json using master password; raises ValueError on wrong password."""
     if not vault_path.is_file():
-        raise FileNotFoundError("Файл хранилища не найден")
+        raise FileNotFoundError("Vault file not found")
     doc = json.loads(vault_path.read_text("utf-8"))
     salt = base64.b64decode(doc["salt_b64"])
     nonce = base64.b64decode(doc["nonce_b64"])
@@ -195,7 +195,7 @@ def decrypt_vault(vault_path: Path, password: str) -> Keypair:
     try:
         pt = AESGCM(key).decrypt(nonce, ct, VAULT_AAD)
     except InvalidTag:
-        raise ValueError("Неверный мастер-пароль")
+        raise ValueError("Incorrect master password")
     inner = json.loads(pt.decode("utf-8"))
     seed32 = base64.b64decode(inner["seed_b64"])
     return keypair_from_seed32(seed32)

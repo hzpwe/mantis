@@ -98,9 +98,10 @@ class MantisDrive:
         master_key: str,
         sector_size: int = DEFAULT_SECTOR_SIZE,
         pq_signer: Optional[PqSigner] = None,
+        crypto: Optional[CryptoEngine] = None,
     ):
         self.transport = transport
-        self.crypto = CryptoEngine(master_key, transport.keypair.pubkey_bytes, sector_size=sector_size)
+        self.crypto = crypto if crypto is not None else CryptoEngine(master_key, transport.keypair.pubkey_bytes, sector_size=sector_size)
         self.sector_size = sector_size
         self.pq_signer: Optional[PqSigner] = pq_signer
         self._manifest: dict[str, Any] = {"v": 1, "rev": 0, "files": {}}
@@ -535,7 +536,7 @@ class MantisDrive:
 
     def read_file_at_slot(self, filename: str, slot: Optional[int] = None) -> tuple[bytes, OpMetrics]:
         if self.crypto.wiped:
-            raise PermissionError("Ключ стёрт с этого ПК — расшифровка недоступна")
+            raise PermissionError("Key was wiped from this PC — decryption unavailable")
         if slot is None:
             return self.read_file(filename)
 
@@ -549,7 +550,7 @@ class MantisDrive:
             candidates = [s for s in self._snapshots if s.slot <= target_slot]
             chosen = candidates[0] if candidates else None
         if chosen is None:
-            raise FileNotFoundError(f"Снимок для слота {target_slot} не найден")
+            raise FileNotFoundError(f"Snapshot for slot {target_slot} not found")
 
         files = chosen.manifest.get("files", {})
         meta = files.get(clean_name)
@@ -570,7 +571,7 @@ class MantisDrive:
             sector_sigs = [idx_map[i] for i in range(expected_n) if i in idx_map]
 
         if len(sector_sigs) < expected_n:
-            raise RuntimeError(f"Не найдены все части файла ({len(sector_sigs)} из {expected_n})")
+            raise RuntimeError(f"Missing file sectors ({len(sector_sigs)} of {expected_n} found)")
 
         rows = self.transport.fetch_memos_parallel(sector_sigs)
         sectors: dict[int, bytes] = {}
@@ -610,7 +611,7 @@ class MantisDrive:
 
     def delete_file(self, filename: str) -> OpMetrics:
         if self.crypto.wiped:
-            raise PermissionError("Ключ стёрт с этого ПК")
+            raise PermissionError("Key was wiped from this PC")
         if self.read_only:
             raise PermissionError("MANTIS-DISK is in read-only Time-Travel mode (EROFS)")
         clean_name = filename.lstrip("/")

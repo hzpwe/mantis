@@ -48,8 +48,8 @@ def _show_fatal_error(exc: BaseException) -> None:
             import ctypes
             ctypes.windll.user32.MessageBoxW(
                 0,
-                f"Не удалось запустить MANTIS:\n{exc}\n\nПодробности записаны в:\n{log_file}",
-                "MANTIS — ошибка запуска",
+                f"Failed to start MANTIS:\n{exc}\n\nDetails were written to:\n{log_file}",
+                "MANTIS — Startup Error",
                 0x10,
             )
         except Exception:
@@ -74,7 +74,7 @@ def build_drive(network: str, master_key: str):
 
     keypair_path = Path(os.environ.get("MANTIS_KEYPAIR", str(HERE / f"{network}-keypair.json")))
     kp = Keypair.load_or_create(keypair_path)
-    tun = MantisTun(fee_mode="cheap", timeout=15.0)
+    tun = MantisTun(fee_mode="cheap", timeout=15.0, network=network)
     tun.probe_all(select_best=True)
     transport = SolanaDevnetTransport(kp, tun=tun)
     drive = MantisDrive(transport, master_key, pq_signer=pq)
@@ -142,34 +142,37 @@ def create_tray_icon(url: str, stop_event: threading.Event, webview_window=None)
     return pystray.Icon(
         "MANTIS",
         image,
-        "MANTIS · Личный диск",
+        "MANTIS · Personal Encrypted Drive",
         menu=pystray.Menu(
-            pystray.MenuItem("Открыть MANTIS", on_open, default=True),
-            pystray.MenuItem("Выход", on_quit),
+            pystray.MenuItem("Open MANTIS", on_open, default=True),
+            pystray.MenuItem("Quit", on_quit),
         ),
     )
 
 
 def _run_app() -> int:
     ap = argparse.ArgumentParser(description="MANTIS desktop app + tray")
-    ap.add_argument("--network", choices=["devnet", "mainnet"], default=os.environ.get("MANTIS_NETWORK", "devnet"))
+    ap.add_argument("--network", choices=["devnet", "mainnet"], default=None)
     ap.add_argument("--port", type=int, default=int(os.environ.get("MANTIS_PANEL_PORT", "8765")))
     ap.add_argument("--no-window", action="store_true", help="tray only, do not open the window")
     args = ap.parse_args()
 
-    from mantis_panel_server import MantisPanelServer
+    from mantis_panel_server import MantisPanelServer, load_settings
     from vault_auth import default_data_dir
 
-    os.environ["MANTIS_NETWORK"] = args.network
     data_dir = default_data_dir()
+    saved_net = load_settings(data_dir).get("network", "devnet")
+    env_net = os.environ.get("MANTIS_NETWORK")
+    network = args.network or (env_net if env_net in ("devnet", "mainnet") else saved_net)
+    os.environ["MANTIS_NETWORK"] = network
     master_key = os.environ.get("MANTIS_MASTER_KEY")
-    drive = build_drive(args.network, master_key) if master_key else None
+    drive = build_drive(network, master_key) if master_key else None
     panel = MantisPanelServer(
         drive=drive,
         host="127.0.0.1",
         port=args.port,
         data_dir=data_dir,
-        network=args.network,
+        network=network,
     )
     if drive is not None:
         panel.refresh_balance()
@@ -178,7 +181,7 @@ def _run_app() -> int:
     except OSError:
         panel.port = 0
         url = panel.start()
-    _log(f"[mantis] {args.network} · panel at {url}")
+    _log(f"[mantis] {network} · panel at {url}")
 
     stop = threading.Event()
     tray_icon = None

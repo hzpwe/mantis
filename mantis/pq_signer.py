@@ -77,8 +77,8 @@ class PqSigner:
         self.bin_path = resolved
         if not self.bin_path.is_file():
             raise FileNotFoundError(
-                f"Не найден модуль постквантовой подписи Falcon-512 ({self.bin_path.name}); "
-                f"проверен путь: {self.bin_path}"
+                f"Falcon-512 post-quantum signer binary not found ({self.bin_path.name}); "
+                f"checked path: {self.bin_path}"
             )
         if not self.key_path.exists():
             self.keygen()

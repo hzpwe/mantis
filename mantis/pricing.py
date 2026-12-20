@@ -105,25 +105,25 @@ def estimate_upload(
         requires_confirmation = True
         blocked = True
         message = (
-            f"Размер файла ({raw_bytes / (1024*1024):.1f} МБ) превышает лимит 25 МБ. "
-            f"Загрузка заблокирована по умолчанию (~{total_sol:.4f} SOL / ~$" + usd_2 + "), "
-            f"чтобы случайно не сжечь баланс."
+            f"File size ({raw_bytes / (1024*1024):.1f} MB) exceeds the 25 MB limit. "
+            f"Upload is blocked by default (~{total_sol:.4f} SOL / ~$" + usd_2 + ") "
+            f"to protect your wallet balance."
         )
     elif raw_bytes > WARN_THRESHOLD_BYTES:
         tier = "warning"
         requires_confirmation = True
         blocked = False
         message = (
-            f"Тяжёлый файл ({raw_bytes / (1024*1024):.1f} МБ > 5 МБ): "
-            f"{total_txs:,} транзакций ≈ {total_sol:.4f} SOL (~$" + usd_2 + "). "
-            f"Требуется явное подтверждение."
+            f"Large file ({raw_bytes / (1024*1024):.1f} MB > 5 MB): "
+            f"{total_txs:,} transactions ≈ {total_sol:.4f} SOL (~$" + usd_2 + "). "
+            f"Explicit confirmation required."
         )
     else:
         tier = "standard"
         requires_confirmation = False
         blocked = False
         message = (
-            f"Готово к загрузке: {sectors} сек. ({total_txs} транз.) = "
+            f"Ready to upload: {sectors} sectors ({total_txs} txs) = "
             f"{total_sol:.6f} SOL (~$" + usd_4 + ")."
         )
 

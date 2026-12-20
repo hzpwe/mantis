@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>MANTIS 1.0</title>
@@ -78,7 +78,7 @@ body.t-light .pri{color:#fff}body.t-light .banner{background:#FBF3DC;border-colo
 body.t-emerald{--bg:#0E1113;--bar:#111517;--panel:#131819;--line:#1D2725;--line2:#26332F;--btn:#172020;--txt:#E6ECEA;--sub:#8FA09A;--ok:#2FA97A;--acc:#1F8A62;--acc2:#2FA97A;--gold:#C9A227;--s0:#151C1B;--s1:#0B0E0F;--s2:#172120;--s3:#111819;--bd:#2A3B35;--hov:#16201E;--hov2:#1D2A27;--tick:#35473F;--tick2:#4E6B60;--th:#131B1A;--sel:#16302A;--code:#BFD2CA;--badge:#5FD3A6;--wm:.08}
 body.t-emerald .pri{background:#1F8A62;border-color:#2FA97A}
 .wm{position:fixed;left:50%;top:54%;transform:translate(-50%,-50%);height:78vh;width:auto;opacity:var(--wm);pointer-events:none;user-select:none;-webkit-user-drag:none;z-index:0}
-body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
+body>*:not(.wm):not(.modal-bg):not(.tour-el):not(#help-menu):not(#saved-toast){position:relative;z-index:1}
 .main,.page,.pad,.tablebox{background:transparent}
 .themes{margin-left:auto;display:flex;gap:2px;background:var(--s1);border:1px solid var(--line2);border-radius:5px;padding:2px}
 .menubar .themes span{margin:0;padding:2px 9px;font-size:11.5px;border-radius:3px;color:var(--sub)}
@@ -118,196 +118,261 @@ body.locked-ui .menubar,body.locked-ui .head,body.locked-ui .tabs,body.locked-ui
 #saved-toast .tx div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #saved-toast .ac{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 #saved-x{cursor:pointer;padding:2px 8px;border:1px solid var(--b2,#555);border-radius:4px;line-height:1.4}
+
+.net-sw{display:inline-flex;align-items:center;gap:2px;background:var(--s1);border:1px solid var(--line2);border-radius:5px;padding:1px 2px;vertical-align:middle}
+.net-sw .ns-b{border:none;background:transparent;color:var(--sub);font:inherit;font-size:11px;padding:2px 8px;border-radius:3px;cursor:pointer;line-height:1.25;transition:background .15s,color .15s}
+.net-sw .ns-b:hover{color:var(--txt);background:var(--hov)}
+.net-sw .ns-b.on-dev{background:rgba(46,204,113,.2);color:var(--ok);font-weight:600}
+.net-sw .ns-b.on-main{background:rgba(245,158,11,.22);color:var(--warn);font-weight:600}
+.net-sw.lg{padding:3px;gap:4px}
+.net-sw.lg .ns-b{font-size:12.5px;padding:5px 14px}
+.btn.warn-pri{background:rgba(245,158,11,.2);border-color:var(--warn);color:var(--warn);font-weight:600}
+.btn.warn-pri:hover{background:rgba(245,158,11,.32)}
+.sb-grp{display:inline-flex;align-items:center;gap:8px;padding:1px 4px;border-radius:4px}
+#help-menu{position:fixed;z-index:120;display:none;flex-direction:column;min-width:210px;background:var(--th);border:1px solid var(--bd);border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.45);padding:4px}
+#help-menu.on{display:flex}
+#help-menu button{border:none;background:transparent;color:var(--txt);text-align:left;padding:7px 10px;border-radius:4px;cursor:pointer;font:inherit;font-size:12px}
+#help-menu button:hover{background:var(--hov)}
+#tour-shield{position:fixed;inset:0;z-index:10000;display:none;background:transparent}
+#tour-shield.on{display:block}
+#tour-spot{position:fixed;z-index:10001;display:none;border-radius:8px;border:2px solid var(--acc);box-shadow:0 0 0 9999px rgba(0,0,0,.68),0 0 24px rgba(88,166,255,.55);pointer-events:none;transition:left .24s ease,top .24s ease,width .24s ease,height .24s ease}
+#tour-spot.on{display:block}
+#tour-card{position:fixed;z-index:10002;display:none;width:360px;max-width:calc(100vw - 24px);background:var(--th);color:var(--txt);border:1px solid var(--acc);border-radius:10px;box-shadow:0 18px 48px rgba(0,0,0,.65);padding:14px 16px;box-sizing:border-box}
+#tour-card.on{display:block}
+.tc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tc-badge{font-size:11px;font-weight:600;color:var(--acc);letter-spacing:.03em;text-transform:uppercase}
+.tc-x{border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:4px}
+.tc-x:hover{background:var(--hov);color:var(--txt)}
+.tc-title{font-size:14.5px;font-weight:700;margin-bottom:6px}
+.tc-body{font-size:12.5px;line-height:1.5;color:var(--sub);margin-bottom:12px}
+.tc-chk{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--sub);margin-bottom:12px;cursor:pointer;user-select:none}
+.tc-chk input{cursor:pointer}
+.tc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
 </style>
 </head>
 <body>
 <img class="wm" src="/assets/mantis-bg-amber.png" alt="" aria-hidden="true" draggable="false">
-<div class="auth-bg" id="auth-overlay"><div class="auth-card" role="dialog" aria-label="Вход в MANTIS">
+<div class="auth-bg" id="auth-overlay"><div class="auth-card" role="dialog" aria-label="MANTIS Sign In">
   <div class="auth-hd">
     <div class="frame"><img src="/assets/mantis-mascot.png" alt="MANTIS"></div>
     <div style="min-width:0">
-      <div style="font-weight:700;letter-spacing:.06em;font-size:14px">MANTIS · Личный диск</div>
-      <div class="m mono" id="auth-sub" style="font-size:11.5px;margin-top:2px">Локальный ключ · Devnet</div>
+      <div style="font-weight:700;letter-spacing:.06em;font-size:14px">MANTIS · Personal Drive</div>
+      <div class="m mono" id="auth-sub" style="font-size:11.5px;margin-top:2px">Local key · Devnet</div>
     </div>
-    <div class="themes" style="margin-left:auto" title="Тема оформления"><span data-theme="graphite">Графит</span><span data-theme="light">Светлая</span><span data-theme="emerald">Изумруд</span></div>
+    <div class="themes" style="margin-left:auto" title="Color theme"><span data-theme="graphite">Graphite</span><span data-theme="light">Light</span><span data-theme="emerald">Emerald</span></div>
   </div>
   <div class="auth-bd">
     <!-- Setup: Create or Restore -->
     <div id="auth-setup" style="display:none">
       <div class="auth-tabs">
-        <button class="btn pri" id="tab-create" type="button">Создать новый диск</button>
-        <button class="btn" id="tab-restore" type="button">Восстановить по 12 словам</button>
+        <button class="btn pri" id="tab-create" type="button">Create new drive</button>
+        <button class="btn" id="tab-restore" type="button">Restore from 12 words</button>
       </div>
       <form id="form-create" autocomplete="off">
-        <div class="fld"><label for="cr-pw">Мастер-пароль (минимум 6 символов)</label><div class="pw-wrap"><input class="inp" id="cr-pw" type="password" placeholder="Придумайте мастер-пароль"><button class="pw-eye" type="button" data-eye="cr-pw" title="Показать/скрыть">👁</button></div></div>
-        <div class="fld"><label for="cr-pw2">Повторите мастер-пароль</label><div class="pw-wrap"><input class="inp" id="cr-pw2" type="password" placeholder="Повторите пароль"><button class="pw-eye" type="button" data-eye="cr-pw2" title="Показать/скрыть">👁</button></div></div>
+        <div class="fld"><label for="cr-pw">Master password (min. 6 characters)</label><div class="pw-wrap"><input class="inp" id="cr-pw" type="password" placeholder="Create a master password"><button class="pw-eye" type="button" data-eye="cr-pw" title="Show / hide">👁</button></div></div>
+        <div class="fld"><label for="cr-pw2">Confirm master password</label><div class="pw-wrap"><input class="inp" id="cr-pw2" type="password" placeholder="Repeat password"><button class="pw-eye" type="button" data-eye="cr-pw2" title="Show / hide">👁</button></div></div>
         <div class="auth-err" id="cr-err"></div>
-        <button class="btn pri" id="cr-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Создать диск и получить 12 слов</button>
+        <button class="btn pri" id="cr-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Create drive & generate 12 words</button>
       </form>
       <form id="form-restore" style="display:none" autocomplete="off">
-        <div class="fld"><label for="rs-words">12 слов для восстановления (на английском)</label><textarea class="inp auth-ta" id="rs-words" placeholder="Введите 12 слов через пробел"></textarea></div>
-        <div class="fld"><label for="rs-pw">Новый мастер-пароль (минимум 6 символов)</label><div class="pw-wrap"><input class="inp" id="rs-pw" type="password" placeholder="Новый пароль для этого ПК"><button class="pw-eye" type="button" data-eye="rs-pw" title="Показать/скрыть">👁</button></div></div>
-        <div class="fld"><label for="rs-pw2">Повторите мастер-пароль</label><div class="pw-wrap"><input class="inp" id="rs-pw2" type="password" placeholder="Повторите пароль"><button class="pw-eye" type="button" data-eye="rs-pw2" title="Показать/скрыть">👁</button></div></div>
+        <div class="fld"><label for="rs-words">12-word recovery phrase (English)</label><textarea class="inp auth-ta" id="rs-words" placeholder="Enter your 12 words separated by spaces"></textarea></div>
+        <div class="fld"><label for="rs-pw">New master password (min. 6 characters)</label><div class="pw-wrap"><input class="inp" id="rs-pw" type="password" placeholder="New password for this PC"><button class="pw-eye" type="button" data-eye="rs-pw" title="Show / hide">👁</button></div></div>
+        <div class="fld"><label for="rs-pw2">Confirm master password</label><div class="pw-wrap"><input class="inp" id="rs-pw2" type="password" placeholder="Repeat password"><button class="pw-eye" type="button" data-eye="rs-pw2" title="Show / hide">👁</button></div></div>
         <div class="auth-err" id="rs-err"></div>
-        <button class="btn pri" id="rs-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Восстановить диск</button>
+        <button class="btn pri" id="rs-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Restore drive</button>
       </form>
     </div>
 
     <!-- 12-word Seed Backup (shown ONCE after creation) -->
     <div id="auth-seed" style="display:none">
-      <div class="seed-warn"><b>Важно:</b> Запиши эти 12 слов и сохрани в безопасном месте. Они показываются <b>только один раз</b> — без них доступ к диску и кошельку не восстановить.</div>
+      <div class="seed-warn"><b>Important:</b> Write down these 12 words and store them safely. They are shown <b>only once</b> — without them you cannot recover your drive or wallet.</div>
       <div class="seed-grid" id="seed-grid"></div>
       <div class="row" style="gap:8px;margin-bottom:6px">
-        <button class="btn" id="seed-copy" type="button" style="flex:1">Скопировать 12 слов</button>
+        <button class="btn" id="seed-copy" type="button" style="flex:1">Copy 12 words</button>
       </div>
-      <label class="seed-chk"><input type="checkbox" id="seed-ack"><span>Я записал 12 слов и спрятал их в безопасное место</span></label>
-      <button class="btn pri" id="seed-done" type="button" disabled style="width:100%;padding:8px">Открыть диск</button>
+      <label class="seed-chk"><input type="checkbox" id="seed-ack"><span>I have written down my 12 words and stored them safely</span></label>
+      <button class="btn pri" id="seed-done" type="button" disabled style="width:100%;padding:8px">Unlock drive</button>
     </div>
 
     <!-- Unlock (subsequent launches) -->
     <div id="auth-unlock" style="display:none">
       <form id="form-unlock" autocomplete="off">
-        <div class="fld"><label for="ul-pw">Мастер-пароль</label><div class="pw-wrap"><input class="inp" id="ul-pw" type="password" placeholder="Введите мастер-пароль"><button class="pw-eye" type="button" data-eye="ul-pw" title="Показать/скрыть">👁</button></div></div>
+        <div class="fld"><label for="ul-pw">Master password</label><div class="pw-wrap"><input class="inp" id="ul-pw" type="password" placeholder="Enter master password"><button class="pw-eye" type="button" data-eye="ul-pw" title="Show / hide">👁</button></div></div>
         <div class="auth-err" id="ul-err"></div>
-        <button class="btn pri" id="ul-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Открыть диск</button>
+        <button class="btn pri" id="ul-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Unlock drive</button>
       </form>
     </div>
   </div>
 </div></div>
 
-<div class="row menubar" id="menubar"><span data-m="files">Файл</span><span data-m="disks">Диск</span><span data-m="tt">Машина времени</span><span data-m="tun">Туннель</span><span data-m="settings">Настройки</span><span data-m="help">Справка</span><span data-m="lock" title="Заблокировать диск и стереть ключ из памяти">Заблокировать</span><div class="themes" id="themes-top" title="Тема оформления"><span data-theme="graphite">Графит</span><span data-theme="light">Светлая</span><span data-theme="emerald">Изумруд</span></div></div>
+<div class="row menubar" id="menubar"><span data-m="files">File</span><span data-m="disks">Drive</span><span data-m="tt">Time Machine</span><span data-m="tun">Tunnel</span><span data-m="settings">Settings</span><span data-m="help">Help</span><span data-m="lock" title="Lock drive and wipe key from memory">Lock</span><div class="themes" id="themes-top" title="Color theme"><span data-theme="graphite">Graphite</span><span data-theme="light">Light</span><span data-theme="emerald">Emerald</span></div></div>
 
 <div class="row head">
-  <div class="row guard" title="Страж тома: последняя постквантовая подпись манифеста">
+  <div class="row guard" title="Volume Guardian: latest post-quantum manifest signature">
     <div class="frame"><img src="/assets/mantis-mascot.png" alt="MANTIS"></div>
-    <div><div style="font-weight:700;letter-spacing:.06em">MANTIS · Страж тома</div>
+    <div><div style="font-weight:700;letter-spacing:.06em">MANTIS · Volume Guardian</div>
     <div class="mono m" style="font-size:11px;margin-top:2px"><span id="g-hash">—</span> · <span style="color:var(--gold)">Falcon-512</span> <span id="g-ok"></span></div></div>
   </div>
-  <select class="sel-drive inp" id="drive-letter" title="Буква тома MANTIS"><option value="M">Том M:\ — Личный том Solana</option><option value="Z">Том Z:\ — Личный том Solana</option><option value="X">Том X:\ — Личный том Solana</option></select>
+  <select class="sel-drive inp" id="drive-letter" title="MANTIS volume letter"><option value="M">Drive M:\ — Personal Solana Volume</option><option value="Z">Drive Z:\ — Personal Solana Volume</option><option value="X">Drive X:\ — Personal Solana Volume</option></select>
   <span class="row" style="gap:6px"><span class="dot" id="mnt-dot" style="background:var(--ok)"></span><span id="mnt-txt">…</span></span>
-  <button class="btn danger" style="margin-left:auto" id="btn-wipe">Отключить и стереть с ПК</button>
+  <button class="btn danger" style="margin-left:auto" id="btn-wipe">Unmount & Wipe from PC</button>
 </div>
 
 <div class="row tabs" id="tabs">
-  <div class="tab" data-t="disks">Диски</div>
-  <div class="tab on" data-t="files">Файлы</div>
-  <div class="tab" data-t="tt">Машина времени</div>
-  <div class="tab" data-t="tun">Туннель</div>
-  <div class="tab" data-t="logs">Статус и логи</div>
-  <div class="tab" data-t="settings">Настройки</div>
+  <div class="tab" data-t="disks">Drives</div>
+  <div class="tab on" data-t="files">Files</div>
+  <div class="tab" data-t="tt">Time Machine</div>
+  <div class="tab" data-t="tun">Tunnel</div>
+  <div class="tab" data-t="logs">Status & Logs</div>
+  <div class="tab" data-t="settings">Settings</div>
 </div>
 
 <div class="ruler-wrap">
-  <div class="row" style="font-size:11px;margin-bottom:6px"><span class="m">ШКАЛА МАШИНЫ ВРЕМЕНИ</span><span class="m" id="ruler-count" style="margin-left:8px"></span><span class="m" style="margin-left:auto">нажмите метку или перетащите ползунок, чтобы вернуть диск в прошлое</span></div>
-  <div class="ruler" id="ruler"><div class="base"></div><div id="ticks"></div><div id="flags"></div><div class="playhead" id="playhead" style="left:100%"></div><div class="now on" id="now">Сейчас</div></div>
+  <div class="row" style="font-size:11px;margin-bottom:6px"><span class="m">TIME MACHINE TIMELINE</span><span class="m" id="ruler-count" style="margin-left:8px"></span><span class="m" style="margin-left:auto">click a marker or drag the scrubber to inspect the drive in the past</span></div>
+  <div class="ruler" id="ruler"><div class="base"></div><div id="ticks"></div><div id="flags"></div><div class="playhead" id="playhead" style="left:100%"></div><div class="now on" id="now">Now</div></div>
 </div>
-<div class="row banner" id="banner"><b>Режим просмотра прошлого</b><span id="banner-txt"></span><button class="btn" style="margin-left:auto" onclick="travel(null)">Вернуться в «Сейчас»</button></div>
+<div class="row banner" id="banner"><b>Time Machine (Read-Only)</b><span id="banner-txt"></span><button class="btn" style="margin-left:auto" onclick="travel(null)">Return to Now</button></div>
 
 <div class="main">
-  <!-- Файлы -->
+  <!-- Files -->
   <div class="page on" id="p-files">
     <div class="row toolbar">
-      <button class="btn pri" id="btn-add">+ Загрузить файл</button>
-      <button class="btn" id="btn-refresh">Обновить</button>
-      <input class="inp" id="search" placeholder="⌕  Поиск" style="margin-left:auto;width:240px">
+      <button class="btn pri" id="btn-add">+ Upload file</button>
+      <button class="btn" id="btn-refresh">Refresh</button>
+      <input class="inp" id="search" placeholder="⌕  Search" style="margin-left:auto;width:240px">
     </div>
-    <div class="tablebox"><table><thead><tr><th>Имя файла</th><th>Размер</th><th>Частей</th><th>Защита</th><th>Дата изменения</th><th>Статус</th><th style="text-align:right">Действия</th></tr></thead><tbody id="files-body"></tbody></table></div>
-    <div class="group"><span class="cap">Панель загрузки</span>
+    <div class="tablebox"><table><thead><tr><th>File name</th><th>Size</th><th>Sectors</th><th>Security</th><th>Modified</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead><tbody id="files-body"></tbody></table></div>
+    <div class="group"><span class="cap">Upload panel</span>
       <div class="row" style="gap:16px;align-items:stretch">
-        <div class="drop" id="drop">Перетащите файл сюда · макс. 25 МБ</div>
+        <div class="drop" id="drop">Drop a file here · max 25 MB</div>
         <div class="pv" id="pv">
           <div class="pv-thumb" id="pv-thumb"></div>
           <div style="min-width:0;flex:none;max-width:230px">
-            <div class="m" style="font-size:11px">Выбранный файл</div>
+            <div class="m" style="font-size:11px">Selected file</div>
             <div id="pv-name" style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
             <div id="pv-meta" class="m" style="font-size:11.5px;margin-top:2px"></div>
           </div>
           <div class="pv-snip" id="pv-snip" style="display:none"></div>
-          <button class="btn pv-x" id="pv-change" title="Выбрать другой файл">Сменить файл</button>
+          <button class="btn pv-x" id="pv-change" title="Choose another file">Change file</button>
         </div>
         <div style="width:380px">
-          <div class="m" style="font-size:11.5px" id="est-name">К оплате перед загрузкой:</div>
+          <div class="m" style="font-size:11.5px" id="est-name">Estimated cost before upload:</div>
           <div style="font-size:16px;font-weight:600;margin:4px 0 2px" id="est-price">—</div>
-          <div class="m" style="font-size:11.5px;min-height:16px" id="est-note">Выберите файл — цена посчитается до отправки</div>
-          <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri" id="btn-upload" disabled>Загрузить на диск</button><button class="btn" id="btn-cancel" style="display:none">Отмена</button><span id="up-state" class="m"></span></div>
+          <div class="m" style="font-size:11.5px;min-height:16px" id="est-note">Select a file — exact cost is calculated before sending</div>
+          <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri" id="btn-upload" disabled>Upload to drive</button><button class="btn" id="btn-cancel" style="display:none">Cancel</button><span id="up-state" class="m"></span></div>
         </div>
       </div>
     </div>
     <input type="file" id="file-in" style="display:none">
   </div>
 
-  <!-- Диски -->
+  <!-- Drives -->
   <div class="page" id="p-disks"><div class="pad">
-    <h3>Тома MANTIS</h3>
-    <div class="tablebox" style="margin:0 0 16px;flex:none"><table><thead><tr><th>Буква</th><th>Том</th><th>Сеть</th><th>Состояние</th><th>Файлов</th><th>Занято</th><th>Режим</th></tr></thead><tbody id="disks-body"></tbody></table></div>
+    <h3>MANTIS Volumes</h3>
+    <div class="tablebox" style="margin:0 0 16px;flex:none"><table><thead><tr><th>Letter</th><th>Volume</th><th>Network</th><th>Status</th><th>Files</th><th>Used</th><th>Mode</th></tr></thead><tbody id="disks-body"></tbody></table></div>
     <div class="kv" id="disk-kv"></div>
   </div></div>
 
-  <!-- Машина времени -->
+  <!-- Time Machine -->
   <div class="page" id="p-tt"><div class="pad">
-    <h3>Снимки диска в сети</h3>
-    <div class="tablebox" style="margin:0 0 16px;flex:none;max-height:230px"><table><thead><tr><th>Версия</th><th>Слот Solana</th><th>Время</th><th>Файлов</th><th>Подпись</th><th></th></tr></thead><tbody id="tt-body"></tbody></table></div>
-    <h3 id="tt-files-title">Файлы в выбранном снимке</h3>
-    <div class="tablebox" style="margin:0;flex:none"><table><thead><tr><th>Имя файла</th><th>Размер</th><th>Частей</th><th style="text-align:right">Действия</th></tr></thead><tbody id="tt-files-body"></tbody></table></div>
+    <h3>On-Chain Drive Snapshots</h3>
+    <div class="tablebox" style="margin:0 0 16px;flex:none;max-height:230px"><table><thead><tr><th>Version</th><th>Solana Slot</th><th>Timestamp</th><th>Files</th><th>Signature</th><th></th></tr></thead><tbody id="tt-body"></tbody></table></div>
+    <h3 id="tt-files-title">Files in selected snapshot</h3>
+    <div class="tablebox" style="margin:0;flex:none"><table><thead><tr><th>File name</th><th>Size</th><th>Sectors</th><th style="text-align:right">Actions</th></tr></thead><tbody id="tt-files-body"></tbody></table></div>
   </div></div>
 
-  <!-- Туннель -->
+  <!-- Tunnel -->
   <div class="page" id="p-tun"><div class="pad">
-    <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Туннель MANTIS-TUN</h3><button class="btn" style="margin-left:auto" id="btn-probe">Проверить узлы</button></div>
-    <div class="tablebox" style="margin:0 0 16px;flex:none"><table><thead><tr><th>Узел</th><th>Состояние</th><th>Отклик</th><th>Последний слот</th><th>Успешно / ошибок</th></tr></thead><tbody id="tun-body"></tbody></table></div>
+    <div class="row" style="margin-bottom:10px"><h3 style="margin:0">MANTIS-TUN Failover Tunnel</h3><button class="btn" style="margin-left:auto" id="btn-probe">Probe RPC nodes</button></div>
+    <div class="tablebox" style="margin:0 0 16px;flex:none"><table><thead><tr><th>Node</th><th>Status</th><th>Latency</th><th>Latest Slot</th><th>OK / Errors</th></tr></thead><tbody id="tun-body"></tbody></table></div>
     <div class="kv" id="tun-kv"></div>
   </div></div>
 
-  <!-- Статус и логи -->
+  <!-- Status & Logs -->
   <div class="page" id="p-logs"><div class="pad">
     <div class="cards" id="cards"></div>
-    <h3>Журнал</h3><div class="log" id="log"></div>
+    <h3>Activity Log</h3><div class="log" id="log"></div>
   </div></div>
 
-  <!-- Настройки -->
+  <!-- Settings -->
   <div class="page" id="p-settings"><div class="pad">
-    <h3>Скорость записи</h3>
-    <div class="row" style="gap:8px;margin-bottom:18px"><button class="btn" id="mode-cheap">Обычный · 5 000 лампортов/tx</button><button class="btn" id="mode-fast">Быстрый · приоритет</button></div>
-    <h3>Тема оформления</h3>
-    <div class="row" style="gap:8px;margin-bottom:18px" id="themes-set"><button class="btn" data-theme="graphite">Графит</button><button class="btn" data-theme="light">Светлая</button><button class="btn" data-theme="emerald">Изумруд</button></div>
-    <h3>Сеть и кошелёк</h3>
+    <h3>Write Speed (Priority Fee)</h3>
+    <div class="row" style="gap:8px;margin-bottom:18px"><button class="btn" id="mode-cheap">Standard · 5,000 lamports/tx</button><button class="btn" id="mode-fast">Fast · priority fee</button></div>
+    <div id="set-theme-net" style="padding:2px 0 4px">
+      <h3>Color Theme</h3>
+      <div class="row" style="gap:8px;margin-bottom:18px" id="themes-set"><button class="btn" data-theme="graphite">Graphite</button><button class="btn" data-theme="light">Light</button><button class="btn" data-theme="emerald">Emerald</button></div>
+      <h3>Solana Network</h3>
+      <div class="row" style="gap:12px;margin-bottom:18px;flex-wrap:wrap">
+        <div class="net-sw lg" id="set-net-sw"><button type="button" data-net="devnet" class="ns-b">Devnet</button><button type="button" data-net="mainnet" class="ns-b">Mainnet</button></div>
+        <span class="m" style="font-size:12px">Devnet — free, zero risk · Mainnet — real SOL</span>
+      </div>
+    </div>
+    <h3>Wallet & Price Feed</h3>
     <div class="kv" id="set-kv" style="margin-bottom:18px"></div>
-    <h3>Безопасность</h3>
-    <div class="row" style="gap:8px"><button class="btn danger" id="btn-wipe2">Стереть ключ и кэш с этого ПК</button><span class="m">Файлы останутся в сети, вход снова — по мастер-ключу.</span></div>
+    <h3>Security</h3>
+    <div class="row" style="gap:8px"><button class="btn danger" id="btn-wipe2">Wipe key & local cache from this PC</button><span class="m">Your encrypted files stay on-chain; unlock again with your recovery phrase.</span></div>
   </div></div>
 </div>
 
-<div class="modal-bg" id="help"><div class="modal" role="dialog" aria-label="Справка MANTIS">
-  <div class="mt"><img src="/assets/mantis-mascot.png" style="width:16px;height:16px;object-fit:contain">Справка MANTIS<span style="margin-left:auto;cursor:pointer" id="help-x">✕</span></div>
+<div class="modal-bg" id="help"><div class="modal" role="dialog" aria-label="MANTIS Help">
+  <div class="mt"><img src="/assets/mantis-mascot.png" style="width:16px;height:16px;object-fit:contain">MANTIS Help<span style="margin-left:auto;cursor:pointer" id="help-x">✕</span></div>
   <div class="mb">
-    <p><b>Том M:\\.</b> Буква выбирается в шапке (M, Z или X). В Проводнике Windows том появится только при установленном WinFsp; без него файлы доступны прямо в этом окне.</p>
-    <p><b>Кошелёк.</b> При первом запуске программа сама создаёт свой кошелёк на этом компьютере. Все записи на диск оплачиваются с него. Ключ не уходит ни на сервер, ни в GitHub.</p>
-    <p><b>Devnet и Mainnet.</b> Devnet — тестовая сеть с бесплатными монетами, ничего не теряется. Mainnet — настоящие SOL, включается флагом --network mainnet.</p>
-    <p><b>Лимит 25 МБ.</b> Цена видна до загрузки. Файлы больше 5 МБ требуют подтверждения, больше 25 МБ — блокируются.</p>
-    <p><b>Машина времени.</b> Каждая запись создаёт снимок диска. Нажмите метку на шкале — диск откроется как был тогда (только чтение). «Сейчас» возвращает обратно.</p>
-    <p style="margin-bottom:0"><b>Falcon-512.</b> Каждый снимок подписан постквантовой подписью — подменить файлы незаметно нельзя.</p>
+    <p><b>Drive M:\\.</b> Choose your drive letter in the header (M, Z, or X). Files are managed directly inside this app without requiring any OS driver.</p>
+    <p><b>Wallet.</b> On first launch MANTIS creates a local Solana wallet encrypted with your master password. Your key never leaves this PC.</p>
+    <p><b>Devnet &amp; Mainnet.</b> Devnet is a free test network with zero risk. Mainnet is real Solana with real SOL; switch anytime from the bottom status bar or Settings (with confirmation).</p>
+    <p><b>25 MB Limit.</b> Exact SOL/USD cost is shown before upload. Files over 5 MB require confirmation; files over 25 MB are blocked.</p>
+    <p><b>Time Machine.</b> Every write creates an on-chain snapshot. Click any marker on the timeline to inspect past states (read-only) and download earlier or deleted files. Click Now to return.</p>
+    <p style="margin-bottom:0"><b>Falcon-512.</b> Every snapshot is signed with a post-quantum Falcon-512 signature so tampering is immediately detected.</p>
   </div>
-  <div class="mf"><button class="btn pri" id="help-close">Закрыть</button></div>
+  <div class="mf"><button class="btn" id="help-tour" type="button">Restart Guided Tour</button><button class="btn pri" id="help-close" type="button">Close</button></div>
 </div></div>
 
-<div class="modal-bg" id="del-modal"><div class="modal" role="dialog" aria-label="Удаление файла">
-  <div class="mt"><span>Удалить файл?</span><span style="margin-left:auto;cursor:pointer" id="del-x">✕</span></div>
+<div class="modal-bg" id="del-modal"><div class="modal" role="dialog" aria-label="Delete file">
+  <div class="mt"><span>Delete file?</span><span style="margin-left:auto;cursor:pointer" id="del-x">✕</span></div>
   <div class="mb">
-    <p>Вы действительно хотите удалить файл <b class="mono" id="del-fname"></b> с диска MANTIS?</p>
-    <p class="m" style="margin-bottom:0">Файл исчезнет с диска. В прошлых снимках «Машины времени» его прежние версии останутся.</p>
+    <p>Are you sure you want to delete <b class="mono" id="del-fname"></b> from your MANTIS drive?</p>
+    <p class="m" style="margin-bottom:0">The file will be removed from the current drive view. Previous versions remain accessible in Time Machine snapshots.</p>
     <p class="err" id="del-err" style="display:none;margin:10px 0 0"></p>
   </div>
-  <div class="mf"><button class="btn" id="del-cancel">Отмена</button><button class="btn danger" id="del-confirm">Удалить</button></div>
+  <div class="mf"><button class="btn" id="del-cancel">Cancel</button><button class="btn danger" id="del-confirm">Delete</button></div>
 </div></div>
-<div id="saved-toast" role="status"><div class="tx"><div id="saved-name" style="font-weight:600"></div><div id="saved-path" class="m mono" style="font-size:11px"></div></div><div class="ac"><button class="btn sm pri" id="saved-open" type="button">Открыть папку</button><span id="saved-x" class="m" title="Закрыть">✕</span></div></div>
-<div class="row st"><span id="sb-ready">Готово</span>|<span id="sb-drive">Том M:\</span>|<span><span id="sb-addr" class="mono">—</span><button class="btn cp" data-copy-pk title="Скопировать адрес кошелька">Копировать</button></span>|<span id="sb-net">Сеть: —</span>|<span id="sb-bal">Баланс: —</span>|<span id="sb-tun">Туннель: —</span>|<span id="sb-pq">Falcon-512</span>|<span>Лимит 25 МБ</span></div>
+
+<div class="modal-bg" id="mainnet-modal"><div class="modal" role="dialog" aria-label="Switch to Mainnet">
+  <div class="mt"><span style="color:var(--warn);font-weight:600">Switch to Mainnet?</span><span style="margin-left:auto;cursor:pointer" id="mn-x">✕</span></div>
+  <div class="mb">
+    <p><b>Mainnet is the live Solana network.</b> Uploading and deleting files spends real SOL, and on-chain transactions are irreversible.</p>
+    <p class="m" style="margin-bottom:0">Use Devnet for free, risk-free testing.</p>
+    <p class="err" id="mn-err" style="display:none;margin:10px 0 0"></p>
+  </div>
+  <div class="mf"><button class="btn pri" id="mn-cancel" type="button">Stay on Devnet</button><button class="btn warn-pri" id="mn-confirm" type="button">Yes, switch to Mainnet</button></div>
+</div></div>
+
+<div id="help-menu" role="menu">
+  <button type="button" id="hm-tour">Restart Guided Tour</button>
+  <button type="button" id="hm-docs">MANTIS Help</button>
+</div>
+
+<div id="tour-shield" class="tour-el"></div>
+<div id="tour-spot" class="tour-el"></div>
+<div id="tour-card" class="tour-el" role="dialog" aria-label="MANTIS Guided Tour">
+  <div class="tc-top"><span class="tc-badge" id="tc-step">Step 1 of 7</span><button type="button" class="tc-x" id="tc-x" title="Close tour">✕</button></div>
+  <div class="tc-title" id="tc-title"></div>
+  <div class="tc-body" id="tc-body"></div>
+  <label class="tc-chk"><input type="checkbox" id="tour-nomore"><span>Don't show again</span></label>
+  <div class="tc-foot">
+    <button type="button" class="btn" id="tc-prev">Back</button>
+    <button type="button" class="btn pri" id="tc-next">Next</button>
+  </div>
+</div>
+<div id="saved-toast" role="status"><div class="tx"><div id="saved-name" style="font-weight:600"></div><div id="saved-path" class="m mono" style="font-size:11px"></div></div><div class="ac"><button class="btn sm pri" id="saved-open" type="button">Open Folder</button><span id="saved-x" class="m" title="Close">✕</span></div></div>
+<div class="row st"><span id="sb-ready">Ready</span>|<span id="sb-drive">Drive M:\</span>|<span class="sb-grp" id="sb-wallet"><span id="sb-addr" class="mono">—</span><button class="btn cp" data-copy-pk title="Copy wallet address">Copy</button><span id="sb-bal">Balance: —</span></span>|<span id="sb-net-wrap" class="net-sw" title="Solana network switcher"><button type="button" data-net="devnet" class="ns-b">Devnet</button><button type="button" data-net="mainnet" class="ns-b">Mainnet</button></span>|<span id="sb-tun">Tunnel: —</span>|<span id="sb-pq">Falcon-512</span>|<span>Limit 25 MB</span></div>
 
 <script>
 var ST = null, SNAPS = [], SEL = null, PENDING = null, LOGS = [];
 var LIMIT = 25 * 1024 * 1024;
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
-function fmtB(n){ if(n < 1024) return n + " Б"; if(n < 1048576) return (n/1024).toFixed(1).replace(".", ",") + " КБ"; return (n/1048576).toFixed(2).replace(".", ",") + " МБ"; }
+function fmtB(n){ if(n < 1024) return n + " B"; if(n < 1048576) return (n/1024).toFixed(1) + " KB"; return (n/1048576).toFixed(2) + " MB"; }
 function fmtSlot(s){ return s ? String(s).replace(/\B(?=(\d{3})+(?!\d))/g, " ") : "—"; }
 function fmtT(ts){ if(!ts) return "—"; var d = new Date(ts*1000); return d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"}) + " " + d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}); }
 function fmtHM(ts){ if(!ts) return "—"; return new Date(ts*1000).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}); }
@@ -327,7 +392,7 @@ async function refresh(){
     var sn = await api("/api/snapshots");
     SNAPS = (sn.snapshots || []).slice();
     render();
-  } catch(e){ log("Ошибка связи с локальным сервером: " + e); }
+  } catch(e){ log("Local server connection error: " + e); }
 }
 
 function versions(){
@@ -343,19 +408,19 @@ function render(){
   var mounted = st.mounted && !st.wiped;
   $("mnt-dot").style.background = st.wiped ? "var(--err)" : (st.read_only ? "var(--warn)" : "var(--ok)");
   var fm = !!st.fuse_mounted;
-  $("mnt-txt").textContent = st.wiped ? "Ключ стёрт с ПК" : (fm ? "Диск " + L() + ":\\ · Смонтирован" : "Том " + L() + ":\\ (в приложении)") + (st.read_only && !st.wiped ? " · только чтение" : "");
-  $("mnt-dot").title = fm ? "Диск подключён в системе" : "В Проводнике не подключён: нужен WinFsp (Windows) или FUSE (Linux)";
-  var net = (st.network || "devnet"); var netL = net === "mainnet" ? "Mainnet" : "Devnet";
-  $("sb-net").textContent = "Сеть: " + netL;
+  $("mnt-txt").textContent = st.wiped ? "Key wiped from PC" : (fm ? "Drive " + L() + ":\\ · Mounted" : "Drive " + L() + ":\\ (in-app)") + (st.read_only && !st.wiped ? " · read-only" : "");
+  $("mnt-dot").title = fm ? "Mounted in OS file explorer" : "In-app drive mode (no OS driver required)";
+  var net = (st.network || "devnet");
+  updateNetSwitchers(net);
   $("sb-addr").textContent = short(st.pubkey); $("sb-addr").title = st.pubkey;
-  $("sb-bal").textContent = "Баланс: " + st.balance_sol.toFixed(4) + " SOL";
-  $("sb-tun").textContent = "Туннель: " + st.tun.healthy_count + "/" + st.tun.total_nodes + " · " + st.tun.active_node;
+  $("sb-bal").textContent = "Balance: " + st.balance_sol.toFixed(4) + " SOL";
+  $("sb-tun").textContent = "Tunnel: " + st.tun.healthy_count + "/" + st.tun.total_nodes + " · " + st.tun.active_node;
   $("sb-pq").textContent = "Falcon-512 " + (st.pq_verified ? "✓" : "—");
-  $("sb-ready").textContent = st.read_only ? "Просмотр прошлого" : "Готово";
+  $("sb-ready").textContent = st.read_only ? "Time Machine" : "Ready";
 
   // ruler
   var vs = versions();
-  $("ruler-count").textContent = "· " + SNAPS.length + " снимков в сети";
+  $("ruler-count").textContent = "· " + SNAPS.length + " on-chain snapshots";
   var ticks = ""; for(var i=0;i<=60;i++){ ticks += '<span class="tick" style="left:' + (i/60*100) + '%;height:' + (i%10===0?12:5) + 'px"></span>'; }
   $("ticks").innerHTML = ticks;
   var n = vs.length, fl = "";
@@ -363,7 +428,7 @@ function render(){
     var pos = n === 1 ? 50 : 4 + i * (92/(n-1));
     x.pos = pos;
     var on = tt != null && x.s.slot === activeSnapSlot();
-    fl += '<span class="flagline" style="left:' + pos + '%"></span><span class="flag mono' + (on ? " on" : "") + '" style="left:' + pos + '%" data-slot="' + x.s.slot + '" title="Слот ' + fmtSlot(x.s.slot) + '">⚑ ' + x.v + " · " + fmtHM(x.s.block_time) + "</span>";
+    fl += '<span class="flagline" style="left:' + pos + '%"></span><span class="flag mono' + (on ? " on" : "") + '" style="left:' + pos + '%" data-slot="' + x.s.slot + '" title="Slot ' + fmtSlot(x.s.slot) + '">⚑ ' + x.v + " · " + fmtHM(x.s.block_time) + "</span>";
   });
   $("flags").innerHTML = fl;
   document.querySelectorAll(".flag").forEach(function(f){ f.onclick = function(){ travel(parseInt(f.dataset.slot,10)); }; });
@@ -376,7 +441,7 @@ function render(){
   if(st.read_only && tt != null){
     var a2 = vs.find(function(x){ return x.s.slot === activeSnapSlot(); });
     b.style.display = "flex";
-    $("banner-txt").textContent = "Диск показан как в " + (a2 ? a2.v + " · " + fmtT(a2.s.block_time) : "прошлом") + " (слот " + fmtSlot(tt) + "). Запись отключена.";
+    $("banner-txt").textContent = "Viewing drive as of " + (a2 ? a2.v + " · " + fmtT(a2.s.block_time) : "past") + " (slot " + fmtSlot(tt) + "). Writes disabled.";
   } else b.style.display = "none";
 
   renderFiles(); renderDisks(); renderTT(); renderTun(); renderLogs(); renderSettings();
@@ -391,12 +456,12 @@ function activeSnapSlot(){
 function renderFiles(){
   var q = $("search").value.trim().toLowerCase();
   var files = (ST.files || []).filter(function(f){ return !q || f.name.toLowerCase().indexOf(q) >= 0; });
-  var disDel = (ST.read_only || ST.wiped) ? ' disabled title="' + (ST.read_only ? "Удаление недоступно в режиме просмотра прошлого" : "Ключ стёрт") + '"' : "";
-  var disDl = ST.wiped ? ' disabled title="Ключ стёрт"' : "";
+  var disDel = (ST.read_only || ST.wiped) ? ' disabled title="' + (ST.read_only ? "Cannot delete in Time Machine mode" : "Key wiped") + '"' : "";
+  var disDl = ST.wiped ? ' disabled title="Key wiped"' : "";
   $("files-body").innerHTML = files.length === 0
-    ? '<tr><td colspan="7" class="m" style="padding:18px;text-align:center">' + (q ? "Ничего не найдено" : "На диске пока нет файлов") + "</td></tr>"
+    ? '<tr><td colspan="7" class="m" style="padding:18px;text-align:center">' + (q ? "No matching files" : "No files on this drive yet") + "</td></tr>"
     : files.map(function(f){
-        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + f.sectors + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td class="' + (ST.read_only ? "warn" : "ok") + '">' + (ST.read_only ? "Снимок" : "● В сети") + '</td><td><div class="acts"><button class="btn sm" data-dl="' + esc(f.name) + '"' + disDl + '>Скачать</button><button class="btn sm danger" data-del="' + esc(f.name) + '"' + disDel + '>Удалить</button></div></td></tr>';
+        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + f.sectors + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td class="' + (ST.read_only ? "warn" : "ok") + '">' + (ST.read_only ? "Snapshot" : "● On-chain") + '</td><td><div class="acts"><button class="btn sm" data-dl="' + esc(f.name) + '"' + disDl + '>Download</button><button class="btn sm danger" data-del="' + esc(f.name) + '"' + disDel + '>Delete</button></div></td></tr>';
       }).join("");
   document.querySelectorAll("#files-body tr[data-n]").forEach(function(r){ r.onclick = function(){ SEL = r.dataset.n; renderFiles(); }; });
   document.querySelectorAll("#files-body button[data-dl]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); downloadFile(b.dataset.dl, ST.time_travel_slot, b); }; });
@@ -406,14 +471,14 @@ $("search").oninput = renderFiles;
 
 function renderDisks(){
   var st = ST;
-  $("disks-body").innerHTML = '<tr class="selr"><td><b>' + L() + ':\\</b></td><td>Личный том Solana</td><td>' + ((st.network||"devnet")==="mainnet"?"Mainnet":"Devnet") + '</td><td class="' + (st.wiped?"err":"ok") + '">' + (st.wiped ? "Ключ стёрт" : (st.fuse_mounted ? "Смонтирован в системе" : "Только в приложении")) + '</td><td>' + st.files.length + '</td><td>' + fmtB(st.total_bytes) + '</td><td>' + (st.read_only ? "Только чтение" : "Чтение и запись") + "</td></tr>";
+  $("disks-body").innerHTML = '<tr class="selr"><td><b>' + L() + ':\\</b></td><td>Personal Solana Volume</td><td>' + ((st.network||"devnet")==="mainnet"?"Mainnet":"Devnet") + '</td><td class="' + (st.wiped?"err":"ok") + '">' + (st.wiped ? "Key wiped" : (st.fuse_mounted ? "OS Mounted" : "In-app")) + '</td><td>' + st.files.length + '</td><td>' + fmtB(st.total_bytes) + '</td><td>' + (st.read_only ? "Read-only" : "Read / Write") + "</td></tr>";
   $("disk-kv").innerHTML = kv([
-    ["Кошелёк тома", '<span class="mono">' + esc(st.pubkey) + "</span>" + '<button class="btn cp" data-copy-pk title="Скопировать адрес кошелька">Копировать</button>' ],
-    ["Баланс", st.balance_sol.toFixed(6) + " SOL"],
-    ["Частей в сети", st.total_sectors],
-    ["Локальный кэш", fmtB(st.local_cache_bytes)],
-    ["Потрачено за сессию", st.session_spent_sol.toFixed(6) + " SOL · " + st.session_tx_count + " транзакций"],
-    ["Лимит одного файла", "25 МБ (предупреждение с 5 МБ)"]
+    ["Volume wallet", '<span class="mono">' + esc(st.pubkey) + "</span>" + '<button class="btn cp" data-copy-pk title="Copy wallet address">Copy</button>' ],
+    ["Balance", st.balance_sol.toFixed(6) + " SOL"],
+    ["On-chain sectors", st.total_sectors],
+    ["Local cache", fmtB(st.local_cache_bytes)],
+    ["Session spent", st.session_spent_sol.toFixed(6) + " SOL · " + st.session_tx_count + " txs"],
+    ["Max file size", "25 MB (warning above 5 MB)"]
   ]);
 }
 function kv(rows){ return rows.map(function(r){ return "<div>" + r[0] + "</div><div>" + r[1] + "</div>"; }).join(""); }
@@ -425,26 +490,26 @@ function renderTT(){
   var viewSlot = TT_VIEW_SLOT != null ? TT_VIEW_SLOT : (act != null ? act : (vs[0] ? vs[0].s.slot : null));
   var curSnap = vs.find(function(x){ return x.s.slot === viewSlot; }) || vs[0] || null;
   if(curSnap) TT_VIEW_SLOT = curSnap.s.slot;
-  $("tt-body").innerHTML = vs.length === 0 ? '<tr><td colspan="6" class="m" style="padding:16px">Снимков пока нет</td></tr>' : vs.map(function(x, i){
+  $("tt-body").innerHTML = vs.length === 0 ? '<tr><td colspan="6" class="m" style="padding:16px">No snapshots yet</td></tr>' : vs.map(function(x, i){
     var on = act === x.s.slot || (act == null && i === 0);
     var viewing = curSnap && curSnap.s.slot === x.s.slot;
-    return '<tr class="' + (viewing ? "selr" : "") + '" data-tslot="' + x.s.slot + '"><td><b>' + x.v + "</b>" + (i === 0 ? ' <span class="m">· последний</span>' : "") + '</td><td class="mono">' + fmtSlot(x.s.slot) + '</td><td class="m">' + fmtT(x.s.block_time) + '</td><td>' + x.s.file_count + '</td><td class="' + (x.s.pq_verified ? "ok" : "m") + '">' + (x.s.pq_verified ? "Falcon-512 ✓" : "—") + '</td><td style="text-align:right"><button class="btn sm" data-slot="' + x.s.slot + '">' + (on ? "Открыт" : "Открыть") + "</button></td></tr>";
+    return '<tr class="' + (viewing ? "selr" : "") + '" data-tslot="' + x.s.slot + '"><td><b>' + x.v + "</b>" + (i === 0 ? ' <span class="m">· latest</span>' : "") + '</td><td class="mono">' + fmtSlot(x.s.slot) + '</td><td class="m">' + fmtT(x.s.block_time) + '</td><td>' + x.s.file_count + '</td><td class="' + (x.s.pq_verified ? "ok" : "m") + '">' + (x.s.pq_verified ? "Falcon-512 ✓" : "—") + '</td><td style="text-align:right"><button class="btn sm" data-slot="' + x.s.slot + '">' + (on ? "Active" : "Open") + "</button></td></tr>";
   }).join("");
   document.querySelectorAll("#tt-body tr[data-tslot]").forEach(function(r){ r.onclick = function(){ TT_VIEW_SLOT = parseInt(r.dataset.tslot, 10); renderTT(); }; });
   document.querySelectorAll("#tt-body button[data-slot]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var sl = parseInt(b.dataset.slot,10); TT_VIEW_SLOT = sl; travel(vs[0] && sl === vs[0].s.slot ? null : sl); }; });
 
   if(!curSnap){
-    $("tt-files-title").textContent = "Файлы в выбранном снимке";
-    $("tt-files-body").innerHTML = '<tr><td colspan="4" class="m" style="padding:14px">Снимков пока нет</td></tr>';
+    $("tt-files-title").textContent = "Files in selected snapshot";
+    $("tt-files-body").innerHTML = '<tr><td colspan="4" class="m" style="padding:14px">No snapshots yet</td></tr>';
     return;
   }
-  $("tt-files-title").textContent = "Файлы в снимке " + curSnap.v + " · слот " + fmtSlot(curSnap.s.slot) + " (" + fmtT(curSnap.s.block_time) + ")";
+  $("tt-files-title").textContent = "Files in snapshot " + curSnap.v + " · slot " + fmtSlot(curSnap.s.slot) + " (" + fmtT(curSnap.s.block_time) + ")";
   var sfiles = curSnap.s.files || [];
-  var disDl = (ST && ST.wiped) ? ' disabled title="Ключ стёрт"' : "";
+  var disDl = (ST && ST.wiped) ? ' disabled title="Key wiped"' : "";
   $("tt-files-body").innerHTML = sfiles.length === 0
-    ? '<tr><td colspan="4" class="m" style="padding:14px">В этом снимке файлов не было</td></tr>'
+    ? '<tr><td colspan="4" class="m" style="padding:14px">No files in this snapshot</td></tr>'
     : sfiles.map(function(f){
-        return '<tr><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + f.sectors + '</td><td><div class="acts"><button class="btn sm" data-ttdl="' + esc(f.name) + '" data-ttslot="' + curSnap.s.slot + '"' + disDl + '>Скачать</button></div></td></tr>';
+        return '<tr><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + f.sectors + '</td><td><div class="acts"><button class="btn sm" data-ttdl="' + esc(f.name) + '" data-ttslot="' + curSnap.s.slot + '"' + disDl + '>Download</button></div></td></tr>';
       }).join("");
   document.querySelectorAll("#tt-files-body button[data-ttdl]").forEach(function(b){
     b.onclick = function(e){ e.stopPropagation(); downloadFile(b.dataset.ttdl, parseInt(b.dataset.ttslot, 10), b); };
@@ -455,13 +520,13 @@ function renderTun(){
   var t = ST.tun;
   $("tun-body").innerHTML = t.nodes.map(function(n){
     var on = n.name === t.active_node;
-    return '<tr class="' + (on ? "selr" : "") + '"><td>' + esc(n.name) + (on ? ' <span class="m">· активный</span>' : "") + '</td><td class="' + (n.healthy ? "ok" : "err") + '">' + (n.healthy ? "● Работает" : "● Недоступен") + '</td><td class="mono">' + (n.latency_ms != null ? Math.round(n.latency_ms) + " мс" : "—") + '</td><td class="mono m">' + fmtSlot(n.last_slot) + '</td><td class="m">' + n.success_count + " / " + n.fail_count + "</td></tr>";
+    return '<tr class="' + (on ? "selr" : "") + '"><td>' + esc(n.name) + (on ? ' <span class="m">· active</span>' : "") + '</td><td class="' + (n.healthy ? "ok" : "err") + '">' + (n.healthy ? "● Healthy" : "● Offline") + '</td><td class="mono">' + (n.latency_ms != null ? Math.round(n.latency_ms) + " ms" : "—") + '</td><td class="mono m">' + fmtSlot(n.last_slot) + '</td><td class="m">' + n.success_count + " / " + n.fail_count + "</td></tr>";
   }).join("");
   $("tun-kv").innerHTML = kv([
-    ["Узлов в строю", t.healthy_count + " из " + t.total_nodes],
-    ["Режим записи", esc(t.fee_mode_label)],
-    ["Переключений при сбоях", t.failover_count],
-    ["Последний слот сети", '<span class="mono">' + fmtSlot(t.latest_slot) + "</span>"]
+    ["Healthy nodes", t.healthy_count + " of " + t.total_nodes],
+    ["Fee mode", esc(t.fee_mode_label)],
+    ["Failovers", t.failover_count],
+    ["Latest slot", '<span class="mono">' + fmtSlot(t.latest_slot) + "</span>"]
   ]);
 }
 
@@ -469,13 +534,13 @@ function renderLogs(){
   if(!ST) return;
   var st = ST;
   $("cards").innerHTML =
-    '<div class="card"><div class="m">Сеть</div><div style="font-size:16px;margin-top:4px">' + ((st.network||"devnet")==="mainnet"?"Mainnet":"Devnet") + " · " + st.balance_sol.toFixed(4) + ' SOL</div></div>' +
-    '<div class="card"><div class="m">Защита</div><div style="font-size:16px;margin-top:4px">Falcon-512 ' + (st.pq_verified ? '<span class="ok">✓ ' + st.pq_verify_ms + " мс</span>" : "—") + "</div></div>" +
-    '<div class="card"><div class="m">Курс SOL</div><div style="font-size:16px;margin-top:4px">$' + st.sol_usd_price.toFixed(2) + ' <span class="m" style="font-size:12px">· ' + esc(st.price_source) + "</span></div></div>";
+    '<div class="card"><div class="m">Network</div><div style="font-size:16px;margin-top:4px">' + ((st.network||"devnet")==="mainnet"?"Mainnet":"Devnet") + " · " + st.balance_sol.toFixed(4) + ' SOL</div></div>' +
+    '<div class="card"><div class="m">Security</div><div style="font-size:16px;margin-top:4px">Falcon-512 ' + (st.pq_verified ? '<span class="ok">✓ ' + st.pq_verify_ms + " ms</span>" : "—") + "</div></div>" +
+    '<div class="card"><div class="m">SOL Price</div><div style="font-size:16px;margin-top:4px">$' + st.sol_usd_price.toFixed(2) + ' <span class="m" style="font-size:12px">· ' + esc(st.price_source) + "</span></div></div>";
   var sys = [];
-  (st.tun.recent_failovers || []).forEach(function(f){ sys.push("Туннель: " + f.from + " → " + f.to + " (" + f.switch_ms + " мс)"); });
-  if(st.last_estimate) sys.push("Последний расчёт: " + st.last_estimate.filename + " · " + st.last_estimate.total_sol.toFixed(6) + " SOL");
-  sys.push("Снимков в сети: " + SNAPS.length + " · последний слот " + fmtSlot(SNAPS[0] && SNAPS[0].slot));
+  (st.tun.recent_failovers || []).forEach(function(f){ sys.push("Tunnel: " + f.from + " → " + f.to + " (" + f.switch_ms + " ms)"); });
+  if(st.last_estimate) sys.push("Last estimate: " + st.last_estimate.filename + " · " + st.last_estimate.total_sol.toFixed(6) + " SOL");
+  sys.push("On-chain snapshots: " + SNAPS.length + " · latest slot " + fmtSlot(SNAPS[0] && SNAPS[0].slot));
   $("log").innerHTML = LOGS.concat(sys).map(function(l){ return "<div>" + esc(l) + "</div>"; }).join("");
 }
 
@@ -484,15 +549,15 @@ function renderSettings(){
   $("mode-cheap").className = "btn" + (t.fee_mode === "cheap" ? " pri" : "");
   $("mode-fast").className = "btn" + (t.fee_mode === "fast" ? " pri" : "");
   $("set-kv").innerHTML = kv([
-    ["Сеть", (ST.network||"devnet")==="mainnet" ? "Mainnet (реальные SOL)" : "Devnet (тестовые SOL) · переключение: флаг --network"],
-    ["Кошелёк", '<span class="mono">' + esc(ST.pubkey) + "</span>" + '<button class="btn cp" data-copy-pk title="Скопировать адрес кошелька">Копировать</button>' ],
-    ["Источник курса", esc(ST.price_source)]
+    ["Active network", (ST.network||"devnet")==="mainnet" ? "Mainnet (real SOL)" : "Devnet (test SOL)"],
+    ["Wallet", '<span class="mono">' + esc(ST.pubkey) + "</span>" + '<button class="btn cp" data-copy-pk title="Copy wallet address">Copy</button>' ],
+    ["Price source", esc(ST.price_source)]
   ]);
 }
 
 async function travel(slot){ TT_VIEW_SLOT = slot;
   var r = await api("/api/time-travel", {slot: slot});
-  log(slot == null ? "Машина времени: возврат в «Сейчас»" : "Машина времени: диск открыт на слоте " + fmtSlot(slot));
+  log(slot == null ? "Time Machine: returned to Now" : "Time Machine: opened snapshot at slot " + fmtSlot(slot));
   await refresh();
   return r;
 }
@@ -517,15 +582,15 @@ function b64(buf){ var s = "", u = new Uint8Array(buf), CH = 0x8000; for(var i=0
 var PV_URL = null;
 var TEXT_EXT = ["txt","md","json","py","js","ts","tsx","rs","toml","yaml","yml","csv","log","html","css","xml","sh","bat","ini","cfg"];
 var IMG_EXT = ["png","jpg","jpeg","gif","webp","bmp","svg","ico","avif"];
-var KIND = {pdf:"Документ PDF",zip:"Архив ZIP",rar:"Архив RAR","7z":"Архив 7Z",wav:"Аудио WAV",mp3:"Аудио MP3",flac:"Аудио FLAC",psd:"Проект Photoshop",exe:"Программа Windows",mp4:"Видео MP4",mov:"Видео MOV",docx:"Документ Word",xlsx:"Таблица Excel"};
+var KIND = {pdf:"PDF Document",zip:"ZIP Archive",rar:"RAR Archive","7z":"7Z Archive",wav:"WAV Audio",mp3:"MP3 Audio",flac:"FLAC Audio",psd:"Photoshop Project",exe:"Windows Executable",mp4:"MP4 Video",mov:"MOV Video",docx:"Word Document",xlsx:"Excel Spreadsheet"};
 function extOf(n){ var i = n.lastIndexOf("."); return i > 0 ? n.slice(i+1).toLowerCase() : ""; }
 function freeUrl(){ if(PV_URL){ URL.revokeObjectURL(PV_URL); PV_URL = null; } }
 async function showPreview(f){
   freeUrl();
   var ext = extOf(f.name), thumb = $("pv-thumb"), snip = $("pv-snip");
   $("pv-name").textContent = f.name; $("pv-name").title = f.name;
-  var date = f.lastModified ? new Date(f.lastModified).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
-  $("pv-meta").textContent = fmtB(f.size) + (date ? " · изменён " + date : "");
+  var date = f.lastModified ? new Date(f.lastModified).toLocaleString("en-US",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+  $("pv-meta").textContent = fmtB(f.size) + (date ? " · modified " + date : "");
   snip.style.display = "none"; snip.textContent = ""; thumb.innerHTML = "";
   if((f.type && f.type.indexOf("image/") === 0) || IMG_EXT.indexOf(ext) >= 0){
     PV_URL = URL.createObjectURL(f);
@@ -539,7 +604,7 @@ async function showPreview(f){
     snip.style.display = "block";
   } else {
     thumb.innerHTML = '<span class="pv-badge">' + esc((ext || "FILE").toUpperCase()) + "</span>";
-    $("pv-meta").textContent = (KIND[ext] || ("Файл " + (ext ? ext.toUpperCase() : ""))) + " · " + $("pv-meta").textContent;
+    $("pv-meta").textContent = (KIND[ext] || ("File " + (ext ? ext.toUpperCase() : ""))) + " · " + $("pv-meta").textContent;
   }
   $("drop").style.display = "none"; $("pv").classList.add("on"); $("btn-cancel").style.display = "";
 }
@@ -549,17 +614,17 @@ function clearFile(){
   $("pv").classList.remove("on"); $("pv-thumb").innerHTML = ""; $("pv-snip").textContent = ""; $("pv-snip").style.display = "none";
   $("drop").style.display = "";
   $("btn-cancel").style.display = "none";
-  $("est-name").textContent = "К оплате перед загрузкой:";
+  $("est-name").textContent = "Estimated cost before upload:";
   $("est-price").textContent = "—";
-  $("est-note").textContent = "Выберите файл — цена посчитается до отправки";
+  $("est-note").textContent = "Select a file — exact cost is calculated before sending";
   $("up-state").textContent = "";
   $("btn-upload").disabled = true;
 }
 async function pickFile(f){
   showPreview(f);
   PENDING = {file: f};
-  $("est-name").textContent = "К оплате перед загрузкой: " + f.name + " · " + fmtB(f.size);
-  $("est-price").textContent = "Считаем…"; $("est-note").textContent = ""; $("up-state").textContent = "";
+  $("est-name").textContent = "Estimated cost before upload: " + f.name + " · " + fmtB(f.size);
+  $("est-price").textContent = "Estimating…"; $("est-note").textContent = ""; $("up-state").textContent = "";
   var body = {filename: f.name};
   if(f.size <= LIMIT){ PENDING.b64 = b64(await f.arrayBuffer()); body.content_b64 = PENDING.b64; } else { body.size_bytes = f.size; }
   await estimate(body);
@@ -567,20 +632,20 @@ async function pickFile(f){
 async function estimate(body){
   var r = await api("/api/estimate", body); var e = r.estimate; PENDING = PENDING || {}; PENDING.est = e;
   $("est-price").innerHTML = e.total_sol.toFixed(6) + ' SOL <span class="m" style="font-weight:400">(~$' + e.total_usd.toFixed(e.total_usd < 0.01 ? 4 : 2) + ")</span>";
-  var note = "Сжатие " + fmtB(e.raw_bytes) + " → " + fmtB(e.compressed_bytes) + " · " + e.total_txs + " транзакций";
-  if(e.tier === "over_limit"){ $("est-note").innerHTML = '<span class="err">Больше 25 МБ — загрузка заблокирована. ' + esc(e.message || "") + "</span>"; }
-  else if(e.tier === "warning"){ $("est-note").innerHTML = '<span class="warn">Тяжёлый файл (больше 5 МБ) — потребуется подтверждение. </span>' + note; }
+  var note = "Compression " + fmtB(e.raw_bytes) + " → " + fmtB(e.compressed_bytes) + " · " + e.total_txs + " txs";
+  if(e.tier === "over_limit"){ $("est-note").innerHTML = '<span class="err">Exceeds 25 MB — upload blocked. ' + esc(e.message || "") + "</span>"; }
+  else if(e.tier === "warning"){ $("est-note").innerHTML = '<span class="warn">Large file (> 5 MB) — confirmation required. </span>' + note; }
   else $("est-note").textContent = note;
-  log("Расчёт цены: " + (e.filename || "") + " → " + e.total_sol.toFixed(6) + " SOL (~$" + e.total_usd.toFixed(2) + ")");
+  log("Price estimate: " + (e.filename || "") + " → " + e.total_sol.toFixed(6) + " SOL (~$" + e.total_usd.toFixed(2) + ")");
   render();
   return e;
 }
-window.__estimateSize = function(name, size){ PENDING = {file:{name:name,size:size}}; $("est-name").textContent = "К оплате перед загрузкой: " + name + " · " + fmtB(size); return estimate({filename:name, size_bytes:size}); };
-window.__estimateText = function(name, text){ var u = new TextEncoder().encode(text); PENDING = {file:{name:name,size:u.length}, b64: b64(u.buffer)}; $("est-name").textContent = "К оплате перед загрузкой: " + name + " · " + fmtB(u.length); return estimate({filename:name, content_b64: PENDING.b64}); };
+window.__estimateSize = function(name, size){ PENDING = {file:{name:name,size:size}}; $("est-name").textContent = "Estimated cost before upload: " + name + " · " + fmtB(size); return estimate({filename:name, size_bytes:size}); };
+window.__estimateText = function(name, text){ var u = new TextEncoder().encode(text); PENDING = {file:{name:name,size:u.length}, b64: b64(u.buffer)}; $("est-name").textContent = "Estimated cost before upload: " + name + " · " + fmtB(u.length); return estimate({filename:name, content_b64: PENDING.b64}); };
 $("btn-add").onclick = function(){ $("file-in").click(); };
 $("drop").onclick = function(){ $("file-in").click(); };
 $("pv-change").onclick = function(){ clearFile(); $("file-in").click(); };
-$("btn-cancel").onclick = function(){ clearFile(); log("Выбор файла отменён"); };
+$("btn-cancel").onclick = function(){ clearFile(); log("File selection canceled"); };
 var pvBox = $("pv");
 ["dragenter","dragover"].forEach(function(ev){ pvBox.addEventListener(ev, function(e){ e.preventDefault(); }); });
 pvBox.addEventListener("drop", function(e){ e.preventDefault(); var f = e.dataTransfer.files[0]; if(f) pickFile(f); });
@@ -592,22 +657,22 @@ drop.addEventListener("drop", function(e){ var f = e.dataTransfer.files[0]; if(f
 $("btn-upload").onclick = async function(){
   if(!PENDING || !PENDING.b64) return;
   var heavy = PENDING.est && PENDING.est.tier === "warning";
-  if(heavy && !confirm("Файл больше 5 МБ. Загрузка будет стоить " + PENDING.est.total_sol.toFixed(6) + " SOL. Продолжить?")) return;
-  $("btn-upload").disabled = true; $("up-state").textContent = "Шифруем и записываем…";
+  if(heavy && !confirm("File is over 5 MB. Upload will cost " + PENDING.est.total_sol.toFixed(6) + " SOL. Continue?")) return;
+  $("btn-upload").disabled = true; $("up-state").textContent = "Encrypting & uploading…";
   var r = await api("/api/upload", {filename: PENDING.file.name, content_b64: PENDING.b64, confirm_heavy: heavy});
-  if(r.ok){ $("up-state").innerHTML = '<span class="ok">Сохранено ✓</span>'; log("Загружено: " + PENDING.file.name); clearFile(); $("up-state").innerHTML = '<span class="ok">Сохранено ✓</span>'; }
-  else { $("up-state").innerHTML = '<span class="err">Не загружено: ' + esc(r.status) + "</span>"; }
+  if(r.ok){ $("up-state").innerHTML = '<span class="ok">Uploaded ✓</span>'; log("Uploaded: " + PENDING.file.name); clearFile(); $("up-state").innerHTML = '<span class="ok">Uploaded ✓</span>'; }
+  else { $("up-state").innerHTML = '<span class="err">Upload failed: ' + esc(r.status) + "</span>"; }
   await refresh();
 };
 async function liveRefresh(){
   var b = $("btn-refresh"); if(b.disabled) return;
-  b.disabled = true; b.textContent = "Обновляю…";
+  b.disabled = true; b.textContent = "Refreshing…";
   try {
     var r = await api("/api/refresh", {});
-    if(r.ok){ ST = r.status; SNAPS = (r.snapshots || []).slice(); render(); log("Обновлено: " + r.balance_sol.toFixed(4) + " SOL · файлов " + r.files.length + (r.sync_error ? " · сеть частично недоступна" : "")); $("sb-ready").textContent = "Обновлено: " + r.balance_sol.toFixed(4) + " SOL"; }
-    else log("Не удалось обновить: " + (r.error || r.__code));
-  } catch(e){ log("Не удалось обновить: " + e); }
-  finally { b.disabled = false; b.textContent = "Обновить"; }
+    if(r.ok){ ST = r.status; SNAPS = (r.snapshots || []).slice(); render(); log("Refreshed: " + r.balance_sol.toFixed(4) + " SOL · " + r.files.length + " files" + (r.sync_error ? " · partial RPC warning" : "")); $("sb-ready").textContent = "Refreshed: " + r.balance_sol.toFixed(4) + " SOL"; }
+    else log("Refresh failed: " + (r.error || r.__code));
+  } catch(e){ log("Refresh failed: " + e); }
+  finally { b.disabled = false; b.textContent = "Refresh"; }
 }
 $("btn-refresh").onclick = liveRefresh;
 function copyFallback(t){ var ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly",""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch(e) {} ta.remove(); return ok; }
@@ -616,22 +681,22 @@ async function copyPk(btn){
   var ok = false;
   try { if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(pk); ok = true; } } catch(e) {}
   if(!ok) ok = copyFallback(pk);
-  var old = btn.textContent; btn.textContent = ok ? "Скопировано ✓" : "Не вышло"; btn.classList.add("done");
-  setTimeout(function(){ btn.textContent = old === "Скопировано ✓" ? "Копировать" : old; btn.classList.remove("done"); }, 1500);
-  if(ok) log("Адрес кошелька скопирован");
+  var old = btn.textContent; btn.textContent = ok ? "Copied ✓" : "Failed"; btn.classList.add("done");
+  setTimeout(function(){ btn.textContent = old === "Copied ✓" ? "Copy" : old; btn.classList.remove("done"); }, 1500);
+  if(ok) log("Wallet address copied");
 }
 document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-copy-pk]"); if(b){ e.stopPropagation(); copyPk(b); } });
-$("btn-probe").onclick = async function(){ await api("/api/probe", {}); log("Узлы туннеля проверены"); refresh(); };
-$("mode-cheap").onclick = async function(){ await api("/api/mode", {mode:"cheap"}); log("Режим: обычный"); refresh(); };
-$("mode-fast").onclick = async function(){ await api("/api/mode", {mode:"fast"}); log("Режим: быстрый"); refresh(); };
-async function wipe(){ if(!confirm("Стереть ключ и кэш с этого ПК и отключить диск? Файлы останутся в сети.")) return; await api("/api/wipe", {}); log("Ключ и кэш стёрты с ПК"); refresh(); }
+$("btn-probe").onclick = async function(){ await api("/api/probe", {}); log("RPC tunnel nodes probed"); refresh(); };
+$("mode-cheap").onclick = async function(){ await api("/api/mode", {mode:"cheap"}); log("Fee mode: Standard"); refresh(); };
+$("mode-fast").onclick = async function(){ await api("/api/mode", {mode:"fast"}); log("Fee mode: Fast"); refresh(); };
+async function wipe(){ if(!confirm("Wipe key & local cache from this PC and unmount the drive? Your encrypted files stay on-chain.")) return; await api("/api/wipe", {}); log("Key and local cache wiped from PC"); refresh(); }
 $("btn-wipe").onclick = wipe; $("btn-wipe2").onclick = wipe;
 
 var THEMES = ["graphite","light","emerald"];
 function L(){ var v = "M"; try { v = localStorage.getItem("mantis-drive") || "M"; } catch(e) {} return ["M","Z","X"].indexOf(v) >= 0 ? v : "M"; }
 $("drive-letter").value = L();
-$("drive-letter").onchange = function(){ try { localStorage.setItem("mantis-drive", this.value); } catch(e) {} $("sb-drive").textContent = "Том " + L() + ":\\"; log("Буква тома: " + L() + ":\\"); render(); };
-$("sb-drive").textContent = "Том " + L() + ":\\";
+$("drive-letter").onchange = function(){ try { localStorage.setItem("mantis-drive", this.value); } catch(e) {} $("sb-drive").textContent = "Drive " + L() + ":\\"; log("Volume letter: " + L() + ":\\"); render(); };
+$("sb-drive").textContent = "Drive " + L() + ":\\";
 function setTheme(t){
   if(THEMES.indexOf(t) < 0) t = "graphite";
   document.body.classList.remove("t-light","t-emerald");
@@ -643,31 +708,52 @@ document.querySelectorAll("[data-theme]").forEach(function(x){ x.onclick = funct
 var savedTheme = "graphite"; try { savedTheme = localStorage.getItem("mantis-theme") || "graphite"; } catch(e) {}
 setTheme(savedTheme);
 function showHelp(on){ $("help").classList.toggle("on", on); }
-document.querySelectorAll("#menubar > span").forEach(function(m){ m.onclick = function(){ if(m.dataset.m === "help"){ showHelp(true); } else if(m.dataset.m === "lock"){ lockVault(); } else { showHelp(false); showTab(m.dataset.m); } }; });
+function closeHelpMenu(){ $("help-menu").classList.remove("on"); }
+document.querySelectorAll("#menubar > span").forEach(function(m){
+  m.onclick = function(e){
+    e.stopPropagation();
+    if(m.dataset.m === "help"){
+      var hm = $("help-menu");
+      if(hm.classList.contains("on")){ closeHelpMenu(); return; }
+      var rect = m.getBoundingClientRect();
+      hm.style.left = Math.max(8, Math.min(window.innerWidth - 220, rect.left)) + "px";
+      hm.style.top = (rect.bottom + 2) + "px";
+      hm.classList.add("on");
+    } else if(m.dataset.m === "lock"){
+      closeHelpMenu(); lockVault();
+    } else {
+      closeHelpMenu(); showHelp(false); showTab(m.dataset.m);
+    }
+  };
+});
+document.addEventListener("click", function(e){ if(!e.target.closest("#help-menu")) closeHelpMenu(); });
+$("hm-tour").onclick = function(){ closeHelpMenu(); showHelp(false); startTour(0); };
+$("hm-docs").onclick = function(){ closeHelpMenu(); showHelp(true); };
+$("help-tour").onclick = function(){ showHelp(false); startTour(0); };
 $("help-close").onclick = function(){ showHelp(false); };
 $("help-x").onclick = function(){ showHelp(false); };
 $("help").onclick = function(e){ if(e.target.id === "help") showHelp(false); };
 
 async function downloadFile(name, slot, btn){
   var orig = btn ? btn.textContent : "";
-  if(btn){ btn.disabled = true; btn.textContent = "Сохраняю…"; }
+  if(btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   try {
     var body = {name: name}; if(slot != null) body.slot = slot;
     var r = await api("/api/save-download", body);
-    if(r.ok){ showSaved(r); log("Сохранено в Загрузки: " + r.filename + " → " + r.path); }
-    else log("Ошибка скачивания " + name + ": " + (r.error || r.__code));
-  } catch(e){ log("Ошибка скачивания " + name + ": " + e); }
+    if(r.ok){ showSaved(r); log("Saved to Downloads\\MANTIS: " + r.filename + " → " + r.path); }
+    else log("Download error for " + name + ": " + (r.error || r.__code));
+  } catch(e){ log("Download error for " + name + ": " + e); }
   finally { if(btn){ btn.disabled = false; btn.textContent = orig; } }
 }
 var SAVED_TIMER = null;
 function showSaved(r){
   var t = $("saved-toast");
-  $("saved-name").textContent = "Сохранено в Загрузки: " + r.filename + " (" + fmtB(r.size) + ")";
+  $("saved-name").textContent = "Saved to Downloads\\MANTIS: " + r.filename + " (" + fmtB(r.size) + ")";
   $("saved-path").textContent = r.path;
   t.dataset.path = r.path; t.classList.add("on");
   clearTimeout(SAVED_TIMER); SAVED_TIMER = setTimeout(function(){ t.classList.remove("on"); }, 12000);
 }
-$("saved-open").onclick = async function(){ var r = await api("/api/reveal-file", {path: $("saved-toast").dataset.path}); if(!r.ok) log("Не удалось открыть папку: " + (r.error || r.__code)); };
+$("saved-open").onclick = async function(){ var r = await api("/api/reveal-file", {path: $("saved-toast").dataset.path}); if(!r.ok) log("Failed to open folder: " + (r.error || r.__code)); };
 $("saved-x").onclick = function(){ $("saved-toast").classList.remove("on"); };
 
 var DEL_TARGET = null, DEL_BUSY = false;
@@ -677,7 +763,7 @@ function openDeleteModal(name){
   $("del-err").style.display = "none";
   $("del-err").textContent = "";
   $("del-confirm").disabled = false;
-  $("del-confirm").textContent = "Удалить";
+  $("del-confirm").textContent = "Delete";
   $("del-modal").classList.add("on");
 }
 function closeDeleteModal(){
@@ -692,7 +778,7 @@ $("del-confirm").onclick = async function(){
   if(!DEL_TARGET || DEL_BUSY) return;
   DEL_BUSY = true;
   $("del-confirm").disabled = true;
-  $("del-confirm").textContent = "Удаляем…";
+  $("del-confirm").textContent = "Deleting…";
   $("del-err").style.display = "none";
   try {
     var r = await api("/api/delete", {filename: DEL_TARGET});
@@ -701,25 +787,25 @@ $("del-confirm").onclick = async function(){
       if(SEL === deleted) SEL = null;
       DEL_BUSY = false;
       closeDeleteModal();
-      log("Удалён файл: " + deleted);
+      log("Deleted file: " + deleted);
       await refresh();
     } else {
-      $("del-err").textContent = r.error || "Не удалось удалить файл";
+      $("del-err").textContent = r.error || "Failed to delete file";
       $("del-err").style.display = "block";
       DEL_BUSY = false;
       $("del-confirm").disabled = false;
-      $("del-confirm").textContent = "Удалить";
+      $("del-confirm").textContent = "Delete";
     }
   } catch(e){
-    $("del-err").textContent = "Ошибка связи: " + e;
+    $("del-err").textContent = "Connection error: " + e;
     $("del-err").style.display = "block";
     DEL_BUSY = false;
     $("del-confirm").disabled = false;
-    $("del-confirm").textContent = "Удалить";
+    $("del-confirm").textContent = "Delete";
   }
 };
 
-document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ showHelp(false); closeDeleteModal(); } });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ closeHelpMenu(); showHelp(false); closeDeleteModal(); closeMainnetModal(); if(TOUR_IDX >= 0) closeTour(false); } });
 var qp = new URLSearchParams(location.search); if(qp.get("tab")) showTab(qp.get("tab"));
 var AUTH_UNLOCKED = false, SEED_TEMP = null;
 function showAuthScreen(mode, info){
@@ -728,11 +814,11 @@ function showAuthScreen(mode, info){
   $("auth-unlock").style.display = mode === "locked" ? "block" : "none";
   var netLabel = (info && info.network === "mainnet") ? "Mainnet" : "Devnet";
   if(mode === "locked" && info && info.pubkey){
-    $("auth-sub").textContent = "Кошелёк " + short(info.pubkey) + " · " + netLabel;
+    $("auth-sub").textContent = "Wallet " + short(info.pubkey) + " · " + netLabel;
   } else if(mode === "seed" && info && info.pubkey){
-    $("auth-sub").textContent = "Новый кошелёк " + short(info.pubkey) + " · " + netLabel;
+    $("auth-sub").textContent = "New wallet " + short(info.pubkey) + " · " + netLabel;
   } else {
-    $("auth-sub").textContent = "Первый запуск · " + netLabel;
+    $("auth-sub").textContent = "First launch · " + netLabel;
   }
   document.body.classList.add("locked-ui");
   $("auth-overlay").classList.add("on");
@@ -749,8 +835,8 @@ function enterWorkspace(){
   $("rs-words").value = ""; $("rs-pw").value = ""; $("rs-pw2").value = "";
   $("auth-overlay").classList.remove("on");
   document.body.classList.remove("locked-ui");
-  log("MANTIS разблокирован");
-  refresh();
+  log("MANTIS unlocked");
+  refresh().then(function(){ maybeAutoStartTour(); });
 }
 async function lockVault(){
   try {
@@ -758,7 +844,7 @@ async function lockVault(){
     AUTH_UNLOCKED = false;
     ST = null; SNAPS = [];
     showAuthScreen(r.state === "setup" ? "setup" : "locked", r);
-  } catch(e){ log("Ошибка блокировки: " + e); }
+  } catch(e){ log("Lock error: " + e); }
 }
 document.querySelectorAll("[data-eye]").forEach(function(b){
   b.onclick = function(){ var inp = $(b.dataset.eye); if(!inp) return; inp.type = inp.type === "password" ? "text" : "password"; };
@@ -777,9 +863,9 @@ $("form-create").onsubmit = async function(e){
   e.preventDefault();
   $("cr-err").textContent = "";
   var pw = $("cr-pw").value, pw2 = $("cr-pw2").value;
-  if(pw.length < 6){ $("cr-err").textContent = "Мастер-пароль должен быть не короче 6 символов"; return; }
-  if(pw !== pw2){ $("cr-err").textContent = "Пароли не совпадают"; return; }
-  $("cr-submit").disabled = true; $("cr-submit").textContent = "Создаём кошелёк…";
+  if(pw.length < 6){ $("cr-err").textContent = "Master password must be at least 6 characters"; return; }
+  if(pw !== pw2){ $("cr-err").textContent = "Passwords do not match"; return; }
+  $("cr-submit").disabled = true; $("cr-submit").textContent = "Creating wallet…";
   try {
     var r = await api("/api/auth/create", {password: pw, confirm_password: pw2});
     if(r.ok && Array.isArray(r.mnemonic)){
@@ -789,10 +875,10 @@ $("form-create").onsubmit = async function(e){
       $("seed-done").disabled = true;
       showAuthScreen("seed", {pubkey: r.pubkey, network: "devnet"});
     } else {
-      $("cr-err").textContent = r.error || "Не удалось создать диск";
+      $("cr-err").textContent = r.error || "Failed to create drive";
     }
-  } catch(err){ $("cr-err").textContent = "Ошибка связи: " + err; }
-  finally { $("cr-submit").disabled = false; $("cr-submit").textContent = "Создать диск и получить 12 слов"; }
+  } catch(err){ $("cr-err").textContent = "Connection error: " + err; }
+  finally { $("cr-submit").disabled = false; $("cr-submit").textContent = "Create drive & generate 12 words"; }
 };
 $("seed-copy").onclick = async function(){
   if(!SEED_TEMP) return;
@@ -800,8 +886,8 @@ $("seed-copy").onclick = async function(){
   var ok = false;
   try { if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(phrase); ok = true; } } catch(e) {}
   if(!ok) ok = copyFallback(phrase);
-  var b = $("seed-copy"); b.textContent = ok ? "Скопировано ✓" : "Не вышло"; b.classList.add("done");
-  setTimeout(function(){ b.textContent = "Скопировать 12 слов"; b.classList.remove("done"); }, 1500);
+  var b = $("seed-copy"); b.textContent = ok ? "Copied ✓" : "Failed"; b.classList.add("done");
+  setTimeout(function(){ b.textContent = "Copy 12 words"; b.classList.remove("done"); }, 1500);
 };
 $("seed-ack").onchange = function(){ $("seed-done").disabled = !this.checked; };
 $("seed-done").onclick = function(){ if($("seed-ack").checked) enterWorkspace(); };
@@ -810,38 +896,239 @@ $("form-restore").onsubmit = async function(e){
   e.preventDefault();
   $("rs-err").textContent = "";
   var mn = $("rs-words").value.trim(), pw = $("rs-pw").value, pw2 = $("rs-pw2").value;
-  if(!mn){ $("rs-err").textContent = "Введите 12 слов"; return; }
-  if(pw.length < 6){ $("rs-err").textContent = "Мастер-пароль должен быть не короче 6 символов"; return; }
-  if(pw !== pw2){ $("rs-err").textContent = "Пароли не совпадают"; return; }
-  $("rs-submit").disabled = true; $("rs-submit").textContent = "Восстанавливаем…";
+  if(!mn){ $("rs-err").textContent = "Enter your 12 recovery words"; return; }
+  if(pw.length < 6){ $("rs-err").textContent = "Master password must be at least 6 characters"; return; }
+  if(pw !== pw2){ $("rs-err").textContent = "Passwords do not match"; return; }
+  $("rs-submit").disabled = true; $("rs-submit").textContent = "Restoring…";
   try {
     var r = await api("/api/auth/restore", {mnemonic: mn, password: pw, confirm_password: pw2});
     if(r.ok){ enterWorkspace(); }
-    else { $("rs-err").textContent = r.error || "Не удалось восстановить диск"; }
-  } catch(err){ $("rs-err").textContent = "Ошибка связи: " + err; }
-  finally { $("rs-submit").disabled = false; $("rs-submit").textContent = "Восстановить диск"; }
+    else { $("rs-err").textContent = r.error || "Failed to restore drive"; }
+  } catch(err){ $("rs-err").textContent = "Connection error: " + err; }
+  finally { $("rs-submit").disabled = false; $("rs-submit").textContent = "Restore drive"; }
 };
 $("form-unlock").onsubmit = async function(e){
   e.preventDefault();
   $("ul-err").textContent = "";
   var pw = $("ul-pw").value;
-  if(!pw){ $("ul-err").textContent = "Введите мастер-пароль"; return; }
-  $("ul-submit").disabled = true; $("ul-submit").textContent = "Открываем…";
+  if(!pw){ $("ul-err").textContent = "Enter master password"; return; }
+  $("ul-submit").disabled = true; $("ul-submit").textContent = "Unlocking…";
   try {
     var r = await api("/api/auth/unlock", {password: pw});
     if(r.ok){ enterWorkspace(); }
-    else { $("ul-err").textContent = r.error || "Неверный мастер-пароль"; $("ul-pw").select(); }
-  } catch(err){ $("ul-err").textContent = "Ошибка связи: " + err; }
-  finally { $("ul-submit").disabled = false; $("ul-submit").textContent = "Открыть диск"; }
+    else { $("ul-err").textContent = r.error || "Incorrect master password"; $("ul-pw").select(); }
+  } catch(err){ $("ul-err").textContent = "Connection error: " + err; }
+  finally { $("ul-submit").disabled = false; $("ul-submit").textContent = "Unlock drive"; }
 };
 async function checkAuth(){
   try {
     var st = await api("/api/auth/state");
     if(st.state === "unlocked"){ enterWorkspace(); }
     else { showAuthScreen(st.state, st); }
-  } catch(e){ log("Ошибка связи с локальным сервером: " + e); }
+  } catch(e){ log("Local server connection error: " + e); }
 }
-log("MANTIS запущен");
+
+var NET_BUSY = false;
+function updateNetSwitchers(net){
+  document.querySelectorAll("[data-net]").forEach(function(b){
+    b.classList.remove("on-dev", "on-main");
+    if(b.dataset.net === net){
+      b.classList.add(net === "mainnet" ? "on-main" : "on-dev");
+    }
+  });
+}
+function openMainnetModal(){
+  $("mn-err").style.display = "none";
+  $("mn-err").textContent = "";
+  $("mn-confirm").disabled = false;
+  $("mn-confirm").textContent = "Yes, switch to Mainnet";
+  $("mainnet-modal").classList.add("on");
+}
+function closeMainnetModal(){
+  if(NET_BUSY) return;
+  $("mainnet-modal").classList.remove("on");
+}
+async function applyNetwork(target){
+  if(NET_BUSY) return;
+  NET_BUSY = true;
+  document.querySelectorAll("[data-net]").forEach(function(b){ b.disabled = true; });
+  $("mn-confirm").disabled = true;
+  $("mn-confirm").textContent = "Switching…";
+  try {
+    var r = await api("/api/network", {network: target});
+    if(r.ok){
+      NET_BUSY = false;
+      closeMainnetModal();
+      log("Network switched to " + (target === "mainnet" ? "Mainnet (real SOL)" : "Devnet (test network)") + (r.sync_error ? " · RPC warning: " + r.sync_error : ""));
+      await refresh();
+    } else {
+      $("mn-err").textContent = r.error || "Failed to switch network";
+      $("mn-err").style.display = "block";
+      log("Network switch error: " + (r.error || r.__code));
+    }
+  } catch(e){
+    $("mn-err").textContent = "Connection error: " + e;
+    $("mn-err").style.display = "block";
+    log("Network switch error: " + e);
+  } finally {
+    NET_BUSY = false;
+    document.querySelectorAll("[data-net]").forEach(function(b){ b.disabled = false; });
+    $("mn-confirm").disabled = false;
+    $("mn-confirm").textContent = "Yes, switch to Mainnet";
+  }
+}
+document.querySelectorAll("[data-net]").forEach(function(b){
+  b.onclick = function(){
+    var cur = (ST && ST.network) || "devnet";
+    var target = b.dataset.net;
+    if(target === cur || NET_BUSY) return;
+    if(target === "mainnet") openMainnetModal();
+    else applyNetwork("devnet");
+  };
+});
+$("mn-cancel").onclick = closeMainnetModal;
+$("mn-x").onclick = closeMainnetModal;
+$("mainnet-modal").onclick = function(e){ if(e.target.id === "mainnet-modal") closeMainnetModal(); };
+$("mn-confirm").onclick = function(){ applyNetwork("mainnet"); };
+
+// === 7-step Interactive Spotlight Guided Tour ===
+var TOUR_STEPS = [
+  {
+    tab: "files",
+    sel: "#sb-wallet",
+    title: "Wallet & Balance",
+    body: "Your MANTIS wallet address and SOL balance live here. Your key is encrypted with your password, and your 12 words restore access on any PC."
+  },
+  {
+    tab: "files",
+    sel: "#p-files .group",
+    title: "Upload & Price Preview",
+    body: "Drop any file up to 25 MB here or click to choose one. MANTIS calculates the exact SOL and USD cost before sending — nothing is spent without your confirmation."
+  },
+  {
+    tab: "files",
+    sel: "#p-files .tablebox",
+    title: "Your Files: Download & Delete",
+    body: "All encrypted files on your drive appear here. Download decrypts files straight into Downloads\\MANTIS, and Delete removes them from the current view."
+  },
+  {
+    tab: "tt",
+    sel: ".ruler-wrap",
+    title: "Time Machine",
+    body: "Drag the timeline back to inspect your drive at any past snapshot and download earlier or previously deleted files."
+  },
+  {
+    tab: "files",
+    sel: "#sb-net-wrap",
+    title: "Network Switcher (Devnet / Mainnet)",
+    body: "Devnet is a free, risk-free test network. Mainnet is real Solana with real SOL and requires explicit confirmation before switching."
+  },
+  {
+    tab: "settings",
+    sel: "#set-theme-net",
+    title: "Themes & Settings",
+    body: "Switch between 3 visual themes in one click, check your drive details, and manage your Solana network here."
+  },
+  {
+    tab: "files",
+    sel: ".head",
+    title: "Volume Guardian & Help",
+    body: "The mantis emblem in the header and Windows tray shows your drive is active. Restart this tour anytime from Help → Restart Guided Tour."
+  }
+];
+var TOUR_IDX = -1, TOUR_AUTO_DONE = false;
+
+function positionTour(){
+  if(TOUR_IDX < 0 || TOUR_IDX >= TOUR_STEPS.length) return;
+  var step = TOUR_STEPS[TOUR_IDX];
+  var el = document.querySelector(step.sel);
+  var spot = $("tour-spot"), card = $("tour-card");
+  if(!el){ return; }
+  var r = el.getBoundingClientRect();
+  var pad = 6;
+  var sl = Math.max(4, r.left - pad);
+  var st = Math.max(4, r.top - pad);
+  var sw = Math.min(window.innerWidth - sl - 4, r.width + pad * 2);
+  var sh = Math.min(window.innerHeight - st - 4, r.height + pad * 2);
+  spot.style.left = sl + "px";
+  spot.style.top = st + "px";
+  spot.style.width = Math.max(24, sw) + "px";
+  spot.style.height = Math.max(20, sh) + "px";
+
+  var cw = card.offsetWidth || 360;
+  var ch = card.offsetHeight || 200;
+  var margin = 12;
+  var left = sl + sw / 2 - cw / 2;
+  left = Math.max(margin, Math.min(window.innerWidth - cw - margin, left));
+  var belowTop = st + sh + 12;
+  var aboveTop = st - ch - 12;
+  var top;
+  if(belowTop + ch <= window.innerHeight - margin){
+    top = belowTop;
+  } else if(aboveTop >= margin){
+    top = aboveTop;
+  } else {
+    top = Math.max(margin, Math.min(window.innerHeight - ch - margin, (window.innerHeight - ch) / 2));
+  }
+  card.style.left = Math.round(left) + "px";
+  card.style.top = Math.round(top) + "px";
+}
+
+function renderTourStep(){
+  if(TOUR_IDX < 0 || TOUR_IDX >= TOUR_STEPS.length) return;
+  var step = TOUR_STEPS[TOUR_IDX];
+  if(step.tab) showTab(step.tab);
+  $("tc-step").textContent = "Step " + (TOUR_IDX + 1) + " of " + TOUR_STEPS.length;
+  $("tc-title").textContent = step.title;
+  $("tc-body").textContent = step.body;
+  $("tc-prev").style.visibility = TOUR_IDX === 0 ? "hidden" : "visible";
+  $("tc-next").textContent = TOUR_IDX === TOUR_STEPS.length - 1 ? "Finish" : "Next";
+  $("tour-shield").classList.add("on");
+  $("tour-spot").classList.add("on");
+  $("tour-card").classList.add("on");
+  requestAnimationFrame(function(){ positionTour(); });
+}
+
+function startTour(idx){
+  TOUR_IDX = typeof idx === "number" ? idx : 0;
+  $("tour-nomore").checked = !!(ST && ST.tour_seen);
+  renderTourStep();
+}
+
+async function persistTourSeen(seen){
+  try { localStorage.setItem("mantis-tour-seen", seen ? "1" : "0"); } catch(e){}
+  if(ST) ST.tour_seen = !!seen;
+  try { await api("/api/tour-seen", {seen: !!seen}); } catch(e){}
+}
+
+function closeTour(markDone){
+  var wantSeen = markDone || $("tour-nomore").checked;
+  TOUR_IDX = -1;
+  $("tour-shield").classList.remove("on");
+  $("tour-spot").classList.remove("on");
+  $("tour-card").classList.remove("on");
+  if(wantSeen) persistTourSeen(true);
+}
+
+function maybeAutoStartTour(){
+  if(TOUR_AUTO_DONE || !AUTH_UNLOCKED || !ST) return;
+  TOUR_AUTO_DONE = true;
+  var lsSeen = false;
+  try { lsSeen = localStorage.getItem("mantis-tour-seen") === "1"; } catch(e){}
+  if(!ST.tour_seen && !lsSeen){
+    setTimeout(function(){ if(AUTH_UNLOCKED && TOUR_IDX < 0) startTour(0); }, 350);
+  }
+}
+
+$("tc-prev").onclick = function(){ if(TOUR_IDX > 0){ TOUR_IDX--; renderTourStep(); } };
+$("tc-next").onclick = function(){ if(TOUR_IDX < TOUR_STEPS.length - 1){ TOUR_IDX++; renderTourStep(); } else { closeTour(true); } };
+$("tc-x").onclick = function(){ closeTour(false); };
+$("tour-nomore").onchange = function(){ if($("tour-nomore").checked) persistTourSeen(true); };
+window.addEventListener("resize", function(){ if(TOUR_IDX >= 0) positionTour(); });
+window.__startTour = startTour;
+window.__tourState = function(){ return {idx: TOUR_IDX, total: TOUR_STEPS.length}; };
+
+log("MANTIS started");
 checkAuth();
 setInterval(function(){ if(AUTH_UNLOCKED) refresh(); }, 15000);
 </script>
