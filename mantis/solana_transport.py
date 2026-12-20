@@ -201,42 +201,115 @@ class SolanaDevnetTransport:
         )
         return sig, len(tx_bytes)
 
-    def send_memos_parallel(self, memos: list[str], max_workers: int = 5) -> list[tuple[str, int]]:
-        bh = self.get_latest_blockhash()
+    def _send_single_memo_with_retry(
+        self,
+        memo_text: str,
+        blockhash: str,
+        max_attempts: int = 4,
+    ) -> tuple[str, int]:
+        bh = blockhash
+        last_exc: Optional[Exception] = None
+        for attempt in range(max_attempts):
+            try:
+                return self.send_memo(memo_text, blockhash=bh)
+            except Exception as exc:
+                last_exc = exc
+                msg = str(exc).lower()
+                if "blockhash" in msg or attempt >= 1:
+                    try:
+                        bh = self.get_latest_blockhash()
+                    except Exception:
+                        pass
+                if attempt < max_attempts - 1:
+                    time.sleep(min(0.4 * (2 ** attempt), 3.0))
+        raise RuntimeError(f"Failed to send memo after {max_attempts} attempts: {last_exc}")
+
+    def send_memos_parallel(
+        self,
+        memos: list[str],
+        max_workers: int = 6,
+        batch_size: int = 36,
+        blockhash_ttl_s: float = 15.0,
+    ) -> list[tuple[str, int]]:
+        if not memos:
+            return []
         results: list[Optional[tuple[str, int]]] = [None] * len(memos)
-        with ThreadPoolExecutor(max_workers=min(max_workers, max(1, len(memos)))) as pool:
-            futs = {pool.submit(self.send_memo, m, bh): i for i, m in enumerate(memos)}
-            for fut in as_completed(futs):
-                idx = futs[fut]
-                results[idx] = fut.result()
-        sigs = [r[0] for r in results if r is not None]
-        self.confirm_signatures(sigs, timeout_s=60.0)
+        bh = self.get_latest_blockhash()
+        bh_fetched_at = time.monotonic()
+
+        for batch_start in range(0, len(memos), batch_size):
+            batch_indices = list(range(batch_start, min(batch_start + batch_size, len(memos))))
+            pending_indices = list(batch_indices)
+
+            for resend_round in range(3):
+                if (time.monotonic() - bh_fetched_at) >= blockhash_ttl_s or resend_round > 0:
+                    bh = self.get_latest_blockhash()
+                    bh_fetched_at = time.monotonic()
+
+                batch_sigs: dict[int, str] = {}
+                with ThreadPoolExecutor(max_workers=min(max_workers, max(1, len(pending_indices)))) as pool:
+                    futs = {
+                        pool.submit(self._send_single_memo_with_retry, memos[idx], bh): idx
+                        for idx in pending_indices
+                    }
+                    for fut in as_completed(futs):
+                        idx = futs[fut]
+                        sig, tx_sz = fut.result()
+                        results[idx] = (sig, tx_sz)
+                        batch_sigs[idx] = sig
+
+                unconfirmed = self.confirm_signatures(
+                    list(batch_sigs.values()),
+                    timeout_s=35.0 if resend_round < 2 else 60.0,
+                    raise_on_timeout=(resend_round == 2),
+                )
+                if not unconfirmed:
+                    break
+                unconf_set = set(unconfirmed)
+                pending_indices = [idx for idx, sig in batch_sigs.items() if sig in unconf_set]
+
         return [r for r in results if r is not None]
 
-    def confirm_signatures(self, sigs: list[str], timeout_s: float = 60.0) -> None:
+    def confirm_signatures(
+        self,
+        sigs: list[str],
+        timeout_s: float = 60.0,
+        raise_on_timeout: bool = True,
+        chunk_size: int = 200,
+    ) -> list[str]:
+        """Confirm signatures in chunks <= 200 (Solana RPC hard-caps getSignatureStatuses at 256)."""
         pending = set(sigs)
         deadline = time.time() + timeout_s
         while pending and time.time() < deadline:
-            batch = list(pending)
-            res = self._rpc("getSignatureStatuses", [batch, {"searchTransactionHistory": True}])
-            statuses = res["value"]
-            for sig, st in zip(batch, statuses):
-                if st is None:
-                    continue
-                if st.get("err") is not None:
-                    raise RuntimeError(f"Transaction {sig} failed on-chain: {st['err']}")
-                if st.get("confirmationStatus") in ("confirmed", "finalized"):
-                    pending.discard(sig)
+            pending_list = list(pending)
+            for i in range(0, len(pending_list), chunk_size):
+                batch = pending_list[i : i + chunk_size]
+                res = self._rpc("getSignatureStatuses", [batch, {"searchTransactionHistory": True}])
+                statuses = res["value"]
+                for sig, st in zip(batch, statuses):
+                    if st is None:
+                        continue
+                    if st.get("err") is not None:
+                        raise RuntimeError(f"Transaction {sig} failed on-chain: {st['err']}")
+                    if st.get("confirmationStatus") in ("confirmed", "finalized"):
+                        pending.discard(sig)
             if pending:
                 time.sleep(0.45)
-        if pending:
+        if pending and raise_on_timeout:
             raise TimeoutError(f"Timed out confirming {len(pending)} signatures: {list(pending)[:3]}")
+        return list(pending)
 
     def get_transaction_memo_and_fee(self, sig: str) -> tuple[Optional[str], int, int]:
-        res = self._rpc(
-            "getTransaction",
-            [sig, {"encoding": "jsonParsed", "commitment": "confirmed", "maxSupportedTransactionVersion": 0}],
-        )
+        res = None
+        for attempt in range(3):
+            res = self._rpc(
+                "getTransaction",
+                [sig, {"encoding": "jsonParsed", "commitment": "confirmed", "maxSupportedTransactionVersion": 0}],
+            )
+            if res is not None:
+                break
+            if attempt < 2:
+                time.sleep(0.35 * (attempt + 1))
         if res is None:
             return None, 0, 0
         slot = int(res.get("slot", 0))
@@ -259,28 +332,51 @@ class SolanaDevnetTransport:
                         break
         return memo_text, fee, slot
 
-    def fetch_memos_parallel(self, sigs: list[str], max_workers: int = 6) -> list[tuple[str, Optional[str], int, int]]:
+    def fetch_memos_parallel(
+        self,
+        sigs: list[str],
+        max_workers: int = 6,
+        batch_size: int = 48,
+    ) -> list[tuple[str, Optional[str], int, int]]:
+        if not sigs:
+            return []
         results: list[Optional[tuple[str, Optional[str], int, int]]] = [None] * len(sigs)
-        with ThreadPoolExecutor(max_workers=min(max_workers, max(1, len(sigs)))) as pool:
-            futs = {pool.submit(self.get_transaction_memo_and_fee, s): i for i, s in enumerate(sigs)}
-            for fut in as_completed(futs):
-                idx = futs[fut]
-                memo, fee, slot = fut.result()
-                results[idx] = (sigs[idx], memo, fee, slot)
+        for start in range(0, len(sigs), batch_size):
+            end = min(start + batch_size, len(sigs))
+            with ThreadPoolExecutor(max_workers=min(max_workers, max(1, end - start))) as pool:
+                futs = {pool.submit(self.get_transaction_memo_and_fee, sigs[i]): i for i in range(start, end)}
+                for fut in as_completed(futs):
+                    idx = futs[fut]
+                    memo, fee, slot = fut.result()
+                    results[idx] = (sigs[idx], memo, fee, slot)
         return [r for r in results if r is not None]
 
-    def list_all_signatures(self, limit_total: int = 200) -> list[dict[str, Any]]:
+    def list_all_signatures(
+        self,
+        limit_total: Optional[int] = None,
+        stop_before: Optional[set[str]] = None,
+    ) -> list[dict[str, Any]]:
+        """Paginate getSignaturesForAddress with the before cursor until history ends or limit/stop_before is hit."""
         all_sigs: list[dict[str, Any]] = []
         before: Optional[str] = None
-        while len(all_sigs) < limit_total:
-            opts: dict[str, Any] = {"limit": min(100, limit_total - len(all_sigs)), "commitment": "confirmed"}
+        while limit_total is None or len(all_sigs) < limit_total:
+            page_limit = 1000 if limit_total is None else min(1000, limit_total - len(all_sigs))
+            opts: dict[str, Any] = {"limit": page_limit, "commitment": "confirmed"}
             if before:
                 opts["before"] = before
             batch = self._rpc("getSignaturesForAddress", [self.keypair.pubkey_b58, opts])
             if not batch:
                 break
-            all_sigs.extend(batch)
-            if len(batch) < opts["limit"]:
+            hit_known = False
+            if stop_before:
+                for item in batch:
+                    if item.get("signature") in stop_before:
+                        hit_known = True
+                        break
+                    all_sigs.append(item)
+            else:
+                all_sigs.extend(batch)
+            if hit_known or len(batch) < page_limit:
                 break
             before = batch[-1]["signature"]
         return all_sigs

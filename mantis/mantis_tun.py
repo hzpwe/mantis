@@ -79,21 +79,7 @@ class MantisTun:
 
     @staticmethod
     def default_devnet_nodes() -> list[RpcNode]:
-        return MantisTun.default_nodes(os.environ.get("MANTIS_NETWORK", "devnet"))
-
-    @staticmethod
-    def default_nodes(network: str = "devnet") -> list[RpcNode]:
-        """Node pool for MANTIS_NETWORK=devnet|mainnet. Extra RPCs: MANTIS_RPC_URLS=url1,url2"""
-        network = network.strip().lower()
         nodes: list[RpcNode] = []
-        for i, u in enumerate(x for x in os.environ.get("MANTIS_RPC_URLS", "").split(",") if x.strip()):
-            nodes.append(RpcNode(name=f"Custom RPC {i+1}", url=u.strip()))
-        if network == "mainnet":
-            helius_key = os.environ.get("HELIUS_API_KEY", "").strip()
-            if helius_key:
-                nodes.append(RpcNode(name="Helius Mainnet", url=f"https://mainnet.helius-rpc.com/?api-key={helius_key}"))
-            nodes.append(RpcNode(name="Solana Official Mainnet", url="https://api.mainnet-beta.solana.com"))
-            return nodes
         helius_key = os.environ.get("HELIUS_API_KEY", "").strip()
         if helius_key:
             nodes.append(
@@ -156,7 +142,7 @@ class MantisTun:
                     self.active_idx = best
         return [n.public_dict() for n in self.nodes]
 
-    def rpc_call(self, method: str, params: list[Any], retries_per_node: int = 2) -> Any:
+    def rpc_call(self, method: str, params: list[Any], retries_per_node: int = 2, max_rounds: int = 3) -> Any:
         """Execute JSON-RPC call on active node; automatically fail over to next nodes on error/429/timeout."""
         n_nodes = len(self.nodes)
         start_idx = self.active_idx
@@ -165,74 +151,77 @@ class MantisTun:
         failed_from_name: Optional[str] = None
         failed_reason: Optional[str] = None
 
-        for offset in range(n_nodes):
-            idx = (start_idx + offset) % n_nodes
-            node = self.nodes[idx]
-            payload = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+        for round_idx in range(max_rounds):
+            if round_idx > 0:
+                time.sleep(min(0.6 * (2 ** (round_idx - 1)), 3.0))
+            for offset in range(n_nodes):
+                idx = (start_idx + offset) % n_nodes
+                node = self.nodes[idx]
+                payload = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
 
-            for attempt in range(retries_per_node):
-                t0 = time.perf_counter()
-                try:
-                    resp = self.session.post(node.url, json=payload, timeout=self.timeout)
-                    rtt_ms = (time.perf_counter() - t0) * 1000.0
-                    if resp.status_code == 429:
-                        last_err = "HTTP 429 rate-limited"
+                for attempt in range(retries_per_node):
+                    t0 = time.perf_counter()
+                    try:
+                        resp = self.session.post(node.url, json=payload, timeout=self.timeout)
+                        rtt_ms = (time.perf_counter() - t0) * 1000.0
+                        if resp.status_code == 429:
+                            last_err = "HTTP 429 rate-limited"
+                            node.last_error = last_err
+                            if attempt < retries_per_node - 1:
+                                time.sleep(0.35 * (attempt + 1))
+                                continue
+                            break
+                        resp.raise_for_status()
+                        body = resp.json()
+                        if "error" in body:
+                            err_obj = body["error"]
+                            # Transaction simulation / invalid tx errors are chain-level, not RPC outage
+                            code = err_obj.get("code") if isinstance(err_obj, dict) else None
+                            if code == -32002:
+                                raise RuntimeError(f"RPC {method} chain error: {err_obj}")
+                            last_err = f"RPC error: {err_obj}"
+                            node.last_error = last_err
+                            break
+
+                        # Success!
+                        node.healthy = True
+                        node.latency_ms = rtt_ms
+                        node.last_error = None
+                        node.success_count += 1
+                        if method == "getSlot" and isinstance(body["result"], int):
+                            node.last_slot = body["result"]
+
+                        if offset > 0 and failed_from_name is not None and failover_t0 is not None:
+                            switch_ms = (time.perf_counter() - failover_t0) * 1000.0
+                            with self._lock:
+                                self.active_idx = idx
+                                self.failover_events.append(
+                                    FailoverEvent(
+                                        timestamp=time.time(),
+                                        from_node=failed_from_name,
+                                        to_node=node.name,
+                                        method=method,
+                                        reason=failed_reason or "unreachable",
+                                        switch_ms=switch_ms,
+                                    )
+                                )
+                        return body["result"]
+
+                    except RuntimeError:
+                        raise
+                    except Exception as exc:
+                        last_err = type(exc).__name__
                         node.last_error = last_err
                         if attempt < retries_per_node - 1:
-                            time.sleep(0.25)
-                            continue
-                        break
-                    resp.raise_for_status()
-                    body = resp.json()
-                    if "error" in body:
-                        err_obj = body["error"]
-                        # Transaction simulation / invalid tx errors are chain-level, not RPC outage
-                        code = err_obj.get("code") if isinstance(err_obj, dict) else None
-                        if code == -32002:
-                            raise RuntimeError(f"RPC {method} chain error: {err_obj}")
-                        last_err = f"RPC error: {err_obj}"
-                        node.last_error = last_err
-                        break
+                            time.sleep(0.15)
 
-                    # Success!
-                    node.healthy = True
-                    node.latency_ms = rtt_ms
-                    node.last_error = None
-                    node.success_count += 1
-                    if method == "getSlot" and isinstance(body["result"], int):
-                        node.last_slot = body["result"]
-
-                    if offset > 0 and failed_from_name is not None and failover_t0 is not None:
-                        switch_ms = (time.perf_counter() - failover_t0) * 1000.0
-                        with self._lock:
-                            self.active_idx = idx
-                            self.failover_events.append(
-                                FailoverEvent(
-                                    timestamp=time.time(),
-                                    from_node=failed_from_name,
-                                    to_node=node.name,
-                                    method=method,
-                                    reason=failed_reason or "unreachable",
-                                    switch_ms=switch_ms,
-                                )
-                            )
-                    return body["result"]
-
-                except RuntimeError:
-                    raise
-                except Exception as exc:
-                    last_err = type(exc).__name__
-                    node.last_error = last_err
-                    if attempt < retries_per_node - 1:
-                        time.sleep(0.15)
-
-            # Node failed all attempts -> mark unhealthy & begin failover
-            node.healthy = False
-            node.fail_count += 1
-            if failover_t0 is None:
-                failover_t0 = time.perf_counter()
-                failed_from_name = node.name
-                failed_reason = last_err or "timeout"
+                # Node failed all attempts -> mark unhealthy & begin failover
+                node.healthy = False
+                node.fail_count += 1
+                if failover_t0 is None:
+                    failover_t0 = time.perf_counter()
+                    failed_from_name = node.name
+                    failed_reason = last_err or "timeout"
 
         raise RuntimeError(f"MANTIS-TUN: all {n_nodes} RPC nodes failed for {method} (last: {last_err})")
 

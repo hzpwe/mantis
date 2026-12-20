@@ -108,6 +108,8 @@ class MantisDrive:
         self._pq_sigs_by_hash: dict[str, tuple[str, bytes]] = {}
         self._sector_sigs: dict[str, dict[int, str]] = {}
         self._file_cache: dict[str, bytearray] = {}
+        self._seen_sigs: set[str] = set()
+        self._snapshot_sigs: set[str] = set()
 
         self.time_travel_slot: Optional[int] = None
         self.read_only: bool = False
@@ -221,22 +223,34 @@ class MantisDrive:
             "fuse_unmounted": fuse_unmounted,
         }
 
-    def sync_from_chain(self, limit: int = 200) -> dict[str, Any]:
-        sig_infos = self.transport.list_all_signatures(limit_total=limit)
+    def sync_from_chain(self, limit: Optional[int] = None) -> dict[str, Any]:
+        use_incremental = limit is None and len(self._seen_sigs) > 0
+        sig_infos = self.transport.list_all_signatures(
+            limit_total=limit,
+            stop_before=self._seen_sigs if use_incremental else None,
+        )
         sig_block_times = {s["signature"]: int(s.get("blockTime") or 0) for s in sig_infos}
-        valid_sigs = [s["signature"] for s in sig_infos if s.get("err") is None]
-        if not valid_sigs:
+        valid_sigs = [
+            s["signature"]
+            for s in sig_infos
+            if s.get("err") is None and s["signature"] not in self._seen_sigs
+        ]
+        if not valid_sigs and not use_incremental and not self._snapshots:
             self._manifest = {"v": 1, "rev": 0, "files": {}}
             self._snapshots = []
             self._sector_sigs.clear()
             return self._manifest
 
-        fetched = self.transport.fetch_memos_parallel(valid_sigs)
-        snapshots: list[SnapshotInfo] = []
-        sector_index: dict[str, dict[int, str]] = {}
-        pq_by_hash: dict[str, tuple[str, bytes]] = {}
+        fetched = self.transport.fetch_memos_parallel(valid_sigs) if valid_sigs else []
+        snapshots: list[SnapshotInfo] = list(self._snapshots) if use_incremental else []
+        snapshot_sigs: set[str] = set(self._snapshot_sigs) if use_incremental else set()
+        sector_index: dict[str, dict[int, str]] = (
+            {fid: dict(m) for fid, m in self._sector_sigs.items()} if use_incremental else {}
+        )
+        pq_by_hash: dict[str, tuple[str, bytes]] = dict(self._pq_sigs_by_hash) if use_incremental else {}
 
         for sig, memo, _fee, slot in fetched:
+            self._seen_sigs.add(sig)
             if not memo:
                 continue
             decoded = self.crypto.decrypt_memo(memo)
@@ -244,15 +258,17 @@ class MantisDrive:
                 continue
             kind, payload = decoded
             if kind == KIND_MANIFEST and isinstance(payload, dict):
-                snapshots.append(
-                    SnapshotInfo(
-                        rev=int(payload.get("rev", 0)),
-                        slot=slot,
-                        block_time=sig_block_times.get(sig, 0),
-                        manifest_sig=sig,
-                        manifest=payload,
+                if sig not in snapshot_sigs:
+                    snapshot_sigs.add(sig)
+                    snapshots.append(
+                        SnapshotInfo(
+                            rev=int(payload.get("rev", 0)),
+                            slot=slot,
+                            block_time=sig_block_times.get(sig, 0),
+                            manifest_sig=sig,
+                            manifest=payload,
+                        )
                     )
-                )
             elif kind == KIND_SECTOR and isinstance(payload, DecryptedSector):
                 fid = payload.file_id.hex()
                 sector_index.setdefault(fid, {})[payload.sector_idx] = sig
@@ -263,6 +279,8 @@ class MantisDrive:
 
         if self.pq_signer is not None:
             for snap in snapshots:
+                if snap.pq_verified and snap.pq_sig_tx:
+                    continue
                 digest_hex = self.pq_signer.canonical_manifest_hash(snap.manifest).hex()
                 if digest_hex in pq_by_hash:
                     pq_tx_sig, wire_sig = pq_by_hash[digest_hex]
@@ -274,6 +292,7 @@ class MantisDrive:
         self._sector_sigs = sector_index
         self._pq_sigs_by_hash = pq_by_hash
         self._snapshots = snapshots
+        self._snapshot_sigs = snapshot_sigs
 
         if self.time_travel_slot is not None:
             self._apply_snapshot_for_slot(self.time_travel_slot)
@@ -390,9 +409,16 @@ class MantisDrive:
         elapsed = time.perf_counter() - t0
         all_sigs = sector_sigs + [s for s, _sz in extra_results]
 
-        fee_rows = self.transport.fetch_memos_parallel(all_sigs)
-        total_fee = sum(fee for _s, _m, fee, _slot in fee_rows)
-        manifest_slot = next((slot for s, _m, _f, slot in fee_rows if s == manifest_sig), 0)
+        probe_sigs = [s for s, _sz in extra_results] + ([sector_sigs[0]] if sector_sigs else [])
+        fee_rows = self.transport.fetch_memos_parallel(probe_sigs)
+        fee_by_sig = {s: (fee, slot) for s, _m, fee, slot in fee_rows}
+        extra_fee = sum(fee_by_sig.get(s, (5000, 0))[0] for s, _sz in extra_results)
+        sample_sec_fee = fee_by_sig.get(sector_sigs[0], (5000, 0))[0] if sector_sigs else 0
+        total_fee = extra_fee + sample_sec_fee * len(sector_sigs)
+        manifest_slot = fee_by_sig.get(manifest_sig, (0, 0))[1]
+        for s_sig in all_sigs:
+            self._seen_sigs.add(s_sig)
+        self._snapshot_sigs.add(manifest_sig)
 
         self._manifest = new_manifest
         self._sector_sigs[fid_hex] = {i: s for i, s in enumerate(sector_sigs)}
@@ -657,6 +683,9 @@ class MantisDrive:
         )
         self.latest_pq_verified = pq_sig_tx is not None
         self.session_spent_lamports += fee
+        for s_sig in extra_sigs:
+            self._seen_sigs.add(s_sig)
+        self._snapshot_sigs.add(sig)
         self.session_tx_count += len(extra_sigs)
 
         metrics = OpMetrics(
