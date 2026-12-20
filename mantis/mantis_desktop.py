@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """MANTIS desktop launcher: standalone app window + system tray icon.
 
-Starts the local panel server, opens it in its own window (pywebview if
-installed, otherwise a Chromium/Edge "app mode" window, otherwise the default
-browser) and puts the full-color mantis in the system tray (pystray, optional).
-Closing the window keeps MANTIS running in the tray.
+Starts the local panel server, opens it in its own window (pywebview on the
+main thread if installed, otherwise a Chromium/Edge "app mode" window, otherwise
+the default browser) and puts the full-color mantis in the system tray (pystray).
 """
 from __future__ import annotations
 
@@ -60,16 +59,8 @@ def find_app_browser() -> str | None:
     return None
 
 
-def open_window(url: str) -> None:
-    """Open the UI as a standalone app window. Blocks only for pywebview."""
-    try:
-        import webview  # pywebview
-
-        webview.create_window("MANTIS", url, width=WINDOW_SIZE[0], height=WINDOW_SIZE[1], min_size=(1100, 720))
-        webview.start()
-        return
-    except ImportError:
-        pass
+def open_browser_window(url: str) -> None:
+    """Open the UI in Edge/Chrome app-mode or default browser (thread-safe)."""
     browser = find_app_browser()
     if browser:
         subprocess.Popen([browser, f"--app={url}", f"--window-size={WINDOW_SIZE[0]},{WINDOW_SIZE[1]}"])
@@ -77,25 +68,37 @@ def open_window(url: str) -> None:
         webbrowser.open(url)
 
 
-def run_tray(url: str, stop_event: threading.Event) -> bool:
-    """Show the full-color mantis tray icon. Returns False if pystray is missing."""
+def create_tray_icon(url: str, stop_event: threading.Event, webview_window=None):
+    """Build the full-color mantis tray icon, or return None if pystray is missing."""
     try:
         import pystray
         from PIL import Image
     except ImportError:
-        return False
+        return None
 
     image = Image.open(ICON_PATH).convert("RGBA")
     image.thumbnail((64, 64))
 
     def on_open(icon, item):
-        threading.Thread(target=open_window, args=(url,), daemon=True).start()
+        if webview_window is not None:
+            try:
+                webview_window.show()
+                webview_window.restore()
+                return
+            except Exception:
+                pass
+        open_browser_window(url)
 
     def on_quit(icon, item):
         stop_event.set()
+        if webview_window is not None:
+            try:
+                webview_window.destroy()
+            except Exception:
+                pass
         icon.stop()
 
-    icon = pystray.Icon(
+    return pystray.Icon(
         "MANTIS",
         image,
         "MANTIS · Личный диск",
@@ -104,8 +107,6 @@ def run_tray(url: str, stop_event: threading.Event) -> bool:
             pystray.MenuItem("Выход", on_quit),
         ),
     )
-    icon.run()
-    return True
 
 
 def main() -> int:
@@ -118,7 +119,7 @@ def main() -> int:
     master_key = os.environ.get("MANTIS_MASTER_KEY")
     if not master_key:
         import getpass
-        master_key = getpass.getpass("Мастер-ключ MANTIS: ")
+        master_key = getpass.getpass("Мастер-ключ MANTIS (ввод скрыт, нажми Enter): ")
 
     from mantis_panel_server import MantisPanelServer
 
@@ -129,15 +130,44 @@ def main() -> int:
     print(f"[mantis] {args.network} · panel at {url}")
 
     stop = threading.Event()
-    if not args.no_window:
-        threading.Thread(target=open_window, args=(url,), daemon=True).start()
+    tray_icon = None
     try:
-        if not run_tray(url, stop):
+        if not args.no_window:
+            try:
+                import webview  # pywebview MUST run on the main thread on Windows
+            except ImportError:
+                webview = None
+
+            if webview is not None:
+                win = webview.create_window(
+                    "MANTIS",
+                    url,
+                    width=WINDOW_SIZE[0],
+                    height=WINDOW_SIZE[1],
+                    min_size=(1100, 720),
+                )
+                tray_icon = create_tray_icon(url, stop, webview_window=win)
+                if tray_icon is not None:
+                    tray_icon.run_detached()
+                webview.start()
+                return 0
+
+            open_browser_window(url)
+
+        tray_icon = create_tray_icon(url, stop)
+        if tray_icon is not None:
+            tray_icon.run()
+        else:
             print("[mantis] pystray not installed: no tray icon, press Ctrl+C to quit")
             stop.wait()
     except KeyboardInterrupt:
         pass
     finally:
+        if tray_icon is not None:
+            try:
+                tray_icon.stop()
+            except Exception:
+                pass
         panel.stop()
     return 0
 
