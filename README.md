@@ -1,9 +1,18 @@
-<p align="center"><img src="assets/mantis-mascot.png" width="120" alt="MANTIS"></p>
+<p align="center"><img src="docs/banner.png" width="100%" alt="MANTIS — Post-Quantum Encrypted Virtual Drive on Solana"></p>
 
-<h1 align="center">MANTIS</h1>
 <p align="center"><b>Encrypted personal virtual drive backed by Solana transactions. No servers. No cloud. Access only with your key.</b></p>
 
-<p align="center"><img src="docs/disk-panel.png" width="85%" alt="MANTIS Drive Panel"></p>
+---
+
+## Interface
+
+<p align="center"><img src="docs/disk-panel.png" width="90%" alt="MANTIS Files & Upload Panel"></p>
+
+<details>
+<summary><b>Time Machine — On-Chain Snapshot History</b></summary>
+<br>
+<p align="center"><img src="docs/timetravel-panel.png" width="90%" alt="MANTIS Time Machine Snapshots"></p>
+</details>
 
 ---
 
@@ -55,7 +64,7 @@ The output must match `MANTIS.exe.sha256`. Because the binary is not EV code-sig
 - **Time Machine** — scrub through past on-chain snapshots and download earlier or deleted versions of your files.
 - **Devnet / Mainnet switcher** — free Devnet by default, explicit confirmation modal for Mainnet, saved across restarts.
 - **Interactive Spotlight Guided Tour** — automatic 7-step walkthrough on first unlock, always available from **Help → Restart Guided Tour**.
-- **MANTIS-TUN** — automatic multi-RPC failover with paginated history sync (large files >135 KB persist cleanly across restarts).
+- **MANTIS-TUN** — automatic multi-RPC failover with local encrypted tx cache and instant unlock.
 - **Zero-trace lock & wipe** — clears keys and cached file data from RAM on lock or wipe.
 
 ---
