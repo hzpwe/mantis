@@ -167,6 +167,8 @@ class MantisPanelServer:
         self._auth_lock = threading.Lock()
         self._cached_balance_sol: float = 0.0
         self._prog_lock = threading.Lock()
+        self._sync_lock = threading.Lock()
+        self._syncing: bool = False
         self.upload_progress: dict[str, Any] = self._idle_progress()
         self._server: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
@@ -208,11 +210,10 @@ class MantisPanelServer:
         except Exception:
             pq = None
         tun = MantisTun(fee_mode="cheap", timeout=15.0, network=network, custom_rpc_url=self._settings.get("custom_rpc") or None)
-        tun.probe_all(select_best=True)
         transport = SolanaDevnetTransport(kp, tun=tun)
-        drive = MantisDrive(transport, master_key, pq_signer=pq)
+        drive = MantisDrive(transport, master_key, pq_signer=pq, cache_dir=self.data_dir, network=network)
         try:
-            drive.sync_from_chain()
+            drive.load_tx_cache()
         except Exception:
             pass
         return drive
@@ -224,9 +225,6 @@ class MantisPanelServer:
                 "state": "unlocked",
                 "pubkey": self.drive.transport.keypair.pubkey_b58,
                 "network": self.network,
-            "tour_seen": bool(self._settings.get("tour_seen", False)),
-            "custom_rpc_set": bool(self._settings.get("custom_rpc")),
-            "dedicated_rpc": bool(getattr(self.drive.transport.tun, "has_dedicated_rpc", False)),
                 "has_legacy_keypair": False,
             }
         meta = read_vault_metadata(self.vault_path)
@@ -247,10 +245,40 @@ class MantisPanelServer:
             "has_legacy_keypair": legacy is not None,
         }
 
+    def _start_bg_sync(self, drv: MantisDrive) -> None:
+        def _run() -> None:
+            if not self._sync_lock.acquire(blocking=False):
+                return
+            self._syncing = True
+            try:
+                if self.drive is not drv or drv.crypto.wiped:
+                    return
+                try:
+                    drv.transport.tun.probe_all(select_best=True)
+                except Exception:
+                    pass
+                try:
+                    self._cached_balance_sol = drv.transport.get_balance() / LAMPORTS_PER_SOL
+                except Exception:
+                    pass
+                try:
+                    drv.sync_from_chain()
+                except Exception:
+                    pass
+                try:
+                    if self.drive is drv and not drv.crypto.wiped:
+                        self._cached_balance_sol = drv.transport.get_balance() / LAMPORTS_PER_SOL
+                except Exception:
+                    pass
+            finally:
+                self._syncing = False
+                self._sync_lock.release()
+        threading.Thread(target=_run, daemon=True).start()
+
     def _activate_drive(self, kp: Keypair, password: str) -> None:
         drv = self._drive_factory(kp, password, self.network)
         self.drive = drv
-        self.refresh_balance()
+        self._start_bg_sync(drv)
 
     def lock_vault(self) -> None:
         with self._auth_lock:
@@ -281,7 +309,11 @@ class MantisPanelServer:
                 except Exception as exc:
                     sync_error = str(exc)
                 transport = SolanaDevnetTransport(kp, tun=tun)
-                new_drive = MantisDrive(transport, "", pq_signer=old.pq_signer, crypto=old.crypto)
+                new_drive = MantisDrive(transport, "", pq_signer=old.pq_signer, crypto=old.crypto, cache_dir=self.data_dir, network=target_network)
+                try:
+                    new_drive.load_tx_cache()
+                except Exception:
+                    pass
                 try:
                     new_drive.sync_from_chain()
                 except Exception as exc:
@@ -364,7 +396,11 @@ class MantisPanelServer:
             "total_sectors": total_sectors,
             "files": files_list,
             "tun": self.drive.transport.tun.status_dict(),
-            "network": getattr(self.drive.transport, "network", None) or __import__("os").environ.get("MANTIS_NETWORK", "devnet"),
+            "network": self.network,
+            "tour_seen": bool(self._settings.get("tour_seen", False)),
+            "custom_rpc_set": bool(self._settings.get("custom_rpc")),
+            "dedicated_rpc": bool(getattr(self.drive.transport.tun, "has_dedicated_rpc", False)),
+            "syncing": bool(self._syncing),
             "upload_limit_bytes": UPLOAD_LIMIT_BYTES,
             "latest_pq_sig_tx": next((sn.get("pq_sig_tx") for sn in self.drive.list_snapshots() if sn.get("pq_sig_tx")), None),
             "latest_manifest_sig": next((sn.get("manifest_sig") for sn in self.drive.list_snapshots()), None),
@@ -640,22 +676,27 @@ class MantisPanelServer:
                     })
                 elif parsed.path == "/api/refresh":
                     import time as _t
-                    try:
-                        panel_ref.drive.transport.tun.probe_all(select_best=True)
-                    except Exception:
-                        pass
-                    try:
-                        lam = panel_ref.drive.transport.get_balance()
-                        panel_ref._cached_balance_sol = lam / LAMPORTS_PER_SOL
-                    except Exception as exc:
-                        self._send_json({"ok": False, "error": f"Solana RPC did not respond: {exc}"}, code=502)
-                        return
                     sync_err = None
-                    if not panel_ref.drive.crypto.wiped:
+                    with panel_ref._sync_lock:
+                        panel_ref._syncing = True
                         try:
-                            panel_ref.drive.sync_from_chain()
-                        except Exception as exc:
-                            sync_err = str(exc)
+                            try:
+                                panel_ref.drive.transport.tun.probe_all(select_best=True)
+                            except Exception:
+                                pass
+                            try:
+                                lam = panel_ref.drive.transport.get_balance()
+                                panel_ref._cached_balance_sol = lam / LAMPORTS_PER_SOL
+                            except Exception as exc:
+                                self._send_json({"ok": False, "error": f"Solana RPC did not respond: {exc}"}, code=502)
+                                return
+                            if not panel_ref.drive.crypto.wiped:
+                                try:
+                                    panel_ref.drive.sync_from_chain()
+                                except Exception as exc:
+                                    sync_err = str(exc)
+                        finally:
+                            panel_ref._syncing = False
                     st = panel_ref.build_status()
                     self._send_json({
                         "ok": True,

@@ -363,18 +363,42 @@ class SolanaDevnetTransport:
         sigs: list[str],
         max_workers: int = 6,
         batch_size: int = 48,
+        on_batch_cb=None,
     ) -> list[tuple[str, Optional[str], int, int]]:
         if not sigs:
             return []
+        tun = getattr(self, "tun", None)
+        paced = tun is not None and not getattr(tun, "has_dedicated_rpc", True)
+        pace_s = 0.0
+        if paced:
+            max_workers = min(max_workers, 3)
+            batch_size = min(batch_size, 25)
+            pace_s = 0.65
         results: list[Optional[tuple[str, Optional[str], int, int]]] = [None] * len(sigs)
         for start in range(0, len(sigs), batch_size):
+            rl_before = getattr(tun, "rate_limit_hits", 0) if tun is not None else 0
+            if paced and start > 0:
+                time.sleep(pace_s)
             end = min(start + batch_size, len(sigs))
+            batch_out: list[tuple[str, Optional[str], int, int]] = []
             with ThreadPoolExecutor(max_workers=min(max_workers, max(1, end - start))) as pool:
                 futs = {pool.submit(self.get_transaction_memo_and_fee, sigs[i]): i for i in range(start, end)}
                 for fut in as_completed(futs):
                     idx = futs[fut]
                     memo, fee, slot = fut.result()
-                    results[idx] = (sigs[idx], memo, fee, slot)
+                    item = (sigs[idx], memo, fee, slot)
+                    results[idx] = item
+                    batch_out.append(item)
+            if on_batch_cb is not None and batch_out:
+                try:
+                    on_batch_cb(batch_out)
+                except Exception:
+                    pass
+            if paced and tun is not None:
+                if getattr(tun, "rate_limit_hits", 0) > rl_before:
+                    pace_s = min(pace_s * 2.0, 6.0)
+                else:
+                    pace_s = max(0.65, pace_s * 0.85)
         return [r for r in results if r is not None]
 
     def list_all_signatures(

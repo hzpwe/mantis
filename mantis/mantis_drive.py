@@ -99,6 +99,8 @@ class MantisDrive:
         sector_size: int = DEFAULT_SECTOR_SIZE,
         pq_signer: Optional[PqSigner] = None,
         crypto: Optional[CryptoEngine] = None,
+        cache_dir: Optional[str | Path] = None,
+        network: str = "devnet",
     ):
         self.transport = transport
         self.crypto = crypto if crypto is not None else CryptoEngine(master_key, transport.keypair.pubkey_bytes, sector_size=sector_size)
@@ -125,6 +127,10 @@ class MantisDrive:
         self.latest_pq_verified: bool = False
         self.latest_pq_verify_ms: float = 0.0
         self.progress_cb = None
+        self.network: str = "mainnet" if network == "mainnet" else "devnet"
+        self.cache_dir: Optional[Path] = Path(cache_dir) if cache_dir is not None else None
+        self._tx_cache: dict[str, dict[str, Any]] = {}
+        self._history_complete: bool = False
 
     def local_cache_bytes(self) -> int:
         return sum(len(buf) for buf in self._file_cache.values())
@@ -225,33 +231,41 @@ class MantisDrive:
             "fuse_unmounted": fuse_unmounted,
         }
 
-    def sync_from_chain(self, limit: Optional[int] = None) -> dict[str, Any]:
-        use_incremental = limit is None and len(self._seen_sigs) > 0
-        sig_infos = self.transport.list_all_signatures(
-            limit_total=limit,
-            stop_before=self._seen_sigs if use_incremental else None,
-        )
-        sig_block_times = {s["signature"]: int(s.get("blockTime") or 0) for s in sig_infos}
-        valid_sigs = [
-            s["signature"]
-            for s in sig_infos
-            if s.get("err") is None and s["signature"] not in self._seen_sigs
-        ]
-        if not valid_sigs and not use_incremental and not self._snapshots:
-            self._manifest = {"v": 1, "rev": 0, "files": {}}
-            self._snapshots = []
-            self._sector_sigs.clear()
-            return self._manifest
+    def tx_cache_path(self) -> Optional[Path]:
+        if self.cache_dir is None:
+            return None
+        pk = self.transport.keypair.pubkey_b58[:12]
+        return self.cache_dir / f"tx_cache_{self.network}_{pk}.json"
 
-        fetched = self.transport.fetch_memos_parallel(valid_sigs) if valid_sigs else []
-        snapshots: list[SnapshotInfo] = list(self._snapshots) if use_incremental else []
-        snapshot_sigs: set[str] = set(self._snapshot_sigs) if use_incremental else set()
-        sector_index: dict[str, dict[int, str]] = (
-            {fid: dict(m) for fid, m in self._sector_sigs.items()} if use_incremental else {}
-        )
-        pq_by_hash: dict[str, tuple[str, bytes]] = dict(self._pq_sigs_by_hash) if use_incremental else {}
+    def save_tx_cache(self) -> None:
+        fp = self.tx_cache_path()
+        if fp is None:
+            return
+        try:
+            fp.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "v": 1,
+                "network": self.network,
+                "pubkey": self.transport.keypair.pubkey_b58,
+                "history_complete": self._history_complete,
+                "entries": self._tx_cache,
+            }
+            tmp = fp.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+            tmp.replace(fp)
+        except Exception:
+            pass
 
-        for sig, memo, _fee, slot in fetched:
+    def _apply_entries(self, items: list[tuple[str, Optional[str], int, int]]) -> None:
+        """Merge raw encrypted memo items into in-memory state atomically (never wipes existing snapshots)."""
+        if not items or self.crypto.wiped:
+            return
+        snapshots: list[SnapshotInfo] = list(self._snapshots)
+        snapshot_sigs: set[str] = set(self._snapshot_sigs)
+        sector_index: dict[str, dict[int, str]] = {fid: dict(m) for fid, m in self._sector_sigs.items()}
+        pq_by_hash: dict[str, tuple[str, bytes]] = dict(self._pq_sigs_by_hash)
+
+        for sig, memo, slot, block_time in items:
             self._seen_sigs.add(sig)
             if not memo:
                 continue
@@ -265,8 +279,8 @@ class MantisDrive:
                     snapshots.append(
                         SnapshotInfo(
                             rev=int(payload.get("rev", 0)),
-                            slot=slot,
-                            block_time=sig_block_times.get(sig, 0),
+                            slot=int(slot or 0),
+                            block_time=int(block_time or 0),
                             manifest_sig=sig,
                             manifest=payload,
                         )
@@ -297,13 +311,86 @@ class MantisDrive:
         self._snapshot_sigs = snapshot_sigs
 
         if self.time_travel_slot is not None:
-            self._apply_snapshot_for_slot(self.time_travel_slot)
+            try:
+                self._apply_snapshot_for_slot(self.time_travel_slot)
+            except Exception:
+                pass
         elif snapshots:
             self._manifest = snapshots[0].manifest
             self.latest_pq_verified = snapshots[0].pq_verified
             self.latest_pq_verify_ms = snapshots[0].pq_verify_ms
-        else:
-            self._manifest = {"v": 1, "rev": 0, "files": {}}
+
+    def load_tx_cache(self) -> int:
+        fp = self.tx_cache_path()
+        if fp is None or not fp.is_file():
+            return 0
+        try:
+            raw = json.loads(fp.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict):
+                return 0
+            entries = raw.get("entries")
+            if not isinstance(entries, dict):
+                return 0
+            self._tx_cache = entries
+            self._history_complete = bool(raw.get("history_complete", False))
+            items: list[tuple[str, Optional[str], int, int]] = []
+            for sig, meta in entries.items():
+                if isinstance(meta, dict):
+                    items.append((sig, meta.get("m"), int(meta.get("s") or 0), int(meta.get("t") or 0)))
+            self._apply_entries(items)
+            return len(items)
+        except Exception:
+            return 0
+
+    def sync_from_chain(self, limit: Optional[int] = None) -> dict[str, Any]:
+        # Only stop early when we know our local cache already reached the bottom of history
+        stop_set = self._seen_sigs if (limit is None and self._history_complete and len(self._seen_sigs) > 0) else None
+        sig_infos = self.transport.list_all_signatures(
+            limit_total=limit,
+            stop_before=stop_set,
+        )
+        sig_block_times = {s["signature"]: int(s.get("blockTime") or 0) for s in sig_infos}
+        valid_sigs: list[str] = []
+        dirty_cache = False
+        for s in sig_infos:
+            sig = s["signature"]
+            if sig in self._seen_sigs:
+                continue
+            if s.get("err") is not None:
+                # Failed on-chain tx: mark as seen in cache so we never waste RPC calls on it again
+                self._seen_sigs.add(sig)
+                self._tx_cache[sig] = {"m": None, "s": int(s.get("slot") or 0), "t": int(s.get("blockTime") or 0)}
+                dirty_cache = True
+                continue
+            valid_sigs.append(sig)
+
+        if not valid_sigs:
+            if limit is None:
+                self._history_complete = True
+                dirty_cache = True
+            if dirty_cache:
+                self.save_tx_cache()
+            return self._manifest
+
+        def _on_batch(batch_items: list[tuple[str, Optional[str], int, int]]) -> None:
+            nonlocal dirty_cache
+            parsed: list[tuple[str, Optional[str], int, int]] = []
+            for sig, memo, _fee, slot in batch_items:
+                bt = sig_block_times.get(sig, 0)
+                self._tx_cache[sig] = {"m": memo, "s": int(slot or 0), "t": bt}
+                parsed.append((sig, memo, int(slot or 0), bt))
+            self._apply_entries(parsed)
+            dirty_cache = True
+            self.save_tx_cache()
+
+        try:
+            self.transport.fetch_memos_parallel(valid_sigs, on_batch_cb=_on_batch)
+            if limit is None:
+                self._history_complete = True
+                dirty_cache = True
+        finally:
+            if dirty_cache:
+                self.save_tx_cache()
         return self._manifest
 
     def list_snapshots(self) -> list[dict[str, Any]]:
@@ -433,6 +520,13 @@ class MantisDrive:
         for s_sig in all_sigs:
             self._seen_sigs.add(s_sig)
         self._snapshot_sigs.add(manifest_sig)
+        now_ts = int(time.time())
+        for _sig, _memo in zip(sector_sigs, sector_memos):
+            self._tx_cache[_sig] = {"m": _memo, "s": manifest_slot, "t": now_ts}
+        self._tx_cache[manifest_sig] = {"m": manifest_memo, "s": manifest_slot, "t": now_ts}
+        if pq_sig_tx and len(extra_memos) > 1:
+            self._tx_cache[pq_sig_tx] = {"m": extra_memos[1], "s": manifest_slot, "t": now_ts}
+        self.save_tx_cache()
 
         self._manifest = new_manifest
         self._sector_sigs[fid_hex] = {i: s for i, s in enumerate(sector_sigs)}
