@@ -21,6 +21,11 @@ _MASCOT_CANDIDATES = [
     PROTO_DIR.parent / "assets" / "mantis-mascot.png",
 ]
 MASCOT_PNG_PATH = next((p for p in _MASCOT_CANDIDATES if p.exists()), _MASCOT_CANDIDATES[0])
+_BG_CANDIDATES = [
+    PROTO_DIR / "assets" / "mantis-bg-amber.png",
+    PROTO_DIR.parent / "assets" / "mantis-bg-amber.png",
+]
+BG_PNG_PATH = next((p for p in _BG_CANDIDATES if p.exists()), _BG_CANDIDATES[0])
 UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024
 
 
@@ -129,6 +134,13 @@ class MantisPanelServer:
                     raw = PANEL_HTML_PATH.read_bytes()
                     self.send_response(200)
                     self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+                elif parsed.path == "/assets/mantis-bg-amber.png":
+                    raw = BG_PNG_PATH.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/png")
                     self.send_header("Content-Length", str(len(raw)))
                     self.end_headers()
                     self.wfile.write(raw)
