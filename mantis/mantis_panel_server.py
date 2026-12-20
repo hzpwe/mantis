@@ -79,6 +79,8 @@ def _get_downloads_dir() -> Path:
             d = None
     if d is None:
         d = Path.home() / "Downloads"
+    if not override:
+        d = d / "MANTIS"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -100,6 +102,44 @@ def _unique_download_path(downloads_dir: Path, filename: str) -> Path:
         i += 1
 
 
+DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False}
+
+
+def settings_file_path(data_dir: Optional[Path] = None) -> Path:
+    base = Path(data_dir) if data_dir is not None else default_data_dir()
+    return base / "settings.json"
+
+
+def load_settings(data_dir: Optional[Path] = None) -> dict[str, Any]:
+    out = dict(DEFAULT_SETTINGS)
+    fp = settings_file_path(data_dir)
+    if fp.is_file():
+        try:
+            raw = json.loads(fp.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                if raw.get("network") in ("devnet", "mainnet"):
+                    out["network"] = raw["network"]
+                if isinstance(raw.get("tour_seen"), bool):
+                    out["tour_seen"] = raw["tour_seen"]
+        except Exception:
+            pass
+    return out
+
+
+def save_settings(data_dir: Optional[Path], updates: dict[str, Any]) -> dict[str, Any]:
+    cur = load_settings(data_dir)
+    if "network" in updates and updates["network"] in ("devnet", "mainnet"):
+        cur["network"] = updates["network"]
+    if "tour_seen" in updates:
+        cur["tour_seen"] = bool(updates["tour_seen"])
+    fp = settings_file_path(data_dir)
+    fp.parent.mkdir(parents=True, exist_ok=True)
+    tmp = fp.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(cur, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(fp)
+    return cur
+
+
 class MantisPanelServer:
     def __init__(
         self,
@@ -117,7 +157,8 @@ class MantisPanelServer:
         self.mountpoint = mountpoint
         self.data_dir = Path(data_dir) if data_dir is not None else default_data_dir()
         self.vault_path = vault_file_path(self.data_dir)
-        self.network = network or os.environ.get("MANTIS_NETWORK", "devnet")
+        self._settings = load_settings(self.data_dir)
+        self.network = network if network in ("devnet", "mainnet") else self._settings["network"]
         self._drive_factory = drive_factory or self._default_drive_factory
         self._auth_lock = threading.Lock()
         self._cached_balance_sol: float = 0.0
@@ -131,7 +172,7 @@ class MantisPanelServer:
             pq = PqSigner(key_path=self.data_dir / "pq-falcon512.key")
         except Exception:
             pq = None
-        tun = MantisTun(fee_mode="cheap", timeout=15.0)
+        tun = MantisTun(fee_mode="cheap", timeout=15.0, network=network)
         tun.probe_all(select_best=True)
         transport = SolanaDevnetTransport(kp, tun=tun)
         drive = MantisDrive(transport, master_key, pq_signer=pq)
@@ -148,6 +189,7 @@ class MantisPanelServer:
                 "state": "unlocked",
                 "pubkey": self.drive.transport.keypair.pubkey_b58,
                 "network": self.network,
+            "tour_seen": bool(self._settings.get("tour_seen", False)),
                 "has_legacy_keypair": False,
             }
         meta = read_vault_metadata(self.vault_path)
@@ -183,6 +225,43 @@ class MantisPanelServer:
                     pass
                 self.drive = None
             self._cached_balance_sol = 0.0
+
+    def switch_network(self, target_network: str) -> dict[str, Any]:
+        if target_network not in ("devnet", "mainnet"):
+            raise ValueError("Network must be devnet or mainnet")
+        with self._auth_lock:
+            self._settings = save_settings(self.data_dir, {"network": target_network})
+            self.network = target_network
+            os.environ["MANTIS_NETWORK"] = target_network
+            sync_error: Optional[str] = None
+            if self.drive is not None and not self.drive.crypto.wiped:
+                old = self.drive
+                kp = old.transport.keypair
+                fee_mode = old.transport.tun.fee_mode
+                tun = MantisTun(fee_mode=fee_mode, timeout=15.0, network=target_network)
+                try:
+                    tun.probe_all(select_best=True)
+                except Exception as exc:
+                    sync_error = str(exc)
+                transport = SolanaDevnetTransport(kp, tun=tun)
+                new_drive = MantisDrive(transport, "", pq_signer=old.pq_signer, crypto=old.crypto)
+                try:
+                    new_drive.sync_from_chain()
+                except Exception as exc:
+                    sync_error = str(exc)
+                self.drive = new_drive
+                self._cached_balance_sol = 0.0
+                try:
+                    self._cached_balance_sol = new_drive.transport.get_balance() / LAMPORTS_PER_SOL
+                except Exception as exc:
+                    if not sync_error:
+                        sync_error = str(exc)
+            return {
+                "ok": True,
+                "network": self.network,
+                "balance_sol": self._cached_balance_sol,
+                "sync_error": sync_error,
+            }
 
     def refresh_balance(self) -> float:
         if self.drive is None:
@@ -271,7 +350,7 @@ class MantisPanelServer:
 
             def _require_unlocked(self) -> bool:
                 if panel_ref.drive is None:
-                    self._send_json({"ok": False, "locked": True, "error": "Диск заблокирован"}, code=401)
+                    self._send_json({"ok": False, "locked": True, "error": "Drive is locked"}, code=401)
                     return False
                 return True
 
@@ -320,28 +399,28 @@ class MantisPanelServer:
                     fname = (qs.get("name") or qs.get("path") or qs.get("file") or [""])[0].strip()
                     slot_raw = (qs.get("slot") or [None])[0]
                     if not fname:
-                        self._send_json({"ok": False, "error": "Не указано имя файла"}, code=400)
+                        self._send_json({"ok": False, "error": "File name is required"}, code=400)
                         return
                     slot_int: Optional[int] = None
                     if slot_raw is not None and str(slot_raw).strip() != "":
                         try:
                             slot_int = int(slot_raw)
                         except ValueError:
-                            self._send_json({"ok": False, "error": "Некорректный слот"}, code=400)
+                            self._send_json({"ok": False, "error": "Invalid slot"}, code=400)
                             return
                     if panel_ref.drive.crypto.wiped:
-                        self._send_json({"ok": False, "error": "Ключ стёрт с этого ПК — расшифровка недоступна"}, code=403)
+                        self._send_json({"ok": False, "error": "Key was wiped from this PC — decryption unavailable"}, code=403)
                         return
                     try:
                         data, _metrics = panel_ref.drive.read_file_at_slot(fname, slot=slot_int)
                     except FileNotFoundError:
-                        self._send_json({"ok": False, "error": f"Файл не найден: {fname}"}, code=404)
+                        self._send_json({"ok": False, "error": f"File not found: {fname}"}, code=404)
                         return
                     except PermissionError as exc:
                         self._send_json({"ok": False, "error": str(exc)}, code=403)
                         return
                     except Exception as exc:
-                        self._send_json({"ok": False, "error": f"Ошибка расшифровки: {exc}"}, code=500)
+                        self._send_json({"ok": False, "error": f"Decryption error: {exc}"}, code=500)
                         return
                     ctype = mimetypes.guess_type(fname)[0] or "application/octet-stream"
                     self.send_response(200)
@@ -365,17 +444,17 @@ class MantisPanelServer:
                 try:
                     data = json.loads(body.decode("utf-8")) if body else {}
                 except Exception:
-                    self._send_json({"ok": False, "error": "Некорректный JSON в запросе"}, code=400)
+                    self._send_json({"ok": False, "error": "Invalid JSON in request"}, code=400)
                     return
 
                 if parsed.path == "/api/auth/create":
                     pw = str(data.get("password") or "")
                     pw2 = str(data.get("confirm_password") or "")
                     if len(pw) < 6:
-                        self._send_json({"ok": False, "error": "Мастер-пароль должен быть не короче 6 символов"}, code=400)
+                        self._send_json({"ok": False, "error": "Master password must be at least 6 characters"}, code=400)
                         return
                     if pw != pw2:
-                        self._send_json({"ok": False, "error": "Пароли не совпадают"}, code=400)
+                        self._send_json({"ok": False, "error": "Passwords do not match"}, code=400)
                         return
                     with panel_ref._auth_lock:
                         words = generate_mnemonic_12()
@@ -389,10 +468,10 @@ class MantisPanelServer:
                     pw = str(data.get("password") or "")
                     pw2 = str(data.get("confirm_password") or "")
                     if len(pw) < 6:
-                        self._send_json({"ok": False, "error": "Мастер-пароль должен быть не короче 6 символов"}, code=400)
+                        self._send_json({"ok": False, "error": "Master password must be at least 6 characters"}, code=400)
                         return
                     if pw != pw2:
-                        self._send_json({"ok": False, "error": "Пароли не совпадают"}, code=400)
+                        self._send_json({"ok": False, "error": "Passwords do not match"}, code=400)
                         return
                     try:
                         kp = mnemonic_to_keypair(mn)
@@ -407,7 +486,7 @@ class MantisPanelServer:
                 elif parsed.path == "/api/auth/unlock":
                     pw = str(data.get("password") or "")
                     if not pw:
-                        self._send_json({"ok": False, "error": "Введите мастер-пароль"}, code=400)
+                        self._send_json({"ok": False, "error": "Enter your master password"}, code=400)
                         return
                     try:
                         with panel_ref._auth_lock:
@@ -416,7 +495,7 @@ class MantisPanelServer:
                             else:
                                 legacy = find_legacy_keypair(panel_ref.network, panel_ref.data_dir)
                                 if legacy is None:
-                                    self._send_json({"ok": False, "error": "Хранилище не создано"}, code=404)
+                                    self._send_json({"ok": False, "error": "Vault has not been created yet"}, code=404)
                                     return
                                 kp = Keypair.load_or_create(legacy)
                                 save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network)
@@ -425,7 +504,7 @@ class MantisPanelServer:
                         self._send_json({"ok": False, "error": str(exc)}, code=401)
                         return
                     except Exception as exc:
-                        self._send_json({"ok": False, "error": f"Ошибка входа: {exc}"}, code=500)
+                        self._send_json({"ok": False, "error": f"Unlock error: {exc}"}, code=500)
                         return
                     self._send_json({"ok": True, "pubkey": kp.pubkey_b58})
                     return
@@ -470,25 +549,25 @@ class MantisPanelServer:
                 elif parsed.path == "/api/delete":
                     fname = str(data.get("filename") or data.get("name") or "").strip()
                     if not fname:
-                        self._send_json({"ok": False, "error": "Не указано имя файла"}, code=400)
+                        self._send_json({"ok": False, "error": "File name is required"}, code=400)
                         return
                     if panel_ref.drive.crypto.wiped:
-                        self._send_json({"ok": False, "error": "Ключ стёрт с этого ПК"}, code=403)
+                        self._send_json({"ok": False, "error": "Key was wiped from this PC"}, code=403)
                         return
                     if panel_ref.drive.read_only:
-                        self._send_json({"ok": False, "error": "Нельзя удалить файл в режиме просмотра прошлого — вернитесь в «Сейчас»"}, code=409)
+                        self._send_json({"ok": False, "error": "Cannot delete files in Time Machine mode — return to Now first"}, code=409)
                         return
                     try:
                         metrics = panel_ref.drive.delete_file(fname)
                         panel_ref.refresh_balance()
                     except FileNotFoundError:
-                        self._send_json({"ok": False, "error": f"Файл не найден: {fname}"}, code=404)
+                        self._send_json({"ok": False, "error": f"File not found: {fname}"}, code=404)
                         return
                     except PermissionError as exc:
                         self._send_json({"ok": False, "error": str(exc)}, code=409)
                         return
                     except Exception as exc:
-                        self._send_json({"ok": False, "error": f"Ошибка удаления: {exc}"}, code=500)
+                        self._send_json({"ok": False, "error": f"Delete error: {exc}"}, code=500)
                         return
                     st = panel_ref.build_status()
                     self._send_json({
@@ -505,7 +584,7 @@ class MantisPanelServer:
                         lam = panel_ref.drive.transport.get_balance()
                         panel_ref._cached_balance_sol = lam / LAMPORTS_PER_SOL
                     except Exception as exc:
-                        self._send_json({"ok": False, "error": f"Сеть Solana не ответила: {exc}"}, code=502)
+                        self._send_json({"ok": False, "error": f"Solana RPC did not respond: {exc}"}, code=502)
                         return
                     sync_err = None
                     if not panel_ref.drive.crypto.wiped:
@@ -528,30 +607,30 @@ class MantisPanelServer:
                 elif parsed.path == "/api/save-download":
                     fname = str(data.get("name") or data.get("filename") or "").strip()
                     if not fname:
-                        self._send_json({"ok": False, "error": "Не указано имя файла"}, code=400)
+                        self._send_json({"ok": False, "error": "File name is required"}, code=400)
                         return
                     slot_raw = data.get("slot")
                     try:
                         slot_int = int(slot_raw) if slot_raw not in (None, "") else None
                     except (TypeError, ValueError):
-                        self._send_json({"ok": False, "error": "Некорректный слот"}, code=400)
+                        self._send_json({"ok": False, "error": "Invalid slot"}, code=400)
                         return
                     try:
                         raw, _m = panel_ref.drive.read_file_at_slot(fname, slot=slot_int)
                     except FileNotFoundError:
-                        self._send_json({"ok": False, "error": f"Файл не найден: {fname}"}, code=404)
+                        self._send_json({"ok": False, "error": f"File not found: {fname}"}, code=404)
                         return
                     except PermissionError as exc:
                         self._send_json({"ok": False, "error": str(exc)}, code=403)
                         return
                     except Exception as exc:
-                        self._send_json({"ok": False, "error": f"Ошибка расшифровки: {exc}"}, code=500)
+                        self._send_json({"ok": False, "error": f"Decryption error: {exc}"}, code=500)
                         return
                     try:
                         dest = _unique_download_path(_get_downloads_dir(), fname)
                         dest.write_bytes(raw)
                     except Exception as exc:
-                        self._send_json({"ok": False, "error": f"Не удалось сохранить файл: {exc}"}, code=500)
+                        self._send_json({"ok": False, "error": f"Failed to save file: {exc}"}, code=500)
                         return
                     self._send_json({"ok": True, "path": str(dest), "dir": str(dest.parent), "filename": dest.name, "size": len(raw)})
                 elif parsed.path == "/api/reveal-file":
@@ -559,10 +638,10 @@ class MantisPanelServer:
                         resolved = Path(str(data.get("path") or "")).resolve()
                         root = _get_downloads_dir().resolve()
                     except Exception:
-                        self._send_json({"ok": False, "error": "Некорректный путь"}, code=400)
+                        self._send_json({"ok": False, "error": "Invalid path"}, code=400)
                         return
                     if not data.get("path") or root not in resolved.parents or not resolved.is_file():
-                        self._send_json({"ok": False, "error": "Можно открыть только файлы из папки «Загрузки»"}, code=403)
+                        self._send_json({"ok": False, "error": "Only files inside Downloads\\MANTIS can be revealed"}, code=403)
                         return
                     try:
                         if sys.platform == "win32":
@@ -575,9 +654,24 @@ class MantisPanelServer:
                             import subprocess
                             subprocess.Popen(["xdg-open", str(resolved.parent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     except Exception as exc:
-                        self._send_json({"ok": False, "error": f"Не удалось открыть папку: {exc}"}, code=500)
+                        self._send_json({"ok": False, "error": f"Failed to open folder: {exc}"}, code=500)
                         return
                     self._send_json({"ok": True})
+                elif parsed.path == "/api/network":
+                    target = str(data.get("network") or "").strip().lower()
+                    if target not in ("devnet", "mainnet"):
+                        self._send_json({"ok": False, "error": "Invalid network (expected devnet or mainnet)"}, code=400)
+                        return
+                    try:
+                        res = panel_ref.switch_network(target)
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Failed to switch network: {exc}"}, code=500)
+                        return
+                    self._send_json(res)
+                elif parsed.path == "/api/tour-seen":
+                    seen = bool(data.get("seen", True))
+                    panel_ref._settings = save_settings(panel_ref.data_dir, {"tour_seen": seen})
+                    self._send_json({"ok": True, "tour_seen": seen})
                 elif parsed.path == "/api/probe":
                     nodes = panel_ref.drive.transport.tun.probe_all(select_best=True)
                     self._send_json({"ok": True, "nodes": nodes})
