@@ -47,6 +47,19 @@ class MantisPanelServer:
             pass
         return self._cached_balance_sol
 
+    def _fuse_mounted(self) -> bool:
+        """True only when the drive is really mounted in the OS (FUSE / WinFsp)."""
+        if not self.mountpoint or self.drive.crypto.wiped:
+            return False
+        import os
+        mp = str(self.mountpoint)
+        try:
+            if os.name == "nt":
+                return len(mp) <= 3 and os.path.exists(mp)
+            return os.path.ismount(mp)
+        except OSError:
+            return False
+
     def build_status(self) -> dict[str, Any]:
         sol_usd, price_ts, price_src = fetch_sol_usd_price()
         active = self.drive.list_files()
@@ -64,6 +77,8 @@ class MantisPanelServer:
         total_sectors = sum(f["sectors"] for f in files_list)
         return {
             "mounted": self.drive.mounted,
+            "fuse_mounted": self._fuse_mounted(),
+            "mountpoint": str(self.mountpoint) if self.mountpoint else None,
             "wiped": self.drive.crypto.wiped,
             "read_only": self.drive.read_only,
             "time_travel_slot": self.drive.time_travel_slot,

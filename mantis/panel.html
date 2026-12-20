@@ -6,33 +6,37 @@
 <link rel="icon" type="image/png" href="/assets/mantis-mascot.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#191A1E;--bar:#1C1D21;--panel:#1D1F23;--line:#2A2D34;--line2:#32363F;--btn:#272A30;--txt:#E8EAED;--sub:#9AA0A6;--ok:#2E9E6E;--warn:#D9A441;--err:#D9534F;--acc:#3B6EA8;--acc2:#6B9BD1;--gold:#C9A227}
+:root{--s0:#202227;--s1:#141518;--s2:#24272D;--s3:#1B1C20;--bd:#3A3F49;--hov:#22252B;--hov2:#30343B;--tick:#4A505B;--tick2:#6B7280;--th:#1D1F23;--sel:#26303D;--code:#C4C7CC;--badge:#C9D4E3;--dbd:#5A3335;--dtx:#F1B0AE;--wm:.08;--bg:#191A1E;--bar:#1C1D21;--panel:var(--th);--line:var(--hov);--line2:#32363F;--btn:#272A30;--txt:#E8EAED;--sub:#9AA0A6;--ok:#2E9E6E;--warn:#D9A441;--err:#D9534F;--acc:#3B6EA8;--acc2:#6B9BD1;--gold:#C9A227}
 html,body{height:100%}
 body{font-family:"Segoe UI","Noto Sans",system-ui,sans-serif;font-size:12.5px;color:var(--txt);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
 .row{display:flex;align-items:center}.m{color:var(--sub)}.mono{font-family:"Cascadia Mono","DejaVu Sans Mono",monospace}
 .menubar{height:28px;gap:18px;padding:0 12px;background:var(--bar);border-bottom:1px solid var(--line);font-size:12px}
-.menubar span{cursor:default}
+.menubar span{cursor:pointer;padding:3px 8px;border-radius:4px;margin:0 -8px}.menubar span:hover{background:var(--hov)}.menubar span.on{background:var(--sel)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:100}.modal-bg.on{display:flex}
+.modal{width:560px;background:var(--th);border:1px solid var(--bd);border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
+.modal .mt{height:34px;display:flex;align-items:center;padding:0 12px;gap:8px;border-bottom:1px solid var(--line);background:var(--bar);font-size:12px}
+.modal .mb{padding:16px 18px;line-height:20px}.modal .mb p{margin-bottom:10px}.modal .mf{padding:10px 18px 14px;display:flex;justify-content:flex-end}
 .head{gap:14px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
-.guard{gap:10px;border:1px solid #3A3F49;border-radius:6px;padding:6px 12px 6px 6px;background:#202227}
-.guard .frame{border:1px solid var(--gold);border-radius:5px;padding:3px;background:#17181B;width:48px;height:48px}
+.guard{gap:10px;border:1px solid var(--bd);border-radius:6px;padding:6px 12px 6px 6px;background:var(--s0)}
+.guard .frame{border:1px solid var(--gold);border-radius:5px;padding:3px;background:var(--s1);width:48px;height:48px}
 .guard img{width:40px;height:40px;object-fit:contain;display:block}
-.btn{border:1px solid #3A3F49;background:var(--btn);border-radius:5px;padding:6px 12px;color:var(--txt);font:inherit;cursor:pointer}
-.btn:hover{background:#30343B}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn{border:1px solid var(--bd);background:var(--btn);border-radius:5px;padding:6px 12px;color:var(--txt);font:inherit;cursor:pointer}
+.btn:hover{background:var(--hov2)}.btn:disabled{opacity:.45;cursor:not-allowed}
 .pri{background:var(--acc);border-color:#4A7DB8;color:#fff;font-weight:600}.pri:hover{background:#4579B3}
-.danger{border-color:#5A3335;color:#F1B0AE}
-.sel-drive{background:#141518;border:1px solid var(--line2);border-radius:5px;padding:6px 10px;width:300px}
+.danger{border-color:var(--dbd);color:var(--dtx)}
+.sel-drive{background:var(--s1);border:1px solid var(--line2);border-radius:5px;padding:6px 10px;width:300px}
 .dot{width:8px;height:8px;border-radius:4px;display:inline-block}
 .tabs{padding:0 16px;gap:2px;border-bottom:1px solid var(--line2)}
 .tab{padding:10px 16px;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;user-select:none}
-.tab.on{color:#fff;font-weight:600;border-bottom-color:var(--acc2)}
-.ruler-wrap{padding:12px 16px 16px;border-bottom:1px solid var(--line);background:#1B1C20}
+.tab.on{color:var(--txt);font-weight:600;border-bottom-color:var(--acc2)}
+.ruler-wrap{padding:12px 16px 16px;border-bottom:1px solid var(--line);background:var(--s3)}
 .ruler{position:relative;height:50px;margin:0 70px 0 10px}
-.ruler .base{position:absolute;left:0;right:0;bottom:0;height:1px;background:#4A505B}
-.tick{position:absolute;bottom:0;width:1px;background:#4A505B}
-.flag{position:absolute;top:0;font-size:11px;border:1px solid #3A3F49;background:#24272D;padding:2px 7px;border-radius:3px;cursor:pointer;white-space:nowrap;transform:translateX(-50%)}
+.ruler .base{position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--tick)}
+.tick{position:absolute;bottom:0;width:1px;background:var(--tick)}
+.flag{position:absolute;top:0;font-size:11px;border:1px solid var(--bd);background:var(--s2);padding:2px 7px;border-radius:3px;cursor:pointer;white-space:nowrap;transform:translateX(-50%)}
 .flag:hover{border-color:var(--acc2)}.flag.on{background:var(--acc);border-color:#4A7DB8;color:#fff}
-.flagline{position:absolute;top:20px;bottom:0;width:1px;background:#6B7280}
-.now{position:absolute;top:0;right:-66px;font-size:11px;padding:2px 8px;border-radius:3px;cursor:pointer;border:1px solid #3A3F49;background:#24272D}
+.flagline{position:absolute;top:20px;bottom:0;width:1px;background:var(--tick2)}
+.now{position:absolute;top:0;right:-66px;font-size:11px;padding:2px 8px;border-radius:3px;cursor:pointer;border:1px solid var(--bd);background:var(--s2)}
 .now.on{background:var(--acc);color:#fff;border-color:#4A7DB8}
 .playhead{position:absolute;top:20px;bottom:-6px;width:2px;background:var(--acc2);transform:translateX(-1px);cursor:ew-resize;transition:left .25s ease}
 .playhead::after{content:"";position:absolute;bottom:-6px;left:-6px;width:12px;height:12px;border-radius:6px;background:var(--txt);border:2px solid var(--acc)}
@@ -40,31 +44,50 @@ body{font-family:"Segoe UI","Noto Sans",system-ui,sans-serif;font-size:12.5px;co
 .main{flex:1;min-height:0;display:flex;flex-direction:column}
 .page{display:none;flex:1;min-height:0;flex-direction:column}.page.on{display:flex}
 .toolbar{gap:8px;padding:10px 16px}
-.inp{background:#141518;border:1px solid var(--line2);border-radius:5px;padding:6px 10px;color:var(--txt);font:inherit;outline:none}
+.inp{background:var(--s1);border:1px solid var(--line2);border-radius:5px;padding:6px 10px;color:var(--txt);font:inherit;outline:none}
 .inp:focus{border-color:var(--acc2)}
 .tablebox{margin:0 16px;border:1px solid var(--line2);border-radius:4px;overflow:auto;flex:1;min-height:0}
 table{border-collapse:collapse;width:100%}
-th{font-weight:600;text-align:left;color:var(--sub);font-size:11.5px;padding:7px 10px;border-bottom:1px solid var(--line2);background:#1D1F23;position:sticky;top:0}
-td{padding:8px 10px;border-bottom:1px solid #24272D}
-tr.selr td{background:#26303D}
-tbody tr{cursor:default}tbody tr:hover td{background:#22252B}
+th{font-weight:600;text-align:left;color:var(--sub);font-size:11.5px;padding:7px 10px;border-bottom:1px solid var(--line2);background:var(--th);position:sticky;top:0}
+td{padding:8px 10px;border-bottom:1px solid var(--s2)}
+tr.selr td{background:var(--sel)}
+tbody tr{cursor:default}tbody tr:hover td{background:var(--hov)}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}
 .group{margin:12px 16px;border:1px solid var(--line2);border-radius:5px;position:relative;padding:16px 14px 12px}
 .group>.cap{position:absolute;top:-8px;left:10px;background:var(--bg);padding:0 6px;font-size:11.5px;color:var(--sub)}
-.drop{flex:1;border:1px dashed #3A3F49;border-radius:5px;padding:16px;text-align:center;color:var(--sub);cursor:pointer;min-height:66px;display:flex;align-items:center;justify-content:center}
-.drop.over{border-color:var(--acc2);background:#1E2733;color:var(--txt)}
+.drop{flex:1;border:1px dashed var(--bd);border-radius:5px;padding:16px;text-align:center;color:var(--sub);cursor:pointer;min-height:66px;display:flex;align-items:center;justify-content:center}
+.drop.over{border-color:var(--acc2);background:var(--sel);color:var(--txt)}
+.pv{flex:1;display:none;gap:14px;border:1px solid var(--line2);border-radius:5px;padding:10px 12px;background:var(--s3);align-items:center;min-height:66px}
+.pv.on{display:flex}
+.pv-thumb{width:84px;height:64px;border-radius:4px;border:1px solid var(--line2);background:var(--s1);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.pv-thumb img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.pv-badge{font-family:"DejaVu Sans Mono",monospace;font-weight:700;font-size:13px;color:var(--badge);letter-spacing:.04em}
+.pv-snip{flex:1;min-width:0;font-family:"DejaVu Sans Mono",monospace;font-size:11px;line-height:15px;color:var(--code);background:var(--s1);border:1px solid var(--line);border-radius:4px;padding:6px 8px;white-space:pre;overflow:hidden;max-height:82px}
+.pv-x{margin-left:auto;align-self:flex-start}
 .pad{padding:14px 16px;overflow:auto;flex:1;min-height:0}
 .kv{display:grid;grid-template-columns:220px 1fr;gap:8px 16px;max-width:900px}
 .kv div:nth-child(odd){color:var(--sub)}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
-.card{border:1px solid var(--line2);border-radius:5px;padding:12px;background:#1D1F23}
+.card{border:1px solid var(--line2);border-radius:5px;padding:12px;background:var(--th)}
 .st{height:26px;gap:14px;padding:0 12px;background:var(--bar);border-top:1px solid var(--line);font-size:11.5px;color:var(--sub)}
-.log{font-family:"DejaVu Sans Mono",monospace;font-size:11.5px;line-height:19px;color:#C4C7CC}
+.log{font-family:"DejaVu Sans Mono",monospace;font-size:11.5px;line-height:19px;color:var(--code)}
 h3{font-size:13px;font-weight:600;margin:4px 0 10px}
+
+body.t-light{--bg:#ECEAE6;--bar:#E3E1DC;--panel:#F5F4F1;--line:#D6D3CD;--line2:#C8C4BD;--btn:#FFFFFF;--txt:#1E2126;--sub:#5E6570;--ok:#1F8A5B;--warn:#A86F12;--err:#C0392B;--acc:#2F64A3;--acc2:#2F64A3;--gold:#A8841A;--s0:#FFFFFF;--s1:#FFFFFF;--s2:#F2F1EE;--s3:#EFEDE9;--bd:#C3BFB8;--hov:#E6E4DF;--hov2:#ECEBE7;--tick:#A9A49C;--tick2:#8C877F;--th:#EEECE8;--sel:#DCE6F2;--code:#2A2E35;--badge:#2F64A3;--dbd:#E2B4B0;--dtx:#A8322A;--wm:.09}
+body.t-light .pri{color:#fff}body.t-light .banner{background:#FBF3DC;border-color:#E2CD8C;color:#6B5413}body.t-light .modal-bg{background:rgba(30,33,38,.35)}
+body.t-emerald{--bg:#0E1113;--bar:#111517;--panel:#131819;--line:#1D2725;--line2:#26332F;--btn:#172020;--txt:#E6ECEA;--sub:#8FA09A;--ok:#2FA97A;--acc:#1F8A62;--acc2:#2FA97A;--gold:#C9A227;--s0:#151C1B;--s1:#0B0E0F;--s2:#172120;--s3:#111819;--bd:#2A3B35;--hov:#16201E;--hov2:#1D2A27;--tick:#35473F;--tick2:#4E6B60;--th:#131B1A;--sel:#16302A;--code:#BFD2CA;--badge:#5FD3A6;--wm:.08}
+body.t-emerald .pri{background:#1F8A62;border-color:#2FA97A}
+.wm{position:fixed;left:-40px;bottom:-20px;height:88vh;width:auto;opacity:var(--wm);pointer-events:none;user-select:none;-webkit-user-drag:none;z-index:0}
+body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
+.main,.page,.pad,.tablebox{background:transparent}
+.themes{margin-left:auto;display:flex;gap:2px;background:var(--s1);border:1px solid var(--line2);border-radius:5px;padding:2px}
+.menubar .themes span{margin:0;padding:2px 9px;font-size:11.5px;border-radius:3px;color:var(--sub)}
+.menubar .themes span.on{background:var(--acc);color:#fff}
 </style>
 </head>
 <body>
-<div class="row menubar"><span>Файл</span><span>Диск</span><span>Машина времени</span><span>Туннель</span><span>Настройки</span><span>Справка</span></div>
+<img class="wm" src="/assets/mantis-mascot.png" alt="" aria-hidden="true" draggable="false">
+<div class="row menubar" id="menubar"><span data-m="files">Файл</span><span data-m="disks">Диск</span><span data-m="tt">Машина времени</span><span data-m="tun">Туннель</span><span data-m="settings">Настройки</span><span data-m="help">Справка</span><div class="themes" id="themes-top" title="Тема оформления"><span data-theme="graphite">Графит</span><span data-theme="light">Светлая</span><span data-theme="emerald">Изумруд</span></div></div>
 
 <div class="row head">
   <div class="row guard" title="Страж тома: последняя постквантовая подпись манифеста">
@@ -72,7 +95,7 @@ h3{font-size:13px;font-weight:600;margin:4px 0 10px}
     <div><div style="font-weight:700;letter-spacing:.06em">MANTIS · Страж тома</div>
     <div class="mono m" style="font-size:11px;margin-top:2px"><span id="g-hash">—</span> · <span style="color:var(--gold)">Falcon-512</span> <span id="g-ok"></span></div></div>
   </div>
-  <div class="sel-drive">Диск D:\ — Личный том Solana ▾</div>
+  <select class="sel-drive inp" id="drive-letter" title="Буква тома MANTIS"><option value="M">Том M:\ — Личный том Solana</option><option value="Z">Том Z:\ — Личный том Solana</option><option value="X">Том X:\ — Личный том Solana</option></select>
   <span class="row" style="gap:6px"><span class="dot" id="mnt-dot" style="background:var(--ok)"></span><span id="mnt-txt">…</span></span>
   <button class="btn danger" style="margin-left:auto" id="btn-wipe">Отключить и стереть с ПК</button>
 </div>
@@ -105,11 +128,21 @@ h3{font-size:13px;font-weight:600;margin:4px 0 10px}
     <div class="group"><span class="cap">Панель загрузки</span>
       <div class="row" style="gap:16px;align-items:stretch">
         <div class="drop" id="drop">Перетащите файл сюда · макс. 25 МБ</div>
+        <div class="pv" id="pv">
+          <div class="pv-thumb" id="pv-thumb"></div>
+          <div style="min-width:0;flex:none;max-width:230px">
+            <div class="m" style="font-size:11px">Выбранный файл</div>
+            <div id="pv-name" style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+            <div id="pv-meta" class="m" style="font-size:11.5px;margin-top:2px"></div>
+          </div>
+          <div class="pv-snip" id="pv-snip" style="display:none"></div>
+          <button class="btn pv-x" id="pv-change" title="Выбрать другой файл">Сменить файл</button>
+        </div>
         <div style="width:380px">
           <div class="m" style="font-size:11.5px" id="est-name">К оплате перед загрузкой:</div>
           <div style="font-size:16px;font-weight:600;margin:4px 0 2px" id="est-price">—</div>
           <div class="m" style="font-size:11.5px;min-height:16px" id="est-note">Выберите файл — цена посчитается до отправки</div>
-          <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri" id="btn-upload" disabled>Загрузить на диск</button><span id="up-state" class="m"></span></div>
+          <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri" id="btn-upload" disabled>Загрузить на диск</button><button class="btn" id="btn-cancel" style="display:none">Отмена</button><span id="up-state" class="m"></span></div>
         </div>
       </div>
     </div>
@@ -146,6 +179,8 @@ h3{font-size:13px;font-weight:600;margin:4px 0 10px}
   <div class="page" id="p-settings"><div class="pad">
     <h3>Скорость записи</h3>
     <div class="row" style="gap:8px;margin-bottom:18px"><button class="btn" id="mode-cheap">Обычный · 5 000 лампортов/tx</button><button class="btn" id="mode-fast">Быстрый · приоритет</button></div>
+    <h3>Тема оформления</h3>
+    <div class="row" style="gap:8px;margin-bottom:18px" id="themes-set"><button class="btn" data-theme="graphite">Графит</button><button class="btn" data-theme="light">Светлая</button><button class="btn" data-theme="emerald">Изумруд</button></div>
     <h3>Сеть и кошелёк</h3>
     <div class="kv" id="set-kv" style="margin-bottom:18px"></div>
     <h3>Безопасность</h3>
@@ -153,7 +188,19 @@ h3{font-size:13px;font-weight:600;margin:4px 0 10px}
   </div></div>
 </div>
 
-<div class="row st"><span id="sb-ready">Готово</span>|<span>Диск D:\</span>|<span id="sb-net">Сеть: —</span>|<span id="sb-bal">Баланс: —</span>|<span id="sb-tun">Туннель: —</span>|<span id="sb-pq">Falcon-512</span>|<span>Лимит 25 МБ</span></div>
+<div class="modal-bg" id="help"><div class="modal" role="dialog" aria-label="Справка MANTIS">
+  <div class="mt"><img src="/assets/mantis-mascot.png" style="width:16px;height:16px;object-fit:contain">Справка MANTIS<span style="margin-left:auto;cursor:pointer" id="help-x">✕</span></div>
+  <div class="mb">
+    <p><b>Том M:\\.</b> Буква выбирается в шапке (M, Z или X). В Проводнике Windows том появится только при установленном WinFsp; без него файлы доступны прямо в этом окне.</p>
+    <p><b>Кошелёк.</b> При первом запуске программа сама создаёт свой кошелёк на этом компьютере. Все записи на диск оплачиваются с него. Ключ не уходит ни на сервер, ни в GitHub.</p>
+    <p><b>Devnet и Mainnet.</b> Devnet — тестовая сеть с бесплатными монетами, ничего не теряется. Mainnet — настоящие SOL, включается флагом --network mainnet.</p>
+    <p><b>Лимит 25 МБ.</b> Цена видна до загрузки. Файлы больше 5 МБ требуют подтверждения, больше 25 МБ — блокируются.</p>
+    <p><b>Машина времени.</b> Каждая запись создаёт снимок диска. Нажмите метку на шкале — диск откроется как был тогда (только чтение). «Сейчас» возвращает обратно.</p>
+    <p style="margin-bottom:0"><b>Falcon-512.</b> Каждый снимок подписан постквантовой подписью — подменить файлы незаметно нельзя.</p>
+  </div>
+  <div class="mf"><button class="btn pri" id="help-close">Закрыть</button></div>
+</div></div>
+<div class="row st"><span id="sb-ready">Готово</span>|<span id="sb-drive">Том M:\</span>|<span id="sb-net">Сеть: —</span>|<span id="sb-bal">Баланс: —</span>|<span id="sb-tun">Туннель: —</span>|<span id="sb-pq">Falcon-512</span>|<span>Лимит 25 МБ</span></div>
 
 <script>
 var ST = null, SNAPS = [], SEL = null, PENDING = null, LOGS = [];
@@ -195,7 +242,9 @@ function render(){
   $("g-ok").innerHTML = st.pq_verified ? '<span class="ok">✓</span>' : '<span class="warn">…</span>';
   var mounted = st.mounted && !st.wiped;
   $("mnt-dot").style.background = st.wiped ? "var(--err)" : (st.read_only ? "var(--warn)" : "var(--ok)");
-  $("mnt-txt").textContent = st.wiped ? "Ключ стёрт с ПК" : (st.read_only ? "Смонтирован · только чтение" : (st.mounted ? "Смонтирован" : "Готов · не смонтирован как D:"));
+  var fm = !!st.fuse_mounted;
+  $("mnt-txt").textContent = st.wiped ? "Ключ стёрт с ПК" : (fm ? "Диск " + L() + ":\\ · Смонтирован" : "Том " + L() + ":\\ (в приложении)") + (st.read_only && !st.wiped ? " · только чтение" : "");
+  $("mnt-dot").title = fm ? "Диск подключён в системе" : "В Проводнике не подключён: нужен WinFsp (Windows) или FUSE (Linux)";
   var net = (st.network || "devnet"); var netL = net === "mainnet" ? "Mainnet" : "Devnet";
   $("sb-net").textContent = "Сеть: " + netL;
   $("sb-bal").textContent = "Баланс: " + st.balance_sol.toFixed(4) + " SOL";
@@ -252,7 +301,7 @@ $("search").oninput = renderFiles;
 
 function renderDisks(){
   var st = ST;
-  $("disks-body").innerHTML = '<tr class="selr"><td><b>D:\\</b></td><td>Личный том Solana</td><td>' + ((st.network||"devnet")==="mainnet"?"Mainnet":"Devnet") + '</td><td class="' + (st.wiped?"err":"ok") + '">' + (st.wiped ? "Ключ стёрт" : (st.mounted ? "Смонтирован" : "Открыт в приложении")) + '</td><td>' + st.files.length + '</td><td>' + fmtB(st.total_bytes) + '</td><td>' + (st.read_only ? "Только чтение" : "Чтение и запись") + "</td></tr>";
+  $("disks-body").innerHTML = '<tr class="selr"><td><b>' + L() + ':\\</b></td><td>Личный том Solana</td><td>' + ((st.network||"devnet")==="mainnet"?"Mainnet":"Devnet") + '</td><td class="' + (st.wiped?"err":"ok") + '">' + (st.wiped ? "Ключ стёрт" : (st.fuse_mounted ? "Смонтирован в системе" : "Только в приложении")) + '</td><td>' + st.files.length + '</td><td>' + fmtB(st.total_bytes) + '</td><td>' + (st.read_only ? "Только чтение" : "Чтение и запись") + "</td></tr>";
   $("disk-kv").innerHTML = kv([
     ["Кошелёк тома", '<span class="mono">' + esc(st.pubkey) + "</span>"],
     ["Баланс", st.balance_sol.toFixed(6) + " SOL"],
@@ -337,7 +386,49 @@ $("now").onclick = function(){ travel(null); };
 
 // upload panel
 function b64(buf){ var s = "", u = new Uint8Array(buf), CH = 0x8000; for(var i=0;i<u.length;i+=CH){ s += String.fromCharCode.apply(null, u.subarray(i, i+CH)); } return btoa(s); }
+var PV_URL = null;
+var TEXT_EXT = ["txt","md","json","py","js","ts","tsx","rs","toml","yaml","yml","csv","log","html","css","xml","sh","bat","ini","cfg"];
+var IMG_EXT = ["png","jpg","jpeg","gif","webp","bmp","svg","ico","avif"];
+var KIND = {pdf:"Документ PDF",zip:"Архив ZIP",rar:"Архив RAR","7z":"Архив 7Z",wav:"Аудио WAV",mp3:"Аудио MP3",flac:"Аудио FLAC",psd:"Проект Photoshop",exe:"Программа Windows",mp4:"Видео MP4",mov:"Видео MOV",docx:"Документ Word",xlsx:"Таблица Excel"};
+function extOf(n){ var i = n.lastIndexOf("."); return i > 0 ? n.slice(i+1).toLowerCase() : ""; }
+function freeUrl(){ if(PV_URL){ URL.revokeObjectURL(PV_URL); PV_URL = null; } }
+async function showPreview(f){
+  freeUrl();
+  var ext = extOf(f.name), thumb = $("pv-thumb"), snip = $("pv-snip");
+  $("pv-name").textContent = f.name; $("pv-name").title = f.name;
+  var date = f.lastModified ? new Date(f.lastModified).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+  $("pv-meta").textContent = fmtB(f.size) + (date ? " · изменён " + date : "");
+  snip.style.display = "none"; snip.textContent = ""; thumb.innerHTML = "";
+  if((f.type && f.type.indexOf("image/") === 0) || IMG_EXT.indexOf(ext) >= 0){
+    PV_URL = URL.createObjectURL(f);
+    var img = new Image(); img.alt = f.name;
+    img.onload = function(){ $("pv-meta").textContent = fmtB(f.size) + " · " + img.naturalWidth + " × " + img.naturalHeight + " px"; };
+    img.src = PV_URL; thumb.appendChild(img);
+  } else if((f.type && f.type.indexOf("text/") === 0) || TEXT_EXT.indexOf(ext) >= 0){
+    thumb.innerHTML = '<span class="pv-badge">' + esc((ext || "TXT").toUpperCase()) + "</span>";
+    var t = await f.slice(0, 600).text();
+    snip.textContent = t.split(/\r?\n/).slice(0, 5).join("\n");
+    snip.style.display = "block";
+  } else {
+    thumb.innerHTML = '<span class="pv-badge">' + esc((ext || "FILE").toUpperCase()) + "</span>";
+    $("pv-meta").textContent = (KIND[ext] || ("Файл " + (ext ? ext.toUpperCase() : ""))) + " · " + $("pv-meta").textContent;
+  }
+  $("drop").style.display = "none"; $("pv").classList.add("on"); $("btn-cancel").style.display = "";
+}
+function clearFile(){
+  freeUrl(); PENDING = null;
+  $("file-in").value = "";
+  $("pv").classList.remove("on"); $("pv-thumb").innerHTML = ""; $("pv-snip").textContent = ""; $("pv-snip").style.display = "none";
+  $("drop").style.display = "";
+  $("btn-cancel").style.display = "none";
+  $("est-name").textContent = "К оплате перед загрузкой:";
+  $("est-price").textContent = "—";
+  $("est-note").textContent = "Выберите файл — цена посчитается до отправки";
+  $("up-state").textContent = "";
+  $("btn-upload").disabled = true;
+}
 async function pickFile(f){
+  showPreview(f);
   PENDING = {file: f};
   $("est-name").textContent = "К оплате перед загрузкой: " + f.name + " · " + fmtB(f.size);
   $("est-price").textContent = "Считаем…"; $("est-note").textContent = ""; $("up-state").textContent = "";
@@ -360,6 +451,11 @@ window.__estimateSize = function(name, size){ PENDING = {file:{name:name,size:si
 window.__estimateText = function(name, text){ var u = new TextEncoder().encode(text); PENDING = {file:{name:name,size:u.length}, b64: b64(u.buffer)}; $("est-name").textContent = "К оплате перед загрузкой: " + name + " · " + fmtB(u.length); return estimate({filename:name, content_b64: PENDING.b64}); };
 $("btn-add").onclick = function(){ $("file-in").click(); };
 $("drop").onclick = function(){ $("file-in").click(); };
+$("pv-change").onclick = function(){ clearFile(); $("file-in").click(); };
+$("btn-cancel").onclick = function(){ clearFile(); log("Выбор файла отменён"); };
+var pvBox = $("pv");
+["dragenter","dragover"].forEach(function(ev){ pvBox.addEventListener(ev, function(e){ e.preventDefault(); }); });
+pvBox.addEventListener("drop", function(e){ e.preventDefault(); var f = e.dataTransfer.files[0]; if(f) pickFile(f); });
 $("file-in").onchange = function(e){ if(e.target.files[0]) pickFile(e.target.files[0]); };
 var drop = $("drop");
 ["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
@@ -371,7 +467,7 @@ $("btn-upload").onclick = async function(){
   if(heavy && !confirm("Файл больше 5 МБ. Загрузка будет стоить " + PENDING.est.total_sol.toFixed(6) + " SOL. Продолжить?")) return;
   $("btn-upload").disabled = true; $("up-state").textContent = "Шифруем и записываем…";
   var r = await api("/api/upload", {filename: PENDING.file.name, content_b64: PENDING.b64, confirm_heavy: heavy});
-  if(r.ok){ $("up-state").innerHTML = '<span class="ok">Сохранено ✓</span>'; log("Загружено: " + PENDING.file.name); PENDING = null; }
+  if(r.ok){ $("up-state").innerHTML = '<span class="ok">Сохранено ✓</span>'; log("Загружено: " + PENDING.file.name); clearFile(); $("up-state").innerHTML = '<span class="ok">Сохранено ✓</span>'; }
   else { $("up-state").innerHTML = '<span class="err">Не загружено: ' + esc(r.status) + "</span>"; }
   await refresh();
 };
@@ -383,6 +479,27 @@ $("mode-fast").onclick = async function(){ await api("/api/mode", {mode:"fast"})
 async function wipe(){ if(!confirm("Стереть ключ и кэш с этого ПК и отключить диск? Файлы останутся в сети.")) return; await api("/api/wipe", {}); log("Ключ и кэш стёрты с ПК"); refresh(); }
 $("btn-wipe").onclick = wipe; $("btn-wipe2").onclick = wipe;
 
+var THEMES = ["graphite","light","emerald"];
+function L(){ var v = "M"; try { v = localStorage.getItem("mantis-drive") || "M"; } catch(e) {} return ["M","Z","X"].indexOf(v) >= 0 ? v : "M"; }
+$("drive-letter").value = L();
+$("drive-letter").onchange = function(){ try { localStorage.setItem("mantis-drive", this.value); } catch(e) {} $("sb-drive").textContent = "Том " + L() + ":\\"; log("Буква тома: " + L() + ":\\"); render(); };
+$("sb-drive").textContent = "Том " + L() + ":\\";
+function setTheme(t){
+  if(THEMES.indexOf(t) < 0) t = "graphite";
+  document.body.classList.remove("t-light","t-emerald");
+  if(t !== "graphite") document.body.classList.add("t-" + t);
+  try { localStorage.setItem("mantis-theme", t); } catch(e) {}
+  document.querySelectorAll("[data-theme]").forEach(function(x){ var on = x.dataset.theme === t; x.classList.toggle("on", on); if(x.tagName === "BUTTON") x.className = "btn" + (on ? " pri" : ""); });
+}
+document.querySelectorAll("[data-theme]").forEach(function(x){ x.onclick = function(e){ e.stopPropagation(); setTheme(x.dataset.theme); }; });
+var savedTheme = "graphite"; try { savedTheme = localStorage.getItem("mantis-theme") || "graphite"; } catch(e) {}
+setTheme(savedTheme);
+function showHelp(on){ $("help").classList.toggle("on", on); }
+document.querySelectorAll("#menubar > span").forEach(function(m){ m.onclick = function(){ if(m.dataset.m === "help"){ showHelp(true); } else { showHelp(false); showTab(m.dataset.m); } }; });
+$("help-close").onclick = function(){ showHelp(false); };
+$("help-x").onclick = function(){ showHelp(false); };
+$("help").onclick = function(e){ if(e.target.id === "help") showHelp(false); };
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") showHelp(false); });
 var qp = new URLSearchParams(location.search); if(qp.get("tab")) showTab(qp.get("tab"));
 log("MANTIS запущен");
 refresh();
