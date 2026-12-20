@@ -10,12 +10,23 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 from urllib.parse import parse_qs, quote, urlparse
 
 from mantis_drive import MantisDrive
 from pricing import fetch_sol_usd_price
-from solana_transport import LAMPORTS_PER_SOL
+from solana_transport import LAMPORTS_PER_SOL, Keypair, SolanaDevnetTransport
+from mantis_tun import MantisTun
+from vault_auth import (
+    decrypt_vault,
+    default_data_dir,
+    find_legacy_keypair,
+    generate_mnemonic_12,
+    mnemonic_to_keypair,
+    read_vault_metadata,
+    save_encrypted_vault,
+    vault_file_path,
+)
 
 PROTO_DIR = Path(__file__).resolve().parent
 PANEL_HTML_PATH = PROTO_DIR / "panel.html"
@@ -44,20 +55,90 @@ def _content_disposition(filename: str) -> str:
 class MantisPanelServer:
     def __init__(
         self,
-        drive: MantisDrive,
+        drive: Optional[MantisDrive] = None,
         host: str = "127.0.0.1",
         port: int = 8765,
         mountpoint: Optional[str | Path] = None,
+        data_dir: Optional[str | Path] = None,
+        network: Optional[str] = None,
+        drive_factory: Optional[Callable[[Keypair, str, str], MantisDrive]] = None,
     ):
-        self.drive = drive
+        self.drive: Optional[MantisDrive] = drive
         self.host = host
         self.port = port
         self.mountpoint = mountpoint
+        self.data_dir = Path(data_dir) if data_dir is not None else default_data_dir()
+        self.vault_path = vault_file_path(self.data_dir)
+        self.network = network or os.environ.get("MANTIS_NETWORK", "devnet")
+        self._drive_factory = drive_factory or self._default_drive_factory
+        self._auth_lock = threading.Lock()
         self._cached_balance_sol: float = 0.0
         self._server: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
 
+    def _default_drive_factory(self, kp: Keypair, master_key: str, network: str) -> MantisDrive:
+        os.environ["MANTIS_NETWORK"] = network
+        try:
+            from pq_signer import PqSigner
+            pq = PqSigner(key_path=self.data_dir / "pq-falcon512.key")
+        except Exception:
+            pq = None
+        tun = MantisTun(fee_mode="cheap", timeout=15.0)
+        tun.probe_all(select_best=True)
+        transport = SolanaDevnetTransport(kp, tun=tun)
+        drive = MantisDrive(transport, master_key, pq_signer=pq)
+        try:
+            drive.sync_from_chain()
+        except Exception:
+            pass
+        return drive
+
+    def auth_state_dict(self) -> dict[str, Any]:
+        if self.drive is not None and not self.drive.crypto.wiped:
+            return {
+                "ok": True,
+                "state": "unlocked",
+                "pubkey": self.drive.transport.keypair.pubkey_b58,
+                "network": self.network,
+                "has_legacy_keypair": False,
+            }
+        meta = read_vault_metadata(self.vault_path)
+        if meta is not None:
+            return {
+                "ok": True,
+                "state": "locked",
+                "pubkey": meta.get("pubkey", ""),
+                "network": meta.get("network", self.network),
+                "has_legacy_keypair": False,
+            }
+        legacy = find_legacy_keypair(self.network, self.data_dir)
+        return {
+            "ok": True,
+            "state": "setup",
+            "pubkey": "",
+            "network": self.network,
+            "has_legacy_keypair": legacy is not None,
+        }
+
+    def _activate_drive(self, kp: Keypair, password: str) -> None:
+        drv = self._drive_factory(kp, password, self.network)
+        self.drive = drv
+        self.refresh_balance()
+
+    def lock_vault(self) -> None:
+        with self._auth_lock:
+            if self.drive is not None:
+                try:
+                    self.drive.wipe_local_cache()
+                    self.drive.crypto.wipe_key()
+                except Exception:
+                    pass
+                self.drive = None
+            self._cached_balance_sol = 0.0
+
     def refresh_balance(self) -> float:
+        if self.drive is None:
+            return 0.0
         try:
             self._cached_balance_sol = self.drive.transport.get_balance() / LAMPORTS_PER_SOL
         except Exception:
@@ -66,7 +147,7 @@ class MantisPanelServer:
 
     def _fuse_mounted(self) -> bool:
         """True only when the drive is really mounted in the OS (FUSE / WinFsp)."""
-        if not self.mountpoint or self.drive.crypto.wiped:
+        if not self.mountpoint or self.drive is None or self.drive.crypto.wiped:
             return False
         import os
         mp = str(self.mountpoint)
@@ -140,6 +221,12 @@ class MantisPanelServer:
                 self.end_headers()
                 self.wfile.write(raw)
 
+            def _require_unlocked(self) -> bool:
+                if panel_ref.drive is None:
+                    self._send_json({"ok": False, "locked": True, "error": "Диск заблокирован"}, code=401)
+                    return False
+                return True
+
             def do_GET(self) -> None:
                 parsed = urlparse(self.path)
                 if parsed.path in ("/", "/index.html"):
@@ -163,14 +250,24 @@ class MantisPanelServer:
                     self.send_header("Content-Length", str(len(raw)))
                     self.end_headers()
                     self.wfile.write(raw)
+                elif parsed.path == "/api/auth/state":
+                    self._send_json(panel_ref.auth_state_dict())
                 elif parsed.path == "/api/status":
+                    if not self._require_unlocked():
+                        return
                     self._send_json(panel_ref.build_status())
                 elif parsed.path == "/api/files":
+                    if not self._require_unlocked():
+                        return
                     st = panel_ref.build_status()
                     self._send_json({"ok": True, "read_only": st["read_only"], "time_travel_slot": st["time_travel_slot"], "files": st["files"]})
                 elif parsed.path == "/api/snapshots":
+                    if not self._require_unlocked():
+                        return
                     self._send_json({"ok": True, "time_travel_slot": panel_ref.drive.time_travel_slot, "snapshots": panel_ref.drive.list_snapshots()})
                 elif parsed.path == "/api/download":
+                    if not self._require_unlocked():
+                        return
                     qs = parse_qs(parsed.query)
                     fname = (qs.get("name") or qs.get("path") or qs.get("file") or [""])[0].strip()
                     slot_raw = (qs.get("slot") or [None])[0]
@@ -207,6 +304,8 @@ class MantisPanelServer:
                     self.end_headers()
                     self.wfile.write(data)
                 elif parsed.path == "/api/tunnel":
+                    if not self._require_unlocked():
+                        return
                     self._send_json({"ok": True, "tun": panel_ref.drive.transport.tun.status_dict()})
                 else:
                     self.send_error(404)
@@ -219,6 +318,75 @@ class MantisPanelServer:
                     data = json.loads(body.decode("utf-8")) if body else {}
                 except Exception:
                     self._send_json({"ok": False, "error": "Некорректный JSON в запросе"}, code=400)
+                    return
+
+                if parsed.path == "/api/auth/create":
+                    pw = str(data.get("password") or "")
+                    pw2 = str(data.get("confirm_password") or "")
+                    if len(pw) < 6:
+                        self._send_json({"ok": False, "error": "Мастер-пароль должен быть не короче 6 символов"}, code=400)
+                        return
+                    if pw != pw2:
+                        self._send_json({"ok": False, "error": "Пароли не совпадают"}, code=400)
+                        return
+                    with panel_ref._auth_lock:
+                        words = generate_mnemonic_12()
+                        kp = mnemonic_to_keypair(words)
+                        save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network)
+                        panel_ref._activate_drive(kp, pw)
+                    self._send_json({"ok": True, "pubkey": kp.pubkey_b58, "mnemonic": words})
+                    return
+                elif parsed.path == "/api/auth/restore":
+                    mn = data.get("mnemonic") or ""
+                    pw = str(data.get("password") or "")
+                    pw2 = str(data.get("confirm_password") or "")
+                    if len(pw) < 6:
+                        self._send_json({"ok": False, "error": "Мастер-пароль должен быть не короче 6 символов"}, code=400)
+                        return
+                    if pw != pw2:
+                        self._send_json({"ok": False, "error": "Пароли не совпадают"}, code=400)
+                        return
+                    try:
+                        kp = mnemonic_to_keypair(mn)
+                    except ValueError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=400)
+                        return
+                    with panel_ref._auth_lock:
+                        save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network)
+                        panel_ref._activate_drive(kp, pw)
+                    self._send_json({"ok": True, "pubkey": kp.pubkey_b58})
+                    return
+                elif parsed.path == "/api/auth/unlock":
+                    pw = str(data.get("password") or "")
+                    if not pw:
+                        self._send_json({"ok": False, "error": "Введите мастер-пароль"}, code=400)
+                        return
+                    try:
+                        with panel_ref._auth_lock:
+                            if panel_ref.vault_path.is_file():
+                                kp = decrypt_vault(panel_ref.vault_path, pw)
+                            else:
+                                legacy = find_legacy_keypair(panel_ref.network, panel_ref.data_dir)
+                                if legacy is None:
+                                    self._send_json({"ok": False, "error": "Хранилище не создано"}, code=404)
+                                    return
+                                kp = Keypair.load_or_create(legacy)
+                                save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network)
+                            panel_ref._activate_drive(kp, pw)
+                    except ValueError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=401)
+                        return
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Ошибка входа: {exc}"}, code=500)
+                        return
+                    self._send_json({"ok": True, "pubkey": kp.pubkey_b58})
+                    return
+                elif parsed.path == "/api/auth/lock":
+                    panel_ref.lock_vault()
+                    self._send_json(panel_ref.auth_state_dict())
+                    return
+
+                if not self._require_unlocked():
                     return
 
                 if parsed.path == "/api/mode":

@@ -117,16 +117,22 @@ def main() -> int:
     ap.add_argument("--no-window", action="store_true", help="tray only, do not open the window")
     args = ap.parse_args()
 
-    master_key = os.environ.get("MANTIS_MASTER_KEY")
-    if not master_key:
-        import getpass
-        master_key = getpass.getpass("Мастер-ключ MANTIS (ввод скрыт, нажми Enter): ")
-
     from mantis_panel_server import MantisPanelServer
+    from vault_auth import default_data_dir
 
-    drive = build_drive(args.network, master_key)
-    panel = MantisPanelServer(drive, host="127.0.0.1", port=args.port)
-    panel.refresh_balance()
+    os.environ["MANTIS_NETWORK"] = args.network
+    data_dir = default_data_dir()
+    master_key = os.environ.get("MANTIS_MASTER_KEY")
+    drive = build_drive(args.network, master_key) if master_key else None
+    panel = MantisPanelServer(
+        drive=drive,
+        host="127.0.0.1",
+        port=args.port,
+        data_dir=data_dir,
+        network=args.network,
+    )
+    if drive is not None:
+        panel.refresh_balance()
     url = panel.start()
     print(f"[mantis] {args.network} · panel at {url}")
 
