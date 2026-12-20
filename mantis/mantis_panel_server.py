@@ -7,6 +7,7 @@ import json
 import mimetypes
 import os
 import re
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -29,17 +30,18 @@ from vault_auth import (
 )
 
 PROTO_DIR = Path(__file__).resolve().parent
-PANEL_HTML_PATH = PROTO_DIR / "panel.html"
-_MASCOT_CANDIDATES = [
-    PROTO_DIR / "assets" / "mantis-mascot.png",
-    PROTO_DIR.parent / "assets" / "mantis-mascot.png",
-]
-MASCOT_PNG_PATH = next((p for p in _MASCOT_CANDIDATES if p.exists()), _MASCOT_CANDIDATES[0])
-_BG_CANDIDATES = [
-    PROTO_DIR / "assets" / "mantis-bg-amber.png",
-    PROTO_DIR.parent / "assets" / "mantis-bg-amber.png",
-]
-BG_PNG_PATH = next((p for p in _BG_CANDIDATES if p.exists()), _BG_CANDIDATES[0])
+_MEIPASS = Path(getattr(sys, "_MEIPASS", "")) if getattr(sys, "_MEIPASS", None) else None
+
+
+def _pick_resource(*rel_paths: str) -> Path:
+    roots = ([_MEIPASS] if _MEIPASS is not None else []) + [PROTO_DIR, PROTO_DIR.parent]
+    cands = [root / rel for root in roots for rel in rel_paths]
+    return next((c for c in cands if c.is_file()), cands[0])
+
+
+PANEL_HTML_PATH = _pick_resource("panel.html", "mantis/panel.html")
+MASCOT_PNG_PATH = _pick_resource("assets/mantis-mascot.png", "mantis-mascot.png")
+BG_PNG_PATH = _pick_resource("assets/mantis-bg-amber.png", "mantis-bg-amber.png")
 UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024
 
 

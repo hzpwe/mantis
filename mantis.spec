@@ -1,0 +1,71 @@
+# -*- mode: python ; coding: utf-8 -*-
+
+from PyInstaller.utils.hooks import collect_submodules
+
+block_cipher = None
+
+hiddenimports = [
+    "bip39_english",
+    "crypto_engine",
+    "mantis_drive",
+    "mantis_panel_server",
+    "mantis_tun",
+    "pq_signer",
+    "pricing",
+    "solana_transport",
+    "vault_auth",
+    "certifi",
+    "pystray._win32",
+    "PIL._tkinter_finder",
+    "webview.platforms.edgechromium",
+    "webview.platforms.winforms",
+]
+hiddenimports += collect_submodules("cryptography")
+
+a = Analysis(
+    ["mantis/mantis_desktop.py"],
+    pathex=["mantis"],
+    binaries=[
+        ("mantis/bin/mantis-pq.exe", "bin"),
+    ],
+    datas=[
+        ("mantis/panel.html", "."),
+        ("assets/mantis-mascot.png", "assets"),
+        ("assets/mantis-bg-amber.png", "assets"),
+        ("assets/mantis.ico", "assets"),
+    ],
+    hiddenimports=hiddenimports,
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=["mfusepy", "tkinter", "unittest", "pytest"],
+    win_no_prefer_redirects=False,
+    win_private_assemblies=False,
+    cipher=block_cipher,
+    noarchive=False,
+)
+
+pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    a.binaries,
+    a.zipfiles,
+    a.datas,
+    [],
+    name="MANTIS",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    runtime_tmpdir=None,
+    console=False,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+    icon="assets/mantis.ico",
+)
