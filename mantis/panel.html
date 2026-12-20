@@ -1,351 +1,392 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MANTIS (D:) — Live Control Panel</title>
+<meta charset="utf-8">
+<title>MANTIS 1.0</title>
+<link rel="icon" type="image/png" href="/assets/mantis-mascot.png">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --bg-desktop: #181A1E; --bg-window: #202227; --bg-sidebar: #25282E;
-    --bg-card: #2B2F36; --bg-elev: #343942; --border: #383D47; --border-soft: #2E333C;
-    --text-main: #E5E7EB; --text-sub: #9DA4B0; --text-dim: #737B88;
-    --ok: #6AC484; --warn: #D4A459; --danger: #D47272;
-  }
-  html, body {
-    width: 100%; height: 100%; background: var(--bg-desktop); color: var(--text-main);
-    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto, sans-serif;
-    font-size: 13px; overflow: hidden; display: flex; flex-direction: column;
-  }
-  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px 26px 14px; }
-  .window {
-    width: 100%; max-width: 1368px; height: 100%; max-height: 816px;
-    background: var(--bg-window); border: 1px solid var(--border); border-radius: 10px;
-    display: flex; flex-direction: column; overflow: hidden;
-    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
-  }
-  .titlebar {
-    height: 36px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 1px solid var(--border-soft); background: #1C1E23;
-  }
-  .title-left { display: flex; align-items: center; gap: 9px; font-weight: 500; }
-  .folder-ico { width: 15px; height: 12px; background: #B89D58; border-radius: 2px; position: relative; }
-  .folder-ico::before { content: ""; position: absolute; top: -2px; left: 0; width: 6px; height: 3px; background: #B89D58; border-radius: 1px 1px 0 0; }
-  .win-controls { display: flex; gap: 18px; color: var(--text-sub); }
-  .toolbar {
-    height: 42px; padding: 0 14px; display: flex; align-items: center; gap: 12px;
-    border-bottom: 1px solid var(--border-soft);
-  }
-  .nav-arrows { display: flex; gap: 10px; color: var(--text-dim); }
-  .address {
-    flex: 1; max-width: 520px; height: 27px; background: var(--bg-card);
-    border: 1px solid var(--border); border-radius: 5px; padding: 0 10px;
-    display: flex; align-items: center; gap: 8px; color: var(--text-sub); font-size: 12.5px;
-  }
-  .address b { color: var(--text-main); font-weight: 500; }
-  .net-badge {
-    margin-left: auto; font-size: 11.5px; color: var(--text-sub);
-    background: var(--bg-card); border: 1px solid var(--border);
-    padding: 4px 10px; border-radius: 5px; display: flex; align-items: center; gap: 6px;
-  }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; flex-shrink: 0; }
-  .dot.off { background: var(--text-dim); } .dot.warn { background: var(--warn); }
-  .body { flex: 1; display: flex; min-height: 0; }
-  .sidebar {
-    width: 188px; background: var(--bg-sidebar); border-right: 1px solid var(--border-soft);
-    padding: 12px 10px; display: flex; flex-direction: column; gap: 4px;
-  }
-  .nav-item { padding: 7px 10px; border-radius: 6px; color: var(--text-sub); display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
-  .nav-item.active { background: var(--bg-card); color: var(--text-main); font-weight: 500; }
-  .mini-mantis { width: 16px; height: 16px; object-fit: contain; filter: grayscale(100%) contrast(1.1) brightness(1.08); }
-  .explorer { flex: 1; padding: 18px 22px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-width: 0; }
-  .tt-banner {
-    display: none; align-items: center; justify-content: space-between; gap: 12px;
-    background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 7px;
-    padding: 9px 13px; color: #CFD4DC; font-size: 12px;
-  }
-  .tt-banner.show { display: flex; }
-  .sec-title { font-size: 12px; color: var(--text-sub); font-weight: 500; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-  .drives { display: grid; grid-template-columns: repeat(2, minmax(210px, 300px)); gap: 13px; }
-  .drive-card {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
-    padding: 11px 13px; display: flex; align-items: center; gap: 11px;
-  }
-  .drive-card.selected { border-color: #4A515E; }
-  .drive-icon {
-    width: 36px; height: 36px; border-radius: 7px; background: var(--bg-elev);
-    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .drive-icon img { width: 26px; height: 26px; object-fit: contain; filter: grayscale(100%) contrast(1.12) brightness(1.08); }
-  .drive-meta { flex: 1; min-width: 0; }
-  .drive-name { font-size: 12.8px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
-  .drive-tag { font-size: 11px; color: var(--text-sub); font-weight: 400; }
-  .bar { height: 4px; background: #1D2026; border-radius: 2px; margin: 6px 0 4px; overflow: hidden; }
-  .bar-fill { height: 100%; background: #6B7382; border-radius: 2px; }
-  .drive-sub { font-size: 11.3px; color: var(--text-sub); }
-  .file-table { width: 100%; border-collapse: collapse; font-size: 12.4px; }
-  .file-table th { text-align: left; font-weight: 500; color: var(--text-dim); padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: 11.3px; }
-  .file-table td { padding: 9px 10px; border-bottom: 1px solid var(--border-soft); }
-  .muted { color: var(--text-sub); }
-  .mono { font-family: "JetBrains Mono", "Consolas", monospace; font-size: 11.2px; }
-  .drawer {
-    width: 390px; background: var(--bg-sidebar); border-left: 1px solid var(--border);
-    padding: 13px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
-  }
-  .drawer-head { display: flex; align-items: center; gap: 10px; }
-  .mantis-tile {
-    width: 36px; height: 36px; border-radius: 8px; background: var(--bg-card);
-    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .mantis-tile img { width: 26px; height: 26px; object-fit: contain; filter: grayscale(100%) contrast(1.12) brightness(1.08); }
-  .drawer-title { font-size: 13.5px; font-weight: 600; }
-  .drawer-status { font-size: 11.5px; color: var(--text-sub); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-  .tabs {
-    display: grid; grid-template-columns: 1fr 1fr; background: #1D1F24;
-    border: 1px solid var(--border); border-radius: 7px; padding: 3px;
-  }
-  .tab-btn {
-    border: none; background: transparent; color: var(--text-sub); padding: 6px 8px;
-    border-radius: 5px; font-size: 12px; cursor: pointer; font-family: inherit;
-  }
-  .tab-btn.active { background: var(--bg-card); color: var(--text-main); border: 1px solid #4A505C; font-weight: 500; }
-  .tab-pane { display: none; flex-direction: column; gap: 9px; flex: 1; min-height: 0; }
-  .tab-pane.active { display: flex; }
-  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-  .card-title { font-size: 11.5px; color: var(--text-sub); font-weight: 500; display: flex; align-items: center; justify-content: space-between; }
-  .kv { display: flex; justify-content: space-between; align-items: center; font-size: 11.7px; gap: 8px; }
-  .kv .k { color: var(--text-sub); } .kv .v { color: var(--text-main); font-weight: 500; }
-  .node-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.3px; padding: 3px 0; border-top: 1px solid var(--border-soft); }
-  .node-row:first-of-type { border-top: none; }
-  .node-name { display: flex; align-items: center; gap: 6px; }
-  .mode-group { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background: #1E2026; padding: 3px; border-radius: 6px; border: 1px solid var(--border-soft); }
-  .mode-btn { border: none; background: transparent; color: var(--text-sub); padding: 5px 7px; border-radius: 4px; font-size: 11.3px; cursor: pointer; font-family: inherit; }
-  .mode-btn.active { background: var(--bg-elev); color: var(--text-main); font-weight: 500; border: 1px solid #4A505C; }
-  .guard-box { border-radius: 6px; padding: 7px 9px; font-size: 11.3px; line-height: 1.38; border: 1px solid var(--border); background: #23272E; color: #CFD4DC; }
-  .guard-box.warn { border-color: #5C4E35; background: #2B2720; color: #E2C692; }
-  .guard-box.blocked { border-color: #5E3A3D; background: #2C2124; color: #E5A1A1; }
-  .tl { position: relative; padding-left: 15px; display: flex; flex-direction: column; gap: 3px; }
-  .tl::before { content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 1px; background: #4A505C; }
-  .tl-item { position: relative; padding: 6px 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-  .tl-item::before { content: ""; position: absolute; left: -14px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: #5A606C; }
-  .tl-item.sel { background: var(--bg-elev); border: 1px solid #4E5563; }
-  .tl-item.sel::before { background: var(--text-main); }
-  .btn-primary { width: 100%; padding: 8px 10px; border-radius: 7px; background: #3A3F49; border: 1px solid #535A67; color: #F0F1F3; font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; }
-  .btn-secondary { width: 100%; padding: 7px 10px; border-radius: 7px; background: var(--bg-card); border: 1px solid #4A505C; color: var(--text-main); font-size: 12px; cursor: pointer; font-family: inherit; }
-  .btn-sm { padding: 5px 10px; border-radius: 5px; background: var(--bg-card); border: 1px solid #4A505C; color: var(--text-main); font-size: 11.5px; cursor: pointer; font-family: inherit; }
-  .btn-wipe { margin-top: auto; width: 100%; padding: 8px 10px; border-radius: 7px; background: var(--bg-card); border: 1px solid #49383B; color: var(--danger); font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; }
-  .foot-policy { margin-top: auto; border-top: 1px solid var(--border); padding-top: 8px; font-size: 11px; color: var(--text-sub); display: flex; justify-content: space-between; }
-  .taskbar { height: 38px; background: #16181C; border-top: 1px solid #262930; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
-  .tb-center { margin: 0 auto; display: flex; gap: 14px; }
-  .tb-icon { width: 23px; height: 23px; border-radius: 5px; background: var(--bg-card); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--text-sub); font-size: 11px; }
-  .tb-tray { display: flex; align-items: center; gap: 12px; font-size: 11.5px; color: var(--text-sub); }
-  .tray-mantis { width: 24px; height: 24px; border-radius: 5px; background: var(--bg-card); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
-  .tray-mantis img { width: 16px; height: 16px; object-fit: contain; filter: grayscale(100%) contrast(1.1) brightness(1.08); }
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#191A1E;--bar:#1C1D21;--panel:#1D1F23;--line:#2A2D34;--line2:#32363F;--btn:#272A30;--txt:#E8EAED;--sub:#9AA0A6;--ok:#2E9E6E;--warn:#D9A441;--err:#D9534F;--acc:#3B6EA8;--acc2:#6B9BD1;--gold:#C9A227}
+html,body{height:100%}
+body{font-family:"Segoe UI","Noto Sans",system-ui,sans-serif;font-size:12.5px;color:var(--txt);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.row{display:flex;align-items:center}.m{color:var(--sub)}.mono{font-family:"Cascadia Mono","DejaVu Sans Mono",monospace}
+.menubar{height:28px;gap:18px;padding:0 12px;background:var(--bar);border-bottom:1px solid var(--line);font-size:12px}
+.menubar span{cursor:default}
+.head{gap:14px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.guard{gap:10px;border:1px solid #3A3F49;border-radius:6px;padding:6px 12px 6px 6px;background:#202227}
+.guard .frame{border:1px solid var(--gold);border-radius:5px;padding:3px;background:#17181B;width:48px;height:48px}
+.guard img{width:40px;height:40px;object-fit:contain;display:block}
+.btn{border:1px solid #3A3F49;background:var(--btn);border-radius:5px;padding:6px 12px;color:var(--txt);font:inherit;cursor:pointer}
+.btn:hover{background:#30343B}.btn:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--acc);border-color:#4A7DB8;color:#fff;font-weight:600}.pri:hover{background:#4579B3}
+.danger{border-color:#5A3335;color:#F1B0AE}
+.sel-drive{background:#141518;border:1px solid var(--line2);border-radius:5px;padding:6px 10px;width:300px}
+.dot{width:8px;height:8px;border-radius:4px;display:inline-block}
+.tabs{padding:0 16px;gap:2px;border-bottom:1px solid var(--line2)}
+.tab{padding:10px 16px;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;user-select:none}
+.tab.on{color:#fff;font-weight:600;border-bottom-color:var(--acc2)}
+.ruler-wrap{padding:12px 16px 16px;border-bottom:1px solid var(--line);background:#1B1C20}
+.ruler{position:relative;height:50px;margin:0 70px 0 10px}
+.ruler .base{position:absolute;left:0;right:0;bottom:0;height:1px;background:#4A505B}
+.tick{position:absolute;bottom:0;width:1px;background:#4A505B}
+.flag{position:absolute;top:0;font-size:11px;border:1px solid #3A3F49;background:#24272D;padding:2px 7px;border-radius:3px;cursor:pointer;white-space:nowrap;transform:translateX(-50%)}
+.flag:hover{border-color:var(--acc2)}.flag.on{background:var(--acc);border-color:#4A7DB8;color:#fff}
+.flagline{position:absolute;top:20px;bottom:0;width:1px;background:#6B7280}
+.now{position:absolute;top:0;right:-66px;font-size:11px;padding:2px 8px;border-radius:3px;cursor:pointer;border:1px solid #3A3F49;background:#24272D}
+.now.on{background:var(--acc);color:#fff;border-color:#4A7DB8}
+.playhead{position:absolute;top:20px;bottom:-6px;width:2px;background:var(--acc2);transform:translateX(-1px);cursor:ew-resize;transition:left .25s ease}
+.playhead::after{content:"";position:absolute;bottom:-6px;left:-6px;width:12px;height:12px;border-radius:6px;background:var(--txt);border:2px solid var(--acc)}
+.banner{margin:10px 16px 0;padding:8px 12px;border:1px solid #6B5A2A;background:#2A2618;color:#E9D48F;border-radius:5px;gap:10px;display:none}
+.main{flex:1;min-height:0;display:flex;flex-direction:column}
+.page{display:none;flex:1;min-height:0;flex-direction:column}.page.on{display:flex}
+.toolbar{gap:8px;padding:10px 16px}
+.inp{background:#141518;border:1px solid var(--line2);border-radius:5px;padding:6px 10px;color:var(--txt);font:inherit;outline:none}
+.inp:focus{border-color:var(--acc2)}
+.tablebox{margin:0 16px;border:1px solid var(--line2);border-radius:4px;overflow:auto;flex:1;min-height:0}
+table{border-collapse:collapse;width:100%}
+th{font-weight:600;text-align:left;color:var(--sub);font-size:11.5px;padding:7px 10px;border-bottom:1px solid var(--line2);background:#1D1F23;position:sticky;top:0}
+td{padding:8px 10px;border-bottom:1px solid #24272D}
+tr.selr td{background:#26303D}
+tbody tr{cursor:default}tbody tr:hover td{background:#22252B}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}
+.group{margin:12px 16px;border:1px solid var(--line2);border-radius:5px;position:relative;padding:16px 14px 12px}
+.group>.cap{position:absolute;top:-8px;left:10px;background:var(--bg);padding:0 6px;font-size:11.5px;color:var(--sub)}
+.drop{flex:1;border:1px dashed #3A3F49;border-radius:5px;padding:16px;text-align:center;color:var(--sub);cursor:pointer;min-height:66px;display:flex;align-items:center;justify-content:center}
+.drop.over{border-color:var(--acc2);background:#1E2733;color:var(--txt)}
+.pad{padding:14px 16px;overflow:auto;flex:1;min-height:0}
+.kv{display:grid;grid-template-columns:220px 1fr;gap:8px 16px;max-width:900px}
+.kv div:nth-child(odd){color:var(--sub)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.card{border:1px solid var(--line2);border-radius:5px;padding:12px;background:#1D1F23}
+.st{height:26px;gap:14px;padding:0 12px;background:var(--bar);border-top:1px solid var(--line);font-size:11.5px;color:var(--sub)}
+.log{font-family:"DejaVu Sans Mono",monospace;font-size:11.5px;line-height:19px;color:#C4C7CC}
+h3{font-size:13px;font-weight:600;margin:4px 0 10px}
 </style>
 </head>
 <body>
-  <div class="stage"><div class="window">
-    <div class="titlebar">
-      <div class="title-left"><div class="folder-ico"></div><span>Этот компьютер</span></div>
-      <div class="win-controls"><span>&#8212;</span><span>&#9633;</span><span>&#10005;</span></div>
+<div class="row menubar"><span>Файл</span><span>Диск</span><span>Машина времени</span><span>Туннель</span><span>Настройки</span><span>Справка</span></div>
+
+<div class="row head">
+  <div class="row guard" title="Страж тома: последняя постквантовая подпись манифеста">
+    <div class="frame"><img src="/assets/mantis-mascot.png" alt="MANTIS"></div>
+    <div><div style="font-weight:700;letter-spacing:.06em">MANTIS · Страж тома</div>
+    <div class="mono m" style="font-size:11px;margin-top:2px"><span id="g-hash">—</span> · <span style="color:var(--gold)">Falcon-512</span> <span id="g-ok"></span></div></div>
+  </div>
+  <div class="sel-drive">Диск D:\ — Личный том Solana ▾</div>
+  <span class="row" style="gap:6px"><span class="dot" id="mnt-dot" style="background:var(--ok)"></span><span id="mnt-txt">…</span></span>
+  <button class="btn danger" style="margin-left:auto" id="btn-wipe">Отключить и стереть с ПК</button>
+</div>
+
+<div class="row tabs" id="tabs">
+  <div class="tab" data-t="disks">Диски</div>
+  <div class="tab on" data-t="files">Файлы</div>
+  <div class="tab" data-t="tt">Машина времени</div>
+  <div class="tab" data-t="tun">Туннель</div>
+  <div class="tab" data-t="logs">Статус и логи</div>
+  <div class="tab" data-t="settings">Настройки</div>
+</div>
+
+<div class="ruler-wrap">
+  <div class="row" style="font-size:11px;margin-bottom:6px"><span class="m">ШКАЛА МАШИНЫ ВРЕМЕНИ</span><span class="m" id="ruler-count" style="margin-left:8px"></span><span class="m" style="margin-left:auto">нажмите метку или перетащите ползунок, чтобы вернуть диск в прошлое</span></div>
+  <div class="ruler" id="ruler"><div class="base"></div><div id="ticks"></div><div id="flags"></div><div class="playhead" id="playhead" style="left:100%"></div><div class="now on" id="now">Сейчас</div></div>
+</div>
+<div class="row banner" id="banner"><b>Режим просмотра прошлого</b><span id="banner-txt"></span><button class="btn" style="margin-left:auto" onclick="travel(null)">Вернуться в «Сейчас»</button></div>
+
+<div class="main">
+  <!-- Файлы -->
+  <div class="page on" id="p-files">
+    <div class="row toolbar">
+      <button class="btn pri" id="btn-add">+ Загрузить файл</button>
+      <button class="btn" id="btn-snap" title="Снимок создаётся автоматически при каждой записи">Сделать снимок</button>
+      <button class="btn" id="btn-refresh">Обновить</button>
+      <input class="inp" id="search" placeholder="⌕  Поиск" style="margin-left:auto;width:240px">
     </div>
-    <div class="toolbar">
-      <div class="nav-arrows"><span>&larr;</span><span>&rarr;</span><span>&uarr;</span></div>
-      <div class="address"><span>Этот компьютер</span><span>&rsaquo;</span><b>MANTIS (D:)</b></div>
-      <div class="net-badge"><span class="dot" id="top-dot"></span><span id="top-net">Solana Devnet · PQ Falcon-512</span></div>
+    <div class="tablebox"><table><thead><tr><th>Имя файла</th><th>Размер</th><th>Частей</th><th>Защита</th><th>Дата изменения</th><th>Статус</th></tr></thead><tbody id="files-body"></tbody></table></div>
+    <div class="group"><span class="cap">Панель загрузки</span>
+      <div class="row" style="gap:16px;align-items:stretch">
+        <div class="drop" id="drop">Перетащите файл сюда · макс. 25 МБ</div>
+        <div style="width:380px">
+          <div class="m" style="font-size:11.5px" id="est-name">К оплате перед загрузкой:</div>
+          <div style="font-size:16px;font-weight:600;margin:4px 0 2px" id="est-price">—</div>
+          <div class="m" style="font-size:11.5px;min-height:16px" id="est-note">Выберите файл — цена посчитается до отправки</div>
+          <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri" id="btn-upload" disabled>Загрузить на диск</button><span id="up-state" class="m"></span></div>
+        </div>
+      </div>
     </div>
-    <div class="body">
-      <aside class="sidebar">
-        <div class="nav-item">Быстрый доступ</div>
-        <div class="nav-item">Рабочий стол</div>
-        <div class="nav-item">Документы</div>
-        <div class="nav-item">Этот компьютер</div>
-        <div class="nav-item" style="padding-left:22px;">Локальный диск (C:)</div>
-        <div class="nav-item active" style="padding-left:22px;"><img class="mini-mantis" src="/assets/mantis-mascot.png" alt="mantis" /><span>MANTIS (D:)</span></div>
-      </aside>
-      <main class="explorer">
-        <div class="tt-banner" id="tt-banner">
-          <span id="tt-banner-text">Просмотр снимка · Только чтение</span>
-          <button class="btn-sm" onclick="selectSnapshot(null)">Вернуться к актуальному</button>
-        </div>
-        <div>
-          <div class="sec-title">Устройства и диски</div>
-          <div class="drives">
-            <div class="drive-card">
-              <div class="drive-icon"><span style="color:#9DA4B0;font-size:14px;">C:</span></div>
-              <div class="drive-meta"><div class="drive-name">Локальный диск (C:)</div><div class="bar"><div class="bar-fill" style="width:55%;"></div></div><div class="drive-sub">212 ГБ свободно из 476 ГБ</div></div>
-            </div>
-            <div class="drive-card selected">
-              <div class="drive-icon"><img src="/assets/mantis-mascot.png" alt="mantis" /></div>
-              <div class="drive-meta"><div class="drive-name">MANTIS (D:) <span class="drive-tag" id="drive-mode-tag">зашифрован</span></div><div class="bar"><div class="bar-fill" style="width:14%;"></div></div><div class="drive-sub" id="slot-label">слот #—</div></div>
-            </div>
-          </div>
-        </div>
-        <div>
-          <div class="sec-title"><span id="files-header">D:\ — загрузка...</span><span class="mono muted" id="price-ticker">SOL: —</span></div>
-          <table class="file-table">
-            <thead><tr><th>Имя</th><th>Размер</th><th>Секторы</th><th>SHA-256</th><th>Статус</th></tr></thead>
-            <tbody id="files-body"><tr><td colspan="5" class="muted">Синхронизация с Solana devnet...</td></tr></tbody>
-          </table>
-        </div>
-      </main>
-      <aside class="drawer">
-        <div class="drawer-head">
-          <div class="mantis-tile"><img src="/assets/mantis-mascot.png" alt="MANTIS" /></div>
-          <div><div class="drawer-title">MANTIS (D:)</div><div class="drawer-status"><span class="dot" id="status-dot"></span><span id="status-text">Активен</span></div></div>
-        </div>
-        <div class="tabs">
-          <button class="tab-btn active" id="tab-btn-disk" onclick="switchTab('disk')">Диск</button>
-          <button class="tab-btn" id="tab-btn-tt" onclick="switchTab('timetravel')">Машина времени</button>
-        </div>
-        <div class="tab-pane active" id="pane-disk">
-          <div class="card">
-            <div class="card-title"><span>Цена перед загрузкой</span><span class="mono" id="est-tier-badge">Ожидание</span></div>
-            <div class="kv"><span class="k">Файл</span><span class="v mono" id="est-name">—</span></div>
-            <div class="kv"><span class="k">Размер / Сжатие</span><span class="v mono" id="est-size">—</span></div>
-            <div class="kv"><span class="k">Секторы / Транзакции</span><span class="v mono" id="est-txs">—</span></div>
-            <div class="kv"><span class="k">Стоимость (SOL / USD)</span><span class="v mono" id="est-cost">—</span></div>
-            <div class="guard-box" id="est-guard">Выберите файл для точного расчёта цены перед отправкой в сеть.</div>
-          </div>
-          <div class="card">
-            <div class="card-title"><span>Туннель MANTIS-TUN</span><span class="mono" id="nodes-badge">— / —</span></div>
-            <div id="nodes-list"></div>
-          </div>
-          <div class="card">
-            <div class="card-title"><span>Режим транзакций</span><span class="mono" id="fee-badge">5 000 lamports</span></div>
-            <div class="mode-group">
-              <button class="mode-btn active" id="btn-cheap" onclick="setMode('cheap')">Обычный</button>
-              <button class="mode-btn" id="btn-fast" onclick="setMode('fast')">Ускорить</button>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-title"><span>Защита и баланс</span><span style="color:var(--ok);font-size:11px;" id="pq-badge">PQ ✓</span></div>
-            <div class="kv"><span class="k">Подпись</span><span class="v">Falcon-512 · solana-pq-wire</span></div>
-            <div class="kv"><span class="k">Баланс Devnet / Кеш</span><span class="v mono" id="bal-cache">—</span></div>
-          </div>
-          <button class="btn-wipe" onclick="wipeDrive()">Отключить и стереть кеш</button>
-        </div>
-        <div class="tab-pane" id="pane-tt">
-          <div class="card">
-            <div class="card-title"><span>Снимки в сети Solana</span><span class="mono" id="snaps-count">—</span></div>
-            <div class="tl" id="snaps-timeline"></div>
-          </div>
-          <div class="card">
-            <div class="card-title"><span>Файлы в выбранном снимке</span><span class="mono" id="snap-rev">—</span></div>
-            <div id="snap-files"></div>
-          </div>
-          <button class="btn-primary" id="btn-open-snap" onclick="openSelectedSnap()">Открыть снимок (только чтение)</button>
-          <button class="btn-secondary" onclick="selectSnapshot(null)">Вернуться к актуальному</button>
-          <div class="foot-policy"><span>Сжатие zlib</span><span>Предупр. &gt; 5 МБ · Лимит 25 МБ</span></div>
-        </div>
-      </aside>
-    </div>
+    <input type="file" id="file-in" style="display:none">
+  </div>
+
+  <!-- Диски -->
+  <div class="page" id="p-disks"><div class="pad">
+    <h3>Тома MANTIS</h3>
+    <div class="tablebox" style="margin:0 0 16px;flex:none"><table><thead><tr><th>Буква</th><th>Том</th><th>Сеть</th><th>Состояние</th><th>Файлов</th><th>Занято</th><th>Режим</th></tr></thead><tbody id="disks-body"></tbody></table></div>
+    <div class="kv" id="disk-kv"></div>
   </div></div>
-  <footer class="taskbar">
-    <div style="width:120px;"></div>
-    <div class="tb-center"><div class="tb-icon">&#8862;</div><div class="tb-icon">&#128269;</div><div class="tb-icon">&#128193;</div></div>
-    <div class="tb-tray"><div class="tray-mantis"><img src="/assets/mantis-mascot.png" alt="tray" /></div><div style="text-align:right;line-height:1.2;"><div>21:25</div><div style="font-size:10.5px;color:var(--text-dim);">20.12.2026</div></div></div>
-  </footer>
+
+  <!-- Машина времени -->
+  <div class="page" id="p-tt"><div class="pad">
+    <h3>Снимки диска в сети</h3>
+    <div class="tablebox" style="margin:0;flex:none"><table><thead><tr><th>Версия</th><th>Слот Solana</th><th>Время</th><th>Файлов</th><th>Подпись</th><th></th></tr></thead><tbody id="tt-body"></tbody></table></div>
+  </div></div>
+
+  <!-- Туннель -->
+  <div class="page" id="p-tun"><div class="pad">
+    <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Туннель MANTIS-TUN</h3><button class="btn" style="margin-left:auto" id="btn-probe">Проверить узлы</button></div>
+    <div class="tablebox" style="margin:0 0 16px;flex:none"><table><thead><tr><th>Узел</th><th>Состояние</th><th>Отклик</th><th>Последний слот</th><th>Успешно / ошибок</th></tr></thead><tbody id="tun-body"></tbody></table></div>
+    <div class="kv" id="tun-kv"></div>
+  </div></div>
+
+  <!-- Статус и логи -->
+  <div class="page" id="p-logs"><div class="pad">
+    <div class="cards" id="cards"></div>
+    <h3>Журнал</h3><div class="log" id="log"></div>
+  </div></div>
+
+  <!-- Настройки -->
+  <div class="page" id="p-settings"><div class="pad">
+    <h3>Скорость записи</h3>
+    <div class="row" style="gap:8px;margin-bottom:18px"><button class="btn" id="mode-cheap">Обычный · 5 000 лампортов/tx</button><button class="btn" id="mode-fast">Быстрый · приоритет</button></div>
+    <h3>Сеть и кошелёк</h3>
+    <div class="kv" id="set-kv" style="margin-bottom:18px"></div>
+    <h3>Безопасность</h3>
+    <div class="row" style="gap:8px"><button class="btn danger" id="btn-wipe2">Стереть ключ и кэш с этого ПК</button><span class="m">Файлы останутся в сети, вход снова — по мастер-ключу.</span></div>
+  </div></div>
+</div>
+
+<div class="row st"><span id="sb-ready">Готово</span>|<span>Диск D:\</span>|<span id="sb-net">Сеть: —</span>|<span id="sb-bal">Баланс: —</span>|<span id="sb-tun">Туннель: —</span>|<span id="sb-pq">Falcon-512</span>|<span>Лимит 25 МБ</span></div>
+
 <script>
-  let selectedSnapSlot = null;
-  function fmtBytes(b) {
-    if (b < 1024) return b + " Б";
-    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + " КБ";
-    return (b / (1024 * 1024)).toFixed(2) + " МБ";
-  }
-  function fmtSlot(s) { return s ? "#" + s.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") : "#—"; }
-  function fmtCet(ts) {
-    if (!ts) return "20 дек, CET";
-    const d = new Date(ts * 1000);
-    return d.toLocaleString("ru-RU", { timeZone: "Europe/Paris", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) + " CET";
-  }
-  function switchTab(tab) {
-    const isTT = tab === "timetravel";
-    document.getElementById("tab-btn-disk").className = "tab-btn" + (isTT ? "" : " active");
-    document.getElementById("tab-btn-tt").className = "tab-btn" + (isTT ? " active" : "");
-    document.getElementById("pane-disk").className = "tab-pane" + (isTT ? "" : " active");
-    document.getElementById("pane-tt").className = "tab-pane" + (isTT ? " active" : "");
-  }
-  async function refreshStatus() {
-    const res = await fetch("/api/status");
-    const st = await res.json();
-    const active = st.mounted && !st.wiped;
-    document.getElementById("status-dot").className = "dot" + (active ? (st.read_only ? " warn" : "") : " off");
-    document.getElementById("top-dot").className = "dot" + (active ? "" : " off");
-    document.getElementById("status-text").textContent = !active ? "Отключён (0 байт)" : (st.read_only ? "Снимок · Только чтение" : "Активен");
-    const curSlot = st.time_travel_slot || st.tun.latest_slot;
-    document.getElementById("slot-label").textContent = "слот " + fmtSlot(curSlot);
-    document.getElementById("drive-mode-tag").textContent = st.read_only ? "снимок (RO)" : "зашифрован";
-    document.getElementById("price-ticker").textContent = "SOL = $" + st.sol_usd_price.toFixed(2) + " (CoinGecko)";
-    const banner = document.getElementById("tt-banner");
-    if (st.read_only) {
-      banner.className = "tt-banner show";
-      document.getElementById("tt-banner-text").textContent = "Просмотр снимка · Слот " + fmtSlot(st.time_travel_slot) + " · Только чтение (EROFS)";
-    } else { banner.className = "tt-banner"; }
-    const files = st.files || [];
-    document.getElementById("files-header").textContent = "D:\\ — " + files.length + " файл(а) в Solana Devnet";
-    document.getElementById("files-body").innerHTML = files.length === 0
-      ? '<tr><td colspan="5" class="muted">Диск пуст</td></tr>'
-      : files.map(f => "<tr><td><b>" + f.name + "</b></td><td class=\"mono muted\">" + fmtBytes(f.size) + "</td><td class=\"mono muted\">" + f.sectors + " сек.</td><td class=\"mono muted\">" + f.sha256 + "…</td><td style=\"color:" + (st.read_only ? "var(--warn)" : "var(--ok)") + ";\">" + (st.read_only ? "Снимок" : "В сети") + "</td></tr>").join("");
-    const est = st.last_estimate;
-    if (est) {
-      document.getElementById("est-name").textContent = est.filename;
-      document.getElementById("est-size").textContent = fmtBytes(est.raw_bytes) + " → " + fmtBytes(est.compressed_bytes);
-      document.getElementById("est-txs").textContent = est.sectors.toLocaleString("ru-RU") + " сек. / " + est.total_txs.toLocaleString("ru-RU") + " tx";
-      document.getElementById("est-cost").textContent = est.total_sol.toFixed(6) + " SOL (~$" + (est.total_usd < 0.01 ? est.total_usd.toFixed(4) : est.total_usd.toFixed(2)) + ")";
-      const gb = document.getElementById("est-guard");
-      const tb = document.getElementById("est-tier-badge");
-      if (est.tier === "over_limit") {
-        gb.className = "guard-box blocked"; tb.textContent = "Лимит > 25 МБ"; tb.style.color = "var(--danger)";
-      } else if (est.tier === "warning") {
-        gb.className = "guard-box warn"; tb.textContent = "Подтверждение > 5 МБ"; tb.style.color = "var(--warn)";
-      } else {
-        gb.className = "guard-box"; tb.textContent = "Стандарт"; tb.style.color = "var(--ok)";
-      }
-      gb.textContent = est.message;
-    }
-    document.getElementById("nodes-badge").textContent = st.tun.healthy_count + " из " + st.tun.total_nodes;
-    document.getElementById("nodes-list").innerHTML = st.tun.nodes.map(n => {
-      const isAct = n.name === st.tun.active_node;
-      const rtt = n.latency_ms !== null ? n.latency_ms.toFixed(0) + " мс" : "офлайн";
-      return '<div class="node-row"><span class="node-name"><span class="dot' + (n.healthy ? "" : " off") + '"></span>' + n.name + (isAct ? ' <span class="muted">(акт.)</span>' : "") + '</span><span class="mono muted">' + rtt + "</span></div>";
-    }).join("");
-    const isFast = st.tun.fee_mode === "fast";
-    document.getElementById("btn-cheap").className = "mode-btn" + (isFast ? "" : " active");
-    document.getElementById("btn-fast").className = "mode-btn" + (isFast ? " active" : "");
-    document.getElementById("fee-badge").textContent = isFast ? "35 000 lamports" : "5 000 lamports";
-    document.getElementById("pq-badge").textContent = st.pq_verified ? "Проверено ✓" : "Активен";
-    document.getElementById("bal-cache").textContent = st.balance_sol.toFixed(5) + " SOL / " + fmtBytes(st.local_cache_bytes);
-    const snaps = st.snapshots || [];
-    document.getElementById("snaps-count").textContent = snaps.length + " в сети";
-    const activeSnapSlot = st.time_travel_slot || (snaps[0] ? snaps[0].slot : null);
-    selectedSnapSlot = activeSnapSlot;
-    document.getElementById("snaps-timeline").innerHTML = snaps.slice(0, 5).map((s, idx) => {
-      const isSel = s.slot === activeSnapSlot;
-      const label = fmtCet(s.block_time) + (idx === 0 ? " · акт." : "");
-      return '<div class="tl-item' + (isSel ? " sel" : "") + '" onclick="selectSnapshot(' + s.slot + ')"><div><div style="font-size:12px;">' + label + '</div><div style="font-size:10.8px;color:var(--text-sub);margin-top:2px;">Слот ' + fmtSlot(s.slot) + " · rev " + s.rev + " · " + s.file_count + ' ф.</div></div><div class="mono muted">' + (s.pq_verified ? "PQ ✓" : "") + "</div></div>";
-    }).join("");
-    const curSnap = snaps.find(s => s.slot === activeSnapSlot) || snaps[0];
-    if (curSnap) {
-      document.getElementById("snap-rev").textContent = "rev " + curSnap.rev;
-      document.getElementById("snap-files").innerHTML = (curSnap.files || []).slice(0, 5).map(f =>
-        '<div class="kv"><span class="k">' + f.name + '</span><span class="v mono">' + fmtBytes(f.size) + " · " + f.sectors + " сек.</span></div>"
-      ).join("");
-    }
-  }
-  async function selectSnapshot(slot) {
-    await fetch("/api/timetravel", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({slot}) });
-    await refreshStatus();
-  }
-  function openSelectedSnap() { if (selectedSnapSlot) selectSnapshot(selectedSnapSlot); }
-  async function setMode(mode) {
-    await fetch("/api/mode", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({mode}) });
-    await refreshStatus();
-  }
-  async function wipeDrive() { await fetch("/api/wipe", {method: "POST"}); await refreshStatus(); }
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("tab") === "timetravel") switchTab("timetravel");
-  refreshStatus();
+var ST = null, SNAPS = [], SEL = null, PENDING = null, LOGS = [];
+var LIMIT = 25 * 1024 * 1024;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+function fmtB(n){ if(n < 1024) return n + " Б"; if(n < 1048576) return (n/1024).toFixed(1).replace(".", ",") + " КБ"; return (n/1048576).toFixed(2).replace(".", ",") + " МБ"; }
+function fmtSlot(s){ return s ? String(s).replace(/\B(?=(\d{3})+(?!\d))/g, " ") : "—"; }
+function fmtT(ts){ if(!ts) return "—"; var d = new Date(ts*1000); return d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"}) + " " + d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}); }
+function fmtHM(ts){ if(!ts) return "—"; return new Date(ts*1000).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}); }
+function short(h){ return h ? h.slice(0,6) + "…" + h.slice(-5) : "—"; }
+function log(msg){ LOGS.unshift(new Date().toLocaleTimeString("ru-RU") + "  " + msg); LOGS = LOGS.slice(0,40); renderLogs(); }
+async function api(path, body){ var r = await fetch(path, body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}); var j = await r.json(); j.__code = r.status; return j; }
+
+document.querySelectorAll(".tab").forEach(function(t){ t.onclick = function(){ showTab(t.dataset.t); }; });
+function showTab(t){
+  document.querySelectorAll(".tab").forEach(function(x){ x.classList.toggle("on", x.dataset.t === t); });
+  document.querySelectorAll(".page").forEach(function(x){ x.classList.toggle("on", x.id === "p-" + t); });
+}
+
+async function refresh(){
+  try {
+    ST = await api("/api/status");
+    var sn = await api("/api/snapshots");
+    SNAPS = (sn.snapshots || []).slice();
+    render();
+  } catch(e){ log("Ошибка связи с локальным сервером: " + e); }
+}
+
+function versions(){
+  var asc = SNAPS.slice().sort(function(a,b){ return a.slot - b.slot; }).slice(-10);
+  return asc.map(function(s){ return {s:s, v:"V" + s.rev}; });
+}
+
+function render(){
+  var st = ST; if(!st) return;
+  var tt = st.time_travel_slot;
+  $("g-hash").textContent = short(st.latest_pq_sig_tx || st.latest_manifest_sig);
+  $("g-ok").innerHTML = st.pq_verified ? '<span class="ok">✓</span>' : '<span class="warn">…</span>';
+  var mounted = st.mounted && !st.wiped;
+  $("mnt-dot").style.background = st.wiped ? "var(--err)" : (st.read_only ? "var(--warn)" : "var(--ok)");
+  $("mnt-txt").textContent = st.wiped ? "Ключ стёрт с ПК" : (st.read_only ? "Смонтирован · только чтение" : (st.mounted ? "Смонтирован" : "Готов · не смонтирован как D:"));
+  var net = (st.network || "devnet"); var netL = net === "mainnet" ? "Mainnet" : "Devnet";
+  $("sb-net").textContent = "Сеть: " + netL;
+  $("sb-bal").textContent = "Баланс: " + st.balance_sol.toFixed(4) + " SOL";
+  $("sb-tun").textContent = "Туннель: " + st.tun.healthy_count + "/" + st.tun.total_nodes + " · " + st.tun.active_node;
+  $("sb-pq").textContent = "Falcon-512 " + (st.pq_verified ? "✓" : "—");
+  $("sb-ready").textContent = st.read_only ? "Просмотр прошлого" : "Готово";
+
+  // ruler
+  var vs = versions();
+  $("ruler-count").textContent = "· " + SNAPS.length + " снимков в сети";
+  var ticks = ""; for(var i=0;i<=60;i++){ ticks += '<span class="tick" style="left:' + (i/60*100) + '%;height:' + (i%10===0?12:5) + 'px"></span>'; }
+  $("ticks").innerHTML = ticks;
+  var n = vs.length, fl = "";
+  vs.forEach(function(x, i){
+    var pos = n === 1 ? 50 : 4 + i * (92/(n-1));
+    x.pos = pos;
+    var on = tt != null && x.s.slot === activeSnapSlot();
+    fl += '<span class="flagline" style="left:' + pos + '%"></span><span class="flag mono' + (on ? " on" : "") + '" style="left:' + pos + '%" data-slot="' + x.s.slot + '" title="Слот ' + fmtSlot(x.s.slot) + '">⚑ ' + x.v + " · " + fmtHM(x.s.block_time) + "</span>";
+  });
+  $("flags").innerHTML = fl;
+  document.querySelectorAll(".flag").forEach(function(f){ f.onclick = function(){ travel(parseInt(f.dataset.slot,10)); }; });
+  window.__VS = vs;
+  var ph = 100;
+  if(tt != null){ var a = vs.find(function(x){ return x.s.slot === activeSnapSlot(); }); if(a) ph = a.pos; }
+  $("playhead").style.left = ph + "%";
+  $("now").classList.toggle("on", tt == null);
+  var b = $("banner");
+  if(st.read_only && tt != null){
+    var a2 = vs.find(function(x){ return x.s.slot === activeSnapSlot(); });
+    b.style.display = "flex";
+    $("banner-txt").textContent = "Диск показан как в " + (a2 ? a2.v + " · " + fmtT(a2.s.block_time) : "прошлом") + " (слот " + fmtSlot(tt) + "). Запись отключена.";
+  } else b.style.display = "none";
+
+  renderFiles(); renderDisks(); renderTT(); renderTun(); renderLogs(); renderSettings();
+  $("btn-upload").disabled = !PENDING || st.read_only || st.wiped || (PENDING.est && PENDING.est.tier === "over_limit");
+}
+function activeSnapSlot(){
+  var tt = ST && ST.time_travel_slot; if(tt == null) return null;
+  var c = SNAPS.filter(function(s){ return s.slot <= tt; }).sort(function(a,b){ return b.slot - a.slot; });
+  return c.length ? c[0].slot : null;
+}
+
+function renderFiles(){
+  var q = $("search").value.trim().toLowerCase();
+  var files = (ST.files || []).filter(function(f){ return !q || f.name.toLowerCase().indexOf(q) >= 0; });
+  $("files-body").innerHTML = files.length === 0
+    ? '<tr><td colspan="6" class="m" style="padding:18px;text-align:center">' + (q ? "Ничего не найдено" : "На диске пока нет файлов") + "</td></tr>"
+    : files.map(function(f){
+        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + f.sectors + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td class="' + (ST.read_only ? "warn" : "ok") + '">' + (ST.read_only ? "Снимок" : "● В сети") + "</td></tr>";
+      }).join("");
+  document.querySelectorAll("#files-body tr[data-n]").forEach(function(r){ r.onclick = function(){ SEL = r.dataset.n; renderFiles(); }; });
+}
+$("search").oninput = renderFiles;
+
+function renderDisks(){
+  var st = ST;
+  $("disks-body").innerHTML = '<tr class="selr"><td><b>D:\\</b></td><td>Личный том Solana</td><td>' + ((st.network||"devnet")==="mainnet"?"Mainnet":"Devnet") + '</td><td class="' + (st.wiped?"err":"ok") + '">' + (st.wiped ? "Ключ стёрт" : (st.mounted ? "Смонтирован" : "Открыт в приложении")) + '</td><td>' + st.files.length + '</td><td>' + fmtB(st.total_bytes) + '</td><td>' + (st.read_only ? "Только чтение" : "Чтение и запись") + "</td></tr>";
+  $("disk-kv").innerHTML = kv([
+    ["Кошелёк тома", '<span class="mono">' + esc(st.pubkey) + "</span>"],
+    ["Баланс", st.balance_sol.toFixed(6) + " SOL"],
+    ["Частей в сети", st.total_sectors],
+    ["Локальный кэш", fmtB(st.local_cache_bytes)],
+    ["Потрачено за сессию", st.session_spent_sol.toFixed(6) + " SOL · " + st.session_tx_count + " транзакций"],
+    ["Лимит одного файла", "25 МБ (предупреждение с 5 МБ)"]
+  ]);
+}
+function kv(rows){ return rows.map(function(r){ return "<div>" + r[0] + "</div><div>" + r[1] + "</div>"; }).join(""); }
+
+function renderTT(){
+  var act = activeSnapSlot();
+  var vs = (window.__VS || []).slice().reverse();
+  $("tt-body").innerHTML = vs.length === 0 ? '<tr><td colspan="6" class="m" style="padding:16px">Снимков пока нет</td></tr>' : vs.map(function(x, i){
+    var on = act === x.s.slot || (act == null && i === 0);
+    return '<tr class="' + (on ? "selr" : "") + '"><td><b>' + x.v + "</b>" + (i === 0 ? ' <span class="m">· последний</span>' : "") + '</td><td class="mono">' + fmtSlot(x.s.slot) + '</td><td class="m">' + fmtT(x.s.block_time) + '</td><td>' + x.s.file_count + '</td><td class="' + (x.s.pq_verified ? "ok" : "m") + '">' + (x.s.pq_verified ? "Falcon-512 ✓" : "—") + '</td><td style="text-align:right"><button class="btn" data-slot="' + x.s.slot + '">' + (on ? "Открыт" : "Открыть") + "</button></td></tr>";
+  }).join("");
+  document.querySelectorAll("#tt-body button[data-slot]").forEach(function(b){ b.onclick = function(){ var sl = parseInt(b.dataset.slot,10); travel(vs[0] && sl === vs[0].s.slot ? null : sl); }; });
+}
+
+function renderTun(){
+  var t = ST.tun;
+  $("tun-body").innerHTML = t.nodes.map(function(n){
+    var on = n.name === t.active_node;
+    return '<tr class="' + (on ? "selr" : "") + '"><td>' + esc(n.name) + (on ? ' <span class="m">· активный</span>' : "") + '</td><td class="' + (n.healthy ? "ok" : "err") + '">' + (n.healthy ? "● Работает" : "● Недоступен") + '</td><td class="mono">' + (n.latency_ms != null ? Math.round(n.latency_ms) + " мс" : "—") + '</td><td class="mono m">' + fmtSlot(n.last_slot) + '</td><td class="m">' + n.success_count + " / " + n.fail_count + "</td></tr>";
+  }).join("");
+  $("tun-kv").innerHTML = kv([
+    ["Узлов в строю", t.healthy_count + " из " + t.total_nodes],
+    ["Режим записи", esc(t.fee_mode_label)],
+    ["Переключений при сбоях", t.failover_count],
+    ["Последний слот сети", '<span class="mono">' + fmtSlot(t.latest_slot) + "</span>"]
+  ]);
+}
+
+function renderLogs(){
+  if(!ST) return;
+  var st = ST;
+  $("cards").innerHTML =
+    '<div class="card"><div class="m">Сеть</div><div style="font-size:16px;margin-top:4px">' + ((st.network||"devnet")==="mainnet"?"Mainnet":"Devnet") + " · " + st.balance_sol.toFixed(4) + ' SOL</div></div>' +
+    '<div class="card"><div class="m">Защита</div><div style="font-size:16px;margin-top:4px">Falcon-512 ' + (st.pq_verified ? '<span class="ok">✓ ' + st.pq_verify_ms + " мс</span>" : "—") + "</div></div>" +
+    '<div class="card"><div class="m">Курс SOL</div><div style="font-size:16px;margin-top:4px">$' + st.sol_usd_price.toFixed(2) + ' <span class="m" style="font-size:12px">· ' + esc(st.price_source) + "</span></div></div>";
+  var sys = [];
+  (st.tun.recent_failovers || []).forEach(function(f){ sys.push("Туннель: " + f.from + " → " + f.to + " (" + f.switch_ms + " мс)"); });
+  if(st.last_estimate) sys.push("Последний расчёт: " + st.last_estimate.filename + " · " + st.last_estimate.total_sol.toFixed(6) + " SOL");
+  sys.push("Снимков в сети: " + SNAPS.length + " · последний слот " + fmtSlot(SNAPS[0] && SNAPS[0].slot));
+  $("log").innerHTML = LOGS.concat(sys).map(function(l){ return "<div>" + esc(l) + "</div>"; }).join("");
+}
+
+function renderSettings(){
+  var t = ST.tun;
+  $("mode-cheap").className = "btn" + (t.fee_mode === "cheap" ? " pri" : "");
+  $("mode-fast").className = "btn" + (t.fee_mode === "fast" ? " pri" : "");
+  $("set-kv").innerHTML = kv([
+    ["Сеть", (ST.network||"devnet")==="mainnet" ? "Mainnet (реальные SOL)" : "Devnet (тестовые SOL) · переключение: флаг --network"],
+    ["Кошелёк", '<span class="mono">' + esc(ST.pubkey) + "</span>"],
+    ["Источник курса", esc(ST.price_source)]
+  ]);
+}
+
+async function travel(slot){
+  var r = await api("/api/time-travel", {slot: slot});
+  log(slot == null ? "Машина времени: возврат в «Сейчас»" : "Машина времени: диск открыт на слоте " + fmtSlot(slot));
+  await refresh();
+  return r;
+}
+$("now").onclick = function(){ travel(null); };
+
+// drag playhead -> snap to nearest flag
+(function(){
+  var ph = $("playhead"), ruler = $("ruler"), drag = false;
+  ph.addEventListener("pointerdown", function(e){ drag = true; ph.setPointerCapture(e.pointerId); ph.style.transition = "none"; });
+  ph.addEventListener("pointermove", function(e){ if(!drag) return; var r = ruler.getBoundingClientRect(); var p = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); ph.style.left = p + "%"; });
+  ph.addEventListener("pointerup", function(e){
+    if(!drag) return; drag = false; ph.style.transition = "";
+    var r = ruler.getBoundingClientRect(); var p = (e.clientX - r.left) / r.width * 100;
+    var vs = window.__VS || []; if(!vs.length) return;
+    var best = vs.reduce(function(a, x){ return Math.abs(x.pos - p) < Math.abs(a.pos - p) ? x : a; }, vs[0]);
+    if(p > 98 || best === vs[vs.length-1]) travel(null); else travel(best.s.slot);
+  });
+})();
+
+// upload panel
+function b64(buf){ var s = "", u = new Uint8Array(buf), CH = 0x8000; for(var i=0;i<u.length;i+=CH){ s += String.fromCharCode.apply(null, u.subarray(i, i+CH)); } return btoa(s); }
+async function pickFile(f){
+  PENDING = {file: f};
+  $("est-name").textContent = "К оплате перед загрузкой: " + f.name + " · " + fmtB(f.size);
+  $("est-price").textContent = "Считаем…"; $("est-note").textContent = ""; $("up-state").textContent = "";
+  var body = {filename: f.name};
+  if(f.size <= LIMIT){ PENDING.b64 = b64(await f.arrayBuffer()); body.content_b64 = PENDING.b64; } else { body.size_bytes = f.size; }
+  await estimate(body);
+}
+async function estimate(body){
+  var r = await api("/api/estimate", body); var e = r.estimate; PENDING = PENDING || {}; PENDING.est = e;
+  $("est-price").innerHTML = e.total_sol.toFixed(6) + ' SOL <span class="m" style="font-weight:400">(~$' + e.total_usd.toFixed(e.total_usd < 0.01 ? 4 : 2) + ")</span>";
+  var note = "Сжатие " + fmtB(e.raw_bytes) + " → " + fmtB(e.compressed_bytes) + " · " + e.total_txs + " транзакций";
+  if(e.tier === "over_limit"){ $("est-note").innerHTML = '<span class="err">Больше 25 МБ — загрузка заблокирована. ' + esc(e.message || "") + "</span>"; }
+  else if(e.tier === "warning"){ $("est-note").innerHTML = '<span class="warn">Тяжёлый файл (больше 5 МБ) — потребуется подтверждение. </span>' + note; }
+  else $("est-note").textContent = note;
+  log("Расчёт цены: " + (e.filename || "") + " → " + e.total_sol.toFixed(6) + " SOL (~$" + e.total_usd.toFixed(2) + ")");
+  render();
+  return e;
+}
+window.__estimateSize = function(name, size){ PENDING = {file:{name:name,size:size}}; $("est-name").textContent = "К оплате перед загрузкой: " + name + " · " + fmtB(size); return estimate({filename:name, size_bytes:size}); };
+window.__estimateText = function(name, text){ var u = new TextEncoder().encode(text); PENDING = {file:{name:name,size:u.length}, b64: b64(u.buffer)}; $("est-name").textContent = "К оплате перед загрузкой: " + name + " · " + fmtB(u.length); return estimate({filename:name, content_b64: PENDING.b64}); };
+$("btn-add").onclick = function(){ $("file-in").click(); };
+$("drop").onclick = function(){ $("file-in").click(); };
+$("file-in").onchange = function(e){ if(e.target.files[0]) pickFile(e.target.files[0]); };
+var drop = $("drop");
+["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
+["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
+drop.addEventListener("drop", function(e){ var f = e.dataTransfer.files[0]; if(f) pickFile(f); });
+$("btn-upload").onclick = async function(){
+  if(!PENDING || !PENDING.b64) return;
+  var heavy = PENDING.est && PENDING.est.tier === "warning";
+  if(heavy && !confirm("Файл больше 5 МБ. Загрузка будет стоить " + PENDING.est.total_sol.toFixed(6) + " SOL. Продолжить?")) return;
+  $("btn-upload").disabled = true; $("up-state").textContent = "Шифруем и записываем…";
+  var r = await api("/api/upload", {filename: PENDING.file.name, content_b64: PENDING.b64, confirm_heavy: heavy});
+  if(r.ok){ $("up-state").innerHTML = '<span class="ok">Сохранено ✓</span>'; log("Загружено: " + PENDING.file.name); PENDING = null; }
+  else { $("up-state").innerHTML = '<span class="err">Не загружено: ' + esc(r.status) + "</span>"; }
+  await refresh();
+};
+$("btn-refresh").onclick = function(){ log("Обновление с сети"); refresh(); };
+$("btn-snap").onclick = function(){ log("Снимок создаётся автоматически при каждой записи на диск"); showTab("tt"); };
+$("btn-probe").onclick = async function(){ await api("/api/probe", {}); log("Узлы туннеля проверены"); refresh(); };
+$("mode-cheap").onclick = async function(){ await api("/api/mode", {mode:"cheap"}); log("Режим: обычный"); refresh(); };
+$("mode-fast").onclick = async function(){ await api("/api/mode", {mode:"fast"}); log("Режим: быстрый"); refresh(); };
+async function wipe(){ if(!confirm("Стереть ключ и кэш с этого ПК и отключить диск? Файлы останутся в сети.")) return; await api("/api/wipe", {}); log("Ключ и кэш стёрты с ПК"); refresh(); }
+$("btn-wipe").onclick = wipe; $("btn-wipe2").onclick = wipe;
+
+var qp = new URLSearchParams(location.search); if(qp.get("tab")) showTab(qp.get("tab"));
+log("MANTIS запущен");
+refresh();
+setInterval(refresh, 15000);
 </script>
 </body>
 </html>
