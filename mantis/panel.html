@@ -77,7 +77,7 @@ body.t-light{--bg:#ECEAE6;--bar:#E3E1DC;--panel:#F5F4F1;--line:#D6D3CD;--line2:#
 body.t-light .pri{color:#fff}body.t-light .banner{background:#FBF3DC;border-color:#E2CD8C;color:#6B5413}body.t-light .modal-bg{background:rgba(30,33,38,.35)}
 body.t-emerald{--bg:#0E1113;--bar:#111517;--panel:#131819;--line:#1D2725;--line2:#26332F;--btn:#172020;--txt:#E6ECEA;--sub:#8FA09A;--ok:#2FA97A;--acc:#1F8A62;--acc2:#2FA97A;--gold:#C9A227;--s0:#151C1B;--s1:#0B0E0F;--s2:#172120;--s3:#111819;--bd:#2A3B35;--hov:#16201E;--hov2:#1D2A27;--tick:#35473F;--tick2:#4E6B60;--th:#131B1A;--sel:#16302A;--code:#BFD2CA;--badge:#5FD3A6;--wm:.08}
 body.t-emerald .pri{background:#1F8A62;border-color:#2FA97A}
-.wm{position:fixed;left:-40px;bottom:-20px;height:88vh;width:auto;opacity:var(--wm);pointer-events:none;user-select:none;-webkit-user-drag:none;z-index:0}
+.wm{position:fixed;left:50%;top:54%;transform:translate(-50%,-50%);height:78vh;width:auto;opacity:var(--wm);pointer-events:none;user-select:none;-webkit-user-drag:none;z-index:0}
 body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
 .main,.page,.pad,.tablebox{background:transparent}
 .themes{margin-left:auto;display:flex;gap:2px;background:var(--s1);border:1px solid var(--line2);border-radius:5px;padding:2px}
@@ -86,7 +86,7 @@ body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
 </style>
 </head>
 <body>
-<img class="wm" src="/assets/mantis-mascot.png" alt="" aria-hidden="true" draggable="false">
+<img class="wm" src="/assets/mantis-bg-amber.png" alt="" aria-hidden="true" draggable="false">
 <div class="row menubar" id="menubar"><span data-m="files">Файл</span><span data-m="disks">Диск</span><span data-m="tt">Машина времени</span><span data-m="tun">Туннель</span><span data-m="settings">Настройки</span><span data-m="help">Справка</span><div class="themes" id="themes-top" title="Тема оформления"><span data-theme="graphite">Графит</span><span data-theme="light">Светлая</span><span data-theme="emerald">Изумруд</span></div></div>
 
 <div class="row head">
