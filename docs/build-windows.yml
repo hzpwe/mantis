@@ -4,12 +4,16 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ["v*"]
     paths:
       - "mantis/**"
       - "assets/**"
       - "mantis.spec"
       - "requirements-windows.txt"
       - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: write
 
 jobs:
   build-windows:
@@ -91,17 +95,34 @@ jobs:
       - name: Build standalone MANTIS.exe with PyInstaller
         run: pyinstaller --clean --noconfirm mantis.spec
 
-      - name: Verify dist/MANTIS.exe & print size + SHA-256
+      - name: Compute SHA-256 (dist/MANTIS.exe.sha256)
         shell: pwsh
         run: |
           $exe = Get-Item "dist\MANTIS.exe"
           $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          ($hash + "  MANTIS.exe") | Out-File -FilePath "dist\MANTIS.exe.sha256" -Encoding ascii -NoNewline
           Write-Host ("Built MANTIS.exe: {0:N2} MB ({1} bytes)" -f ($exe.Length / 1MB), $exe.Length)
           Write-Host ("SHA-256: {0}" -f $hash)
 
-      - name: Upload MANTIS.exe artifact
+      - name: Upload artifact (MANTIS.exe + MANTIS.exe.sha256)
         uses: actions/upload-artifact@v4
         with:
           name: MANTIS-windows-x64
-          path: dist/MANTIS.exe
+          path: |
+            dist/MANTIS.exe
+            dist/MANTIS.exe.sha256
           retention-days: 30
+
+      - name: Attach to GitHub Release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag "dist/MANTIS.exe" "dist/MANTIS.exe.sha256" --title "MANTIS $tag" --notes "Built automatically by GitHub Actions from this code. Devnet. No official token. Verify: certutil -hashfile MANTIS.exe SHA256"
+          } else {
+            gh release upload $tag "dist/MANTIS.exe" "dist/MANTIS.exe.sha256" --clobber
+          }
