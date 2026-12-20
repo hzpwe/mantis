@@ -1,0 +1,14 @@
+*keypair*.json
+*.key
+*.pem
+.env
+.env.*
+venv/
+.venv/
+__pycache__/
+*.pyc
+target/
+bin/
+mnt-D/
+mantis-D/
+*-ledger/

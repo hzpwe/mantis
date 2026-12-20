@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MANTIS (D:) — Live Control Panel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-desktop: #181A1E; --bg-window: #202227; --bg-sidebar: #25282E;
+    --bg-card: #2B2F36; --bg-elev: #343942; --border: #383D47; --border-soft: #2E333C;
+    --text-main: #E5E7EB; --text-sub: #9DA4B0; --text-dim: #737B88;
+    --ok: #6AC484; --warn: #D4A459; --danger: #D47272;
+  }
+  html, body {
+    width: 100%; height: 100%; background: var(--bg-desktop); color: var(--text-main);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto, sans-serif;
+    font-size: 13px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px 26px 14px; }
+  .window {
+    width: 100%; max-width: 1368px; height: 100%; max-height: 816px;
+    background: var(--bg-window); border: 1px solid var(--border); border-radius: 10px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+  }
+  .titlebar {
+    height: 36px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border-soft); background: #1C1E23;
+  }
+  .title-left { display: flex; align-items: center; gap: 9px; font-weight: 500; }
+  .folder-ico { width: 15px; height: 12px; background: #B89D58; border-radius: 2px; position: relative; }
+  .folder-ico::before { content: ""; position: absolute; top: -2px; left: 0; width: 6px; height: 3px; background: #B89D58; border-radius: 1px 1px 0 0; }
+  .win-controls { display: flex; gap: 18px; color: var(--text-sub); }
+  .toolbar {
+    height: 42px; padding: 0 14px; display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .nav-arrows { display: flex; gap: 10px; color: var(--text-dim); }
+  .address {
+    flex: 1; max-width: 520px; height: 27px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 5px; padding: 0 10px;
+    display: flex; align-items: center; gap: 8px; color: var(--text-sub); font-size: 12.5px;
+  }
+  .address b { color: var(--text-main); font-weight: 500; }
+  .net-badge {
+    margin-left: auto; font-size: 11.5px; color: var(--text-sub);
+    background: var(--bg-card); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 5px; display: flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; flex-shrink: 0; }
+  .dot.off { background: var(--text-dim); } .dot.warn { background: var(--warn); }
+  .body { flex: 1; display: flex; min-height: 0; }
+  .sidebar {
+    width: 188px; background: var(--bg-sidebar); border-right: 1px solid var(--border-soft);
+    padding: 12px 10px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .nav-item { padding: 7px 10px; border-radius: 6px; color: var(--text-sub); display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .nav-item.active { background: var(--bg-card); color: var(--text-main); font-weight: 500; }
+  .mini-mantis { width: 16px; height: 16px; object-fit: contain; filter: grayscale(100%) contrast(1.1) brightness(1.08); }
+  .explorer { flex: 1; padding: 18px 22px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-width: 0; }
+  .tt-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 7px;
+    padding: 9px 13px; color: #CFD4DC; font-size: 12px;
+  }
+  .tt-banner.show { display: flex; }
+  .sec-title { font-size: 12px; color: var(--text-sub); font-weight: 500; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .drives { display: grid; grid-template-columns: repeat(2, minmax(210px, 300px)); gap: 13px; }
+  .drive-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 11px 13px; display: flex; align-items: center; gap: 11px;
+  }
+  .drive-card.selected { border-color: #4A515E; }
+  .drive-icon {
+    width: 36px; height: 36px; border-radius: 7px; background: var(--bg-elev);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .drive-icon img { width: 26px; height: 26px; object-fit: contain; filter: grayscale(100%) contrast(1.12) brightness(1.08); }
+  .drive-meta { flex: 1; min-width: 0; }
+  .drive-name { font-size: 12.8px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .drive-tag { font-size: 11px; color: var(--text-sub); font-weight: 400; }
+  .bar { height: 4px; background: #1D2026; border-radius: 2px; margin: 6px 0 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: #6B7382; border-radius: 2px; }
+  .drive-sub { font-size: 11.3px; color: var(--text-sub); }
+  .file-table { width: 100%; border-collapse: collapse; font-size: 12.4px; }
+  .file-table th { text-align: left; font-weight: 500; color: var(--text-dim); padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: 11.3px; }
+  .file-table td { padding: 9px 10px; border-bottom: 1px solid var(--border-soft); }
+  .muted { color: var(--text-sub); }
+  .mono { font-family: "JetBrains Mono", "Consolas", monospace; font-size: 11.2px; }
+  .drawer {
+    width: 390px; background: var(--bg-sidebar); border-left: 1px solid var(--border);
+    padding: 13px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+  }
+  .drawer-head { display: flex; align-items: center; gap: 10px; }
+  .mantis-tile {
+    width: 36px; height: 36px; border-radius: 8px; background: var(--bg-card);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .mantis-tile img { width: 26px; height: 26px; object-fit: contain; filter: grayscale(100%) contrast(1.12) brightness(1.08); }
+  .drawer-title { font-size: 13.5px; font-weight: 600; }
+  .drawer-status { font-size: 11.5px; color: var(--text-sub); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .tabs {
+    display: grid; grid-template-columns: 1fr 1fr; background: #1D1F24;
+    border: 1px solid var(--border); border-radius: 7px; padding: 3px;
+  }
+  .tab-btn {
+    border: none; background: transparent; color: var(--text-sub); padding: 6px 8px;
+    border-radius: 5px; font-size: 12px; cursor: pointer; font-family: inherit;
+  }
+  .tab-btn.active { background: var(--bg-card); color: var(--text-main); border: 1px solid #4A505C; font-weight: 500; }
+  .tab-pane { display: none; flex-direction: column; gap: 9px; flex: 1; min-height: 0; }
+  .tab-pane.active { display: flex; }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .card-title { font-size: 11.5px; color: var(--text-sub); font-weight: 500; display: flex; align-items: center; justify-content: space-between; }
+  .kv { display: flex; justify-content: space-between; align-items: center; font-size: 11.7px; gap: 8px; }
+  .kv .k { color: var(--text-sub); } .kv .v { color: var(--text-main); font-weight: 500; }
+  .node-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.3px; padding: 3px 0; border-top: 1px solid var(--border-soft); }
+  .node-row:first-of-type { border-top: none; }
+  .node-name { display: flex; align-items: center; gap: 6px; }
+  .mode-group { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background: #1E2026; padding: 3px; border-radius: 6px; border: 1px solid var(--border-soft); }
+  .mode-btn { border: none; background: transparent; color: var(--text-sub); padding: 5px 7px; border-radius: 4px; font-size: 11.3px; cursor: pointer; font-family: inherit; }
+  .mode-btn.active { background: var(--bg-elev); color: var(--text-main); font-weight: 500; border: 1px solid #4A505C; }
+  .guard-box { border-radius: 6px; padding: 7px 9px; font-size: 11.3px; line-height: 1.38; border: 1px solid var(--border); background: #23272E; color: #CFD4DC; }
+  .guard-box.warn { border-color: #5C4E35; background: #2B2720; color: #E2C692; }
+  .guard-box.blocked { border-color: #5E3A3D; background: #2C2124; color: #E5A1A1; }
+  .tl { position: relative; padding-left: 15px; display: flex; flex-direction: column; gap: 3px; }
+  .tl::before { content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 1px; background: #4A505C; }
+  .tl-item { position: relative; padding: 6px 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .tl-item::before { content: ""; position: absolute; left: -14px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: #5A606C; }
+  .tl-item.sel { background: var(--bg-elev); border: 1px solid #4E5563; }
+  .tl-item.sel::before { background: var(--text-main); }
+  .btn-primary { width: 100%; padding: 8px 10px; border-radius: 7px; background: #3A3F49; border: 1px solid #535A67; color: #F0F1F3; font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; }
+  .btn-secondary { width: 100%; padding: 7px 10px; border-radius: 7px; background: var(--bg-card); border: 1px solid #4A505C; color: var(--text-main); font-size: 12px; cursor: pointer; font-family: inherit; }
+  .btn-sm { padding: 5px 10px; border-radius: 5px; background: var(--bg-card); border: 1px solid #4A505C; color: var(--text-main); font-size: 11.5px; cursor: pointer; font-family: inherit; }
+  .btn-wipe { margin-top: auto; width: 100%; padding: 8px 10px; border-radius: 7px; background: var(--bg-card); border: 1px solid #49383B; color: var(--danger); font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; }
+  .foot-policy { margin-top: auto; border-top: 1px solid var(--border); padding-top: 8px; font-size: 11px; color: var(--text-sub); display: flex; justify-content: space-between; }
+  .taskbar { height: 38px; background: #16181C; border-top: 1px solid #262930; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+  .tb-center { margin: 0 auto; display: flex; gap: 14px; }
+  .tb-icon { width: 23px; height: 23px; border-radius: 5px; background: var(--bg-card); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--text-sub); font-size: 11px; }
+  .tb-tray { display: flex; align-items: center; gap: 12px; font-size: 11.5px; color: var(--text-sub); }
+  .tray-mantis { width: 24px; height: 24px; border-radius: 5px; background: var(--bg-card); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
+  .tray-mantis img { width: 16px; height: 16px; object-fit: contain; filter: grayscale(100%) contrast(1.1) brightness(1.08); }
+</style>
+</head>
+<body>
+  <div class="stage"><div class="window">
+    <div class="titlebar">
+      <div class="title-left"><div class="folder-ico"></div><span>Этот компьютер</span></div>
+      <div class="win-controls"><span>&#8212;</span><span>&#9633;</span><span>&#10005;</span></div>
+    </div>
+    <div class="toolbar">
+      <div class="nav-arrows"><span>&larr;</span><span>&rarr;</span><span>&uarr;</span></div>
+      <div class="address"><span>Этот компьютер</span><span>&rsaquo;</span><b>MANTIS (D:)</b></div>
+      <div class="net-badge"><span class="dot" id="top-dot"></span><span id="top-net">Solana Devnet · PQ Falcon-512</span></div>
+    </div>
+    <div class="body">
+      <aside class="sidebar">
+        <div class="nav-item">Быстрый доступ</div>
+        <div class="nav-item">Рабочий стол</div>
+        <div class="nav-item">Документы</div>
+        <div class="nav-item">Этот компьютер</div>
+        <div class="nav-item" style="padding-left:22px;">Локальный диск (C:)</div>
+        <div class="nav-item active" style="padding-left:22px;"><img class="mini-mantis" src="/assets/mantis-mascot.png" alt="mantis" /><span>MANTIS (D:)</span></div>
+      </aside>
+      <main class="explorer">
+        <div class="tt-banner" id="tt-banner">
+          <span id="tt-banner-text">Просмотр снимка · Только чтение</span>
+          <button class="btn-sm" onclick="selectSnapshot(null)">Вернуться к актуальному</button>
+        </div>
+        <div>
+          <div class="sec-title">Устройства и диски</div>
+          <div class="drives">
+            <div class="drive-card">
+              <div class="drive-icon"><span style="color:#9DA4B0;font-size:14px;">C:</span></div>
+              <div class="drive-meta"><div class="drive-name">Локальный диск (C:)</div><div class="bar"><div class="bar-fill" style="width:55%;"></div></div><div class="drive-sub">212 ГБ свободно из 476 ГБ</div></div>
+            </div>
+            <div class="drive-card selected">
+              <div class="drive-icon"><img src="/assets/mantis-mascot.png" alt="mantis" /></div>
+              <div class="drive-meta"><div class="drive-name">MANTIS (D:) <span class="drive-tag" id="drive-mode-tag">зашифрован</span></div><div class="bar"><div class="bar-fill" style="width:14%;"></div></div><div class="drive-sub" id="slot-label">слот #—</div></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="sec-title"><span id="files-header">D:\ — загрузка...</span><span class="mono muted" id="price-ticker">SOL: —</span></div>
+          <table class="file-table">
+            <thead><tr><th>Имя</th><th>Размер</th><th>Секторы</th><th>SHA-256</th><th>Статус</th></tr></thead>
+            <tbody id="files-body"><tr><td colspan="5" class="muted">Синхронизация с Solana devnet...</td></tr></tbody>
+          </table>
+        </div>
+      </main>
+      <aside class="drawer">
+        <div class="drawer-head">
+          <div class="mantis-tile"><img src="/assets/mantis-mascot.png" alt="MANTIS" /></div>
+          <div><div class="drawer-title">MANTIS (D:)</div><div class="drawer-status"><span class="dot" id="status-dot"></span><span id="status-text">Активен</span></div></div>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-btn-disk" onclick="switchTab('disk')">Диск</button>
+          <button class="tab-btn" id="tab-btn-tt" onclick="switchTab('timetravel')">Машина времени</button>
+        </div>
+        <div class="tab-pane active" id="pane-disk">
+          <div class="card">
+            <div class="card-title"><span>Цена перед загрузкой</span><span class="mono" id="est-tier-badge">Ожидание</span></div>
+            <div class="kv"><span class="k">Файл</span><span class="v mono" id="est-name">—</span></div>
+            <div class="kv"><span class="k">Размер / Сжатие</span><span class="v mono" id="est-size">—</span></div>
+            <div class="kv"><span class="k">Секторы / Транзакции</span><span class="v mono" id="est-txs">—</span></div>
+            <div class="kv"><span class="k">Стоимость (SOL / USD)</span><span class="v mono" id="est-cost">—</span></div>
+            <div class="guard-box" id="est-guard">Выберите файл для точного расчёта цены перед отправкой в сеть.</div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Туннель MANTIS-TUN</span><span class="mono" id="nodes-badge">— / —</span></div>
+            <div id="nodes-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Режим транзакций</span><span class="mono" id="fee-badge">5 000 lamports</span></div>
+            <div class="mode-group">
+              <button class="mode-btn active" id="btn-cheap" onclick="setMode('cheap')">Обычный</button>
+              <button class="mode-btn" id="btn-fast" onclick="setMode('fast')">Ускорить</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Защита и баланс</span><span style="color:var(--ok);font-size:11px;" id="pq-badge">PQ ✓</span></div>
+            <div class="kv"><span class="k">Подпись</span><span class="v">Falcon-512 · solana-pq-wire</span></div>
+            <div class="kv"><span class="k">Баланс Devnet / Кеш</span><span class="v mono" id="bal-cache">—</span></div>
+          </div>
+          <button class="btn-wipe" onclick="wipeDrive()">Отключить и стереть кеш</button>
+        </div>
+        <div class="tab-pane" id="pane-tt">
+          <div class="card">
+            <div class="card-title"><span>Снимки в сети Solana</span><span class="mono" id="snaps-count">—</span></div>
+            <div class="tl" id="snaps-timeline"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Файлы в выбранном снимке</span><span class="mono" id="snap-rev">—</span></div>
+            <div id="snap-files"></div>
+          </div>
+          <button class="btn-primary" id="btn-open-snap" onclick="openSelectedSnap()">Открыть снимок (только чтение)</button>
+          <button class="btn-secondary" onclick="selectSnapshot(null)">Вернуться к актуальному</button>
+          <div class="foot-policy"><span>Сжатие zlib</span><span>Предупр. &gt; 5 МБ · Лимит 25 МБ</span></div>
+        </div>
+      </aside>
+    </div>
+  </div></div>
+  <footer class="taskbar">
+    <div style="width:120px;"></div>
+    <div class="tb-center"><div class="tb-icon">&#8862;</div><div class="tb-icon">&#128269;</div><div class="tb-icon">&#128193;</div></div>
+    <div class="tb-tray"><div class="tray-mantis"><img src="/assets/mantis-mascot.png" alt="tray" /></div><div style="text-align:right;line-height:1.2;"><div>21:25</div><div style="font-size:10.5px;color:var(--text-dim);">20.12.2026</div></div></div>
+  </footer>
+<script>
+  let selectedSnapSlot = null;
+  function fmtBytes(b) {
+    if (b < 1024) return b + " Б";
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + " КБ";
+    return (b / (1024 * 1024)).toFixed(2) + " МБ";
+  }
+  function fmtSlot(s) { return s ? "#" + s.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") : "#—"; }
+  function fmtCet(ts) {
+    if (!ts) return "20 дек, CET";
+    const d = new Date(ts * 1000);
+    return d.toLocaleString("ru-RU", { timeZone: "Europe/Paris", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) + " CET";
+  }
+  function switchTab(tab) {
+    const isTT = tab === "timetravel";
+    document.getElementById("tab-btn-disk").className = "tab-btn" + (isTT ? "" : " active");
+    document.getElementById("tab-btn-tt").className = "tab-btn" + (isTT ? " active" : "");
+    document.getElementById("pane-disk").className = "tab-pane" + (isTT ? "" : " active");
+    document.getElementById("pane-tt").className = "tab-pane" + (isTT ? " active" : "");
+  }
+  async function refreshStatus() {
+    const res = await fetch("/api/status");
+    const st = await res.json();
+    const active = st.mounted && !st.wiped;
+    document.getElementById("status-dot").className = "dot" + (active ? (st.read_only ? " warn" : "") : " off");
+    document.getElementById("top-dot").className = "dot" + (active ? "" : " off");
+    document.getElementById("status-text").textContent = !active ? "Отключён (0 байт)" : (st.read_only ? "Снимок · Только чтение" : "Активен");
+    const curSlot = st.time_travel_slot || st.tun.latest_slot;
+    document.getElementById("slot-label").textContent = "слот " + fmtSlot(curSlot);
+    document.getElementById("drive-mode-tag").textContent = st.read_only ? "снимок (RO)" : "зашифрован";
+    document.getElementById("price-ticker").textContent = "SOL = $" + st.sol_usd_price.toFixed(2) + " (CoinGecko)";
+    const banner = document.getElementById("tt-banner");
+    if (st.read_only) {
+      banner.className = "tt-banner show";
+      document.getElementById("tt-banner-text").textContent = "Просмотр снимка · Слот " + fmtSlot(st.time_travel_slot) + " · Только чтение (EROFS)";
+    } else { banner.className = "tt-banner"; }
+    const files = st.files || [];
+    document.getElementById("files-header").textContent = "D:\\ — " + files.length + " файл(а) в Solana Devnet";
+    document.getElementById("files-body").innerHTML = files.length === 0
+      ? '<tr><td colspan="5" class="muted">Диск пуст</td></tr>'
+      : files.map(f => "<tr><td><b>" + f.name + "</b></td><td class=\"mono muted\">" + fmtBytes(f.size) + "</td><td class=\"mono muted\">" + f.sectors + " сек.</td><td class=\"mono muted\">" + f.sha256 + "…</td><td style=\"color:" + (st.read_only ? "var(--warn)" : "var(--ok)") + ";\">" + (st.read_only ? "Снимок" : "В сети") + "</td></tr>").join("");
+    const est = st.last_estimate;
+    if (est) {
+      document.getElementById("est-name").textContent = est.filename;
+      document.getElementById("est-size").textContent = fmtBytes(est.raw_bytes) + " → " + fmtBytes(est.compressed_bytes);
+      document.getElementById("est-txs").textContent = est.sectors.toLocaleString("ru-RU") + " сек. / " + est.total_txs.toLocaleString("ru-RU") + " tx";
+      document.getElementById("est-cost").textContent = est.total_sol.toFixed(6) + " SOL (~$" + (est.total_usd < 0.01 ? est.total_usd.toFixed(4) : est.total_usd.toFixed(2)) + ")";
+      const gb = document.getElementById("est-guard");
+      const tb = document.getElementById("est-tier-badge");
+      if (est.tier === "over_limit") {
+        gb.className = "guard-box blocked"; tb.textContent = "Лимит > 25 МБ"; tb.style.color = "var(--danger)";
+      } else if (est.tier === "warning") {
+        gb.className = "guard-box warn"; tb.textContent = "Подтверждение > 5 МБ"; tb.style.color = "var(--warn)";
+      } else {
+        gb.className = "guard-box"; tb.textContent = "Стандарт"; tb.style.color = "var(--ok)";
+      }
+      gb.textContent = est.message;
+    }
+    document.getElementById("nodes-badge").textContent = st.tun.healthy_count + " из " + st.tun.total_nodes;
+    document.getElementById("nodes-list").innerHTML = st.tun.nodes.map(n => {
+      const isAct = n.name === st.tun.active_node;
+      const rtt = n.latency_ms !== null ? n.latency_ms.toFixed(0) + " мс" : "офлайн";
+      return '<div class="node-row"><span class="node-name"><span class="dot' + (n.healthy ? "" : " off") + '"></span>' + n.name + (isAct ? ' <span class="muted">(акт.)</span>' : "") + '</span><span class="mono muted">' + rtt + "</span></div>";
+    }).join("");
+    const isFast = st.tun.fee_mode === "fast";
+    document.getElementById("btn-cheap").className = "mode-btn" + (isFast ? "" : " active");
+    document.getElementById("btn-fast").className = "mode-btn" + (isFast ? " active" : "");
+    document.getElementById("fee-badge").textContent = isFast ? "35 000 lamports" : "5 000 lamports";
+    document.getElementById("pq-badge").textContent = st.pq_verified ? "Проверено ✓" : "Активен";
+    document.getElementById("bal-cache").textContent = st.balance_sol.toFixed(5) + " SOL / " + fmtBytes(st.local_cache_bytes);
+    const snaps = st.snapshots || [];
+    document.getElementById("snaps-count").textContent = snaps.length + " в сети";
+    const activeSnapSlot = st.time_travel_slot || (snaps[0] ? snaps[0].slot : null);
+    selectedSnapSlot = activeSnapSlot;
+    document.getElementById("snaps-timeline").innerHTML = snaps.slice(0, 5).map((s, idx) => {
+      const isSel = s.slot === activeSnapSlot;
+      const label = fmtCet(s.block_time) + (idx === 0 ? " · акт." : "");
+      return '<div class="tl-item' + (isSel ? " sel" : "") + '" onclick="selectSnapshot(' + s.slot + ')"><div><div style="font-size:12px;">' + label + '</div><div style="font-size:10.8px;color:var(--text-sub);margin-top:2px;">Слот ' + fmtSlot(s.slot) + " · rev " + s.rev + " · " + s.file_count + ' ф.</div></div><div class="mono muted">' + (s.pq_verified ? "PQ ✓" : "") + "</div></div>";
+    }).join("");
+    const curSnap = snaps.find(s => s.slot === activeSnapSlot) || snaps[0];
+    if (curSnap) {
+      document.getElementById("snap-rev").textContent = "rev " + curSnap.rev;
+      document.getElementById("snap-files").innerHTML = (curSnap.files || []).slice(0, 5).map(f =>
+        '<div class="kv"><span class="k">' + f.name + '</span><span class="v mono">' + fmtBytes(f.size) + " · " + f.sectors + " сек.</span></div>"
+      ).join("");
+    }
+  }
+  async function selectSnapshot(slot) {
+    await fetch("/api/timetravel", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({slot}) });
+    await refreshStatus();
+  }
+  function openSelectedSnap() { if (selectedSnapSlot) selectSnapshot(selectedSnapSlot); }
+  async function setMode(mode) {
+    await fetch("/api/mode", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({mode}) });
+    await refreshStatus();
+  }
+  async function wipeDrive() { await fetch("/api/wipe", {method: "POST"}); await refreshStatus(); }
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("tab") === "timetravel") switchTab("timetravel");
+  refreshStatus();
+</script>
+</body>
+</html>
