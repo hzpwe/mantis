@@ -1,3 +1,7 @@
 cryptography>=42
 requests>=2.31
 mfusepy>=3.0
+# optional: standalone window + tray
+pywebview>=5.0; platform_system != "Linux"
+pystray>=0.19
+Pillow>=10

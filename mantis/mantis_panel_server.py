@@ -1,4 +1,4 @@
-"""MANTIS-DISK Local Control Panel Server (Step 4b: Separate Time-Travel Tab + Pre-Upload Price & Size Guard)."""
+"""MANTIS-DISK Local Control Panel Server (Variant 2 desktop UI: tabs, Time-Travel ruler, Drive Guard)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,12 @@ from solana_transport import LAMPORTS_PER_SOL
 
 PROTO_DIR = Path(__file__).resolve().parent
 PANEL_HTML_PATH = PROTO_DIR / "panel.html"
-MASCOT_PNG_PATH = Path(__file__).resolve().parent.parent / "assets" / "mantis-mascot.png"
+_MASCOT_CANDIDATES = [
+    PROTO_DIR / "assets" / "mantis-mascot.png",
+    PROTO_DIR.parent / "assets" / "mantis-mascot.png",
+]
+MASCOT_PNG_PATH = next((p for p in _MASCOT_CANDIDATES if p.exists()), _MASCOT_CANDIDATES[0])
+UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024
 
 
 class MantisPanelServer:
@@ -82,6 +87,10 @@ class MantisPanelServer:
             "total_sectors": total_sectors,
             "files": files_list,
             "tun": self.drive.transport.tun.status_dict(),
+            "network": getattr(self.drive.transport, "network", None) or __import__("os").environ.get("MANTIS_NETWORK", "devnet"),
+            "upload_limit_bytes": UPLOAD_LIMIT_BYTES,
+            "latest_pq_sig_tx": next((sn.get("pq_sig_tx") for sn in self.drive.list_snapshots() if sn.get("pq_sig_tx")), None),
+            "latest_manifest_sig": next((sn.get("manifest_sig") for sn in self.drive.list_snapshots()), None),
         }
 
     def start(self) -> str:
@@ -108,7 +117,7 @@ class MantisPanelServer:
                     self.send_header("Content-Length", str(len(raw)))
                     self.end_headers()
                     self.wfile.write(raw)
-                elif parsed.path == "/assets/mantis-mascot.png":
+                elif parsed.path in ("/assets/mantis-mascot.png", "/favicon.ico", "/favicon.png"):
                     raw = MASCOT_PNG_PATH.read_bytes()
                     self.send_response(200)
                     self.send_header("Content-Type", "image/png")
@@ -117,6 +126,13 @@ class MantisPanelServer:
                     self.wfile.write(raw)
                 elif parsed.path == "/api/status":
                     self._send_json(panel_ref.build_status())
+                elif parsed.path == "/api/files":
+                    st = panel_ref.build_status()
+                    self._send_json({"ok": True, "read_only": st["read_only"], "time_travel_slot": st["time_travel_slot"], "files": st["files"]})
+                elif parsed.path == "/api/snapshots":
+                    self._send_json({"ok": True, "time_travel_slot": panel_ref.drive.time_travel_slot, "snapshots": panel_ref.drive.list_snapshots()})
+                elif parsed.path == "/api/tunnel":
+                    self._send_json({"ok": True, "tun": panel_ref.drive.transport.tun.status_dict()})
                 else:
                     self.send_error(404)
 
@@ -129,7 +145,7 @@ class MantisPanelServer:
                 if parsed.path == "/api/mode":
                     mode = panel_ref.drive.transport.tun.set_fee_mode(data.get("mode", "cheap"))
                     self._send_json({"ok": True, "mode": mode})
-                elif parsed.path == "/api/timetravel":
+                elif parsed.path in ("/api/timetravel", "/api/time-travel"):
                     slot = data.get("slot")
                     snap = panel_ref.drive.set_time_travel(int(slot) if slot is not None else None)
                     self._send_json({"ok": True, "snapshot": snap, "read_only": panel_ref.drive.read_only})
