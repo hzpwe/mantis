@@ -112,6 +112,8 @@ body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
 .seed-chk input{margin-top:2px;cursor:pointer}
 .auth-ta{width:100%;min-height:74px;resize:vertical;font-family:var(--mono);font-size:12.5px;line-height:1.45}
 body.locked-ui .menubar,body.locked-ui .head,body.locked-ui .tabs,body.locked-ui .ruler-wrap,body.locked-ui .banner,body.locked-ui .main,body.locked-ui .st{visibility:hidden;pointer-events:none}
+.toast{position:fixed;right:16px;bottom:34px;z-index:40;display:none;align-items:center;gap:10px;max-width:560px;background:var(--s1);border:1px solid var(--ok);border-radius:6px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.toast.on{display:flex}
 </style>
 </head>
 <body>
@@ -293,6 +295,7 @@ body.locked-ui .menubar,body.locked-ui .head,body.locked-ui .tabs,body.locked-ui
   </div>
   <div class="mf"><button class="btn" id="del-cancel">Отмена</button><button class="btn danger" id="del-confirm">Удалить</button></div>
 </div></div>
+<div class="toast" id="saved-toast"><div style="min-width:0"><div id="saved-name" style="font-weight:600"></div><div id="saved-path" class="m mono" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div></div><button class="btn sm pri" id="saved-open" type="button">Открыть папку</button><span id="saved-x" style="cursor:pointer;margin-left:4px" class="m">✕</span></div>
 <div class="row st"><span id="sb-ready">Готово</span>|<span id="sb-drive">Том M:\</span>|<span><span id="sb-addr" class="mono">—</span><button class="btn cp" data-copy-pk title="Скопировать адрес кошелька">Копировать</button></span>|<span id="sb-net">Сеть: —</span>|<span id="sb-bal">Баланс: —</span>|<span id="sb-tun">Туннель: —</span>|<span id="sb-pq">Falcon-512</span>|<span>Лимит 25 МБ</span></div>
 
 <script>
@@ -643,29 +646,25 @@ $("help").onclick = function(e){ if(e.target.id === "help") showHelp(false); };
 
 async function downloadFile(name, slot, btn){
   var orig = btn ? btn.textContent : "";
-  if(btn){ btn.disabled = true; btn.textContent = "Качаем…"; }
+  if(btn){ btn.disabled = true; btn.textContent = "Сохраняю…"; }
   try {
-    var url = "/api/download?name=" + encodeURIComponent(name) + (slot != null ? "&slot=" + encodeURIComponent(String(slot)) : "");
-    var r = await fetch(url);
-    if(!r.ok){
-      var errMsg = "HTTP " + r.status;
-      try { var j = await r.json(); if(j && j.error) errMsg = j.error; } catch(e) {}
-      log("Ошибка скачивания " + name + ": " + errMsg);
-      return;
-    }
-    var blob = await r.blob();
-    var a = document.createElement("a");
-    var u = URL.createObjectURL(blob);
-    a.href = u; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(u); }, 2000);
-    log("Скачан файл: " + name + (slot != null ? " (слот " + fmtSlot(slot) + ")" : ""));
-  } catch(e){
-    log("Ошибка скачивания " + name + ": " + e);
-  } finally {
-    if(btn){ btn.disabled = false; btn.textContent = orig; }
-  }
+    var body = {name: name}; if(slot != null) body.slot = slot;
+    var r = await api("/api/save-download", body);
+    if(r.ok){ showSaved(r); log("Сохранено в Загрузки: " + r.filename + " → " + r.path); }
+    else log("Ошибка скачивания " + name + ": " + (r.error || r.__code));
+  } catch(e){ log("Ошибка скачивания " + name + ": " + e); }
+  finally { if(btn){ btn.disabled = false; btn.textContent = orig; } }
 }
+var SAVED_TIMER = null;
+function showSaved(r){
+  var t = $("saved-toast");
+  $("saved-name").textContent = "Сохранено в Загрузки: " + r.filename + " (" + fmtB(r.size) + ")";
+  $("saved-path").textContent = r.path;
+  t.dataset.path = r.path; t.classList.add("on");
+  clearTimeout(SAVED_TIMER); SAVED_TIMER = setTimeout(function(){ t.classList.remove("on"); }, 12000);
+}
+$("saved-open").onclick = async function(){ var r = await api("/api/reveal-file", {path: $("saved-toast").dataset.path}); if(!r.ok) log("Не удалось открыть папку: " + (r.error || r.__code)); };
+$("saved-x").onclick = function(){ $("saved-toast").classList.remove("on"); };
 
 var DEL_TARGET = null, DEL_BUSY = false;
 function openDeleteModal(name){

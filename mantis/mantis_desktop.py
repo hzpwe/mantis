@@ -200,6 +200,10 @@ def _run_app() -> int:
                 tray_icon = create_tray_icon(url, stop, webview_window=win)
                 if tray_icon is not None:
                     tray_icon.run_detached()
+                try:
+                    webview.settings["ALLOW_DOWNLOADS"] = True
+                except Exception:
+                    pass
                 webview.start()
                 return 0
 
