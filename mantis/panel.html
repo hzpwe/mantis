@@ -87,11 +87,89 @@ body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
 .acts{display:flex;gap:6px;justify-content:flex-end;align-items:center;white-space:nowrap}
 .cp{padding:1px 7px;font-size:11px;margin-left:6px;vertical-align:middle}
 .cp.done{color:var(--ok);border-color:var(--ok)}
+
+.auth-bg{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:transparent;padding:20px}
+.auth-bg.on{display:flex}
+.auth-card{width:470px;max-width:96vw;background:var(--s0);border:1px solid var(--bd);border-radius:8px;box-shadow:0 24px 64px rgba(0,0,0,.55);overflow:hidden}
+.auth-hd{display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--s1);border-bottom:1px solid var(--line)}
+.auth-hd .frame{width:40px;height:40px;flex:none;border:1px solid var(--gold);border-radius:6px;padding:3px;background:var(--s0);display:flex;align-items:center;justify-content:center}
+.auth-hd .frame img{width:100%;height:100%;object-fit:contain;display:block}
+.auth-bd{padding:20px}
+.auth-tabs{display:flex;gap:6px;margin-bottom:16px}
+.auth-tabs .btn{flex:1;text-align:center}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-size:11.5px;color:var(--mut);margin-bottom:5px}
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{width:100%;padding-right:38px}
+.pw-eye{position:absolute;right:6px;background:none;border:0;color:var(--mut);cursor:pointer;padding:4px 6px;font-size:13px}
+.pw-eye:hover{color:var(--txt)}
+.auth-err{color:var(--err);font-size:12px;margin:8px 0 0;min-height:16px}
+.seed-warn{background:rgba(217,119,6,.12);border:1px solid rgba(217,119,6,.45);color:var(--txt);border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.45;margin-bottom:14px}
+.seed-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.seed-cell{background:var(--s1);border:1px solid var(--line2);border-radius:5px;padding:7px 9px;font-family:var(--mono);font-size:12.5px;display:flex;gap:6px;align-items:center}
+.seed-cell span{color:var(--mut);font-size:11px;min-width:18px}
+.seed-chk{display:flex;gap:8px;align-items:flex-start;font-size:12px;margin:12px 0 14px;cursor:pointer;user-select:none}
+.seed-chk input{margin-top:2px;cursor:pointer}
+.auth-ta{width:100%;min-height:74px;resize:vertical;font-family:var(--mono);font-size:12.5px;line-height:1.45}
+body.locked-ui .menubar,body.locked-ui .head,body.locked-ui .tabs,body.locked-ui .ruler-wrap,body.locked-ui .banner,body.locked-ui .main,body.locked-ui .st{visibility:hidden;pointer-events:none}
 </style>
 </head>
 <body>
 <img class="wm" src="/assets/mantis-bg-amber.png" alt="" aria-hidden="true" draggable="false">
-<div class="row menubar" id="menubar"><span data-m="files">Файл</span><span data-m="disks">Диск</span><span data-m="tt">Машина времени</span><span data-m="tun">Туннель</span><span data-m="settings">Настройки</span><span data-m="help">Справка</span><div class="themes" id="themes-top" title="Тема оформления"><span data-theme="graphite">Графит</span><span data-theme="light">Светлая</span><span data-theme="emerald">Изумруд</span></div></div>
+<div class="auth-bg" id="auth-overlay"><div class="auth-card" role="dialog" aria-label="Вход в MANTIS">
+  <div class="auth-hd">
+    <div class="frame"><img src="/assets/mantis-mascot.png" alt="MANTIS"></div>
+    <div style="min-width:0">
+      <div style="font-weight:700;letter-spacing:.06em;font-size:14px">MANTIS · Личный диск</div>
+      <div class="m mono" id="auth-sub" style="font-size:11.5px;margin-top:2px">Локальный ключ · Devnet</div>
+    </div>
+    <div class="themes" style="margin-left:auto" title="Тема оформления"><span data-theme="graphite">Графит</span><span data-theme="light">Светлая</span><span data-theme="emerald">Изумруд</span></div>
+  </div>
+  <div class="auth-bd">
+    <!-- Setup: Create or Restore -->
+    <div id="auth-setup" style="display:none">
+      <div class="auth-tabs">
+        <button class="btn pri" id="tab-create" type="button">Создать новый диск</button>
+        <button class="btn" id="tab-restore" type="button">Восстановить по 12 словам</button>
+      </div>
+      <form id="form-create" autocomplete="off">
+        <div class="fld"><label for="cr-pw">Мастер-пароль (минимум 6 символов)</label><div class="pw-wrap"><input class="inp" id="cr-pw" type="password" placeholder="Придумайте мастер-пароль"><button class="pw-eye" type="button" data-eye="cr-pw" title="Показать/скрыть">👁</button></div></div>
+        <div class="fld"><label for="cr-pw2">Повторите мастер-пароль</label><div class="pw-wrap"><input class="inp" id="cr-pw2" type="password" placeholder="Повторите пароль"><button class="pw-eye" type="button" data-eye="cr-pw2" title="Показать/скрыть">👁</button></div></div>
+        <div class="auth-err" id="cr-err"></div>
+        <button class="btn pri" id="cr-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Создать диск и получить 12 слов</button>
+      </form>
+      <form id="form-restore" style="display:none" autocomplete="off">
+        <div class="fld"><label for="rs-words">12 слов для восстановления (на английском)</label><textarea class="inp auth-ta" id="rs-words" placeholder="Введите 12 слов через пробел"></textarea></div>
+        <div class="fld"><label for="rs-pw">Новый мастер-пароль (минимум 6 символов)</label><div class="pw-wrap"><input class="inp" id="rs-pw" type="password" placeholder="Новый пароль для этого ПК"><button class="pw-eye" type="button" data-eye="rs-pw" title="Показать/скрыть">👁</button></div></div>
+        <div class="fld"><label for="rs-pw2">Повторите мастер-пароль</label><div class="pw-wrap"><input class="inp" id="rs-pw2" type="password" placeholder="Повторите пароль"><button class="pw-eye" type="button" data-eye="rs-pw2" title="Показать/скрыть">👁</button></div></div>
+        <div class="auth-err" id="rs-err"></div>
+        <button class="btn pri" id="rs-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Восстановить диск</button>
+      </form>
+    </div>
+
+    <!-- 12-word Seed Backup (shown ONCE after creation) -->
+    <div id="auth-seed" style="display:none">
+      <div class="seed-warn"><b>Важно:</b> Запиши эти 12 слов и сохрани в безопасном месте. Они показываются <b>только один раз</b> — без них доступ к диску и кошельку не восстановить.</div>
+      <div class="seed-grid" id="seed-grid"></div>
+      <div class="row" style="gap:8px;margin-bottom:6px">
+        <button class="btn" id="seed-copy" type="button" style="flex:1">Скопировать 12 слов</button>
+      </div>
+      <label class="seed-chk"><input type="checkbox" id="seed-ack"><span>Я записал 12 слов и спрятал их в безопасное место</span></label>
+      <button class="btn pri" id="seed-done" type="button" disabled style="width:100%;padding:8px">Открыть диск</button>
+    </div>
+
+    <!-- Unlock (subsequent launches) -->
+    <div id="auth-unlock" style="display:none">
+      <form id="form-unlock" autocomplete="off">
+        <div class="fld"><label for="ul-pw">Мастер-пароль</label><div class="pw-wrap"><input class="inp" id="ul-pw" type="password" placeholder="Введите мастер-пароль"><button class="pw-eye" type="button" data-eye="ul-pw" title="Показать/скрыть">👁</button></div></div>
+        <div class="auth-err" id="ul-err"></div>
+        <button class="btn pri" id="ul-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Открыть диск</button>
+      </form>
+    </div>
+  </div>
+</div></div>
+
+<div class="row menubar" id="menubar"><span data-m="files">Файл</span><span data-m="disks">Диск</span><span data-m="tt">Машина времени</span><span data-m="tun">Туннель</span><span data-m="settings">Настройки</span><span data-m="help">Справка</span><span data-m="lock" title="Заблокировать диск и стереть ключ из памяти">Заблокировать</span><div class="themes" id="themes-top" title="Тема оформления"><span data-theme="graphite">Графит</span><span data-theme="light">Светлая</span><span data-theme="emerald">Изумруд</span></div></div>
 
 <div class="row head">
   <div class="row guard" title="Страж тома: последняя постквантовая подпись манифеста">
@@ -558,7 +636,7 @@ document.querySelectorAll("[data-theme]").forEach(function(x){ x.onclick = funct
 var savedTheme = "graphite"; try { savedTheme = localStorage.getItem("mantis-theme") || "graphite"; } catch(e) {}
 setTheme(savedTheme);
 function showHelp(on){ $("help").classList.toggle("on", on); }
-document.querySelectorAll("#menubar > span").forEach(function(m){ m.onclick = function(){ if(m.dataset.m === "help"){ showHelp(true); } else { showHelp(false); showTab(m.dataset.m); } }; });
+document.querySelectorAll("#menubar > span").forEach(function(m){ m.onclick = function(){ if(m.dataset.m === "help"){ showHelp(true); } else if(m.dataset.m === "lock"){ lockVault(); } else { showHelp(false); showTab(m.dataset.m); } }; });
 $("help-close").onclick = function(){ showHelp(false); };
 $("help-x").onclick = function(){ showHelp(false); };
 $("help").onclick = function(e){ if(e.target.id === "help") showHelp(false); };
@@ -640,9 +718,129 @@ $("del-confirm").onclick = async function(){
 
 document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ showHelp(false); closeDeleteModal(); } });
 var qp = new URLSearchParams(location.search); if(qp.get("tab")) showTab(qp.get("tab"));
+var AUTH_UNLOCKED = false, SEED_TEMP = null;
+function showAuthScreen(mode, info){
+  $("auth-setup").style.display = mode === "setup" ? "block" : "none";
+  $("auth-seed").style.display = mode === "seed" ? "block" : "none";
+  $("auth-unlock").style.display = mode === "locked" ? "block" : "none";
+  var netLabel = (info && info.network === "mainnet") ? "Mainnet" : "Devnet";
+  if(mode === "locked" && info && info.pubkey){
+    $("auth-sub").textContent = "Кошелёк " + short(info.pubkey) + " · " + netLabel;
+  } else if(mode === "seed" && info && info.pubkey){
+    $("auth-sub").textContent = "Новый кошелёк " + short(info.pubkey) + " · " + netLabel;
+  } else {
+    $("auth-sub").textContent = "Первый запуск · " + netLabel;
+  }
+  document.body.classList.add("locked-ui");
+  $("auth-overlay").classList.add("on");
+  if(mode === "locked") setTimeout(function(){ $("ul-pw").focus(); }, 40);
+  if(mode === "setup") setTimeout(function(){ $("cr-pw").focus(); }, 40);
+}
+function enterWorkspace(){
+  AUTH_UNLOCKED = true;
+  if(SEED_TEMP){ SEED_TEMP = null; }
+  $("seed-grid").innerHTML = "";
+  $("seed-ack").checked = false;
+  $("seed-done").disabled = true;
+  $("ul-pw").value = ""; $("cr-pw").value = ""; $("cr-pw2").value = "";
+  $("rs-words").value = ""; $("rs-pw").value = ""; $("rs-pw2").value = "";
+  $("auth-overlay").classList.remove("on");
+  document.body.classList.remove("locked-ui");
+  log("MANTIS разблокирован");
+  refresh();
+}
+async function lockVault(){
+  try {
+    var r = await api("/api/auth/lock", {});
+    AUTH_UNLOCKED = false;
+    ST = null; SNAPS = [];
+    showAuthScreen(r.state === "setup" ? "setup" : "locked", r);
+  } catch(e){ log("Ошибка блокировки: " + e); }
+}
+document.querySelectorAll("[data-eye]").forEach(function(b){
+  b.onclick = function(){ var inp = $(b.dataset.eye); if(!inp) return; inp.type = inp.type === "password" ? "text" : "password"; };
+});
+$("tab-create").onclick = function(){
+  $("tab-create").className = "btn pri"; $("tab-restore").className = "btn";
+  $("form-create").style.display = "block"; $("form-restore").style.display = "none";
+  $("cr-err").textContent = "";
+};
+$("tab-restore").onclick = function(){
+  $("tab-restore").className = "btn pri"; $("tab-create").className = "btn";
+  $("form-restore").style.display = "block"; $("form-create").style.display = "none";
+  $("rs-err").textContent = "";
+};
+$("form-create").onsubmit = async function(e){
+  e.preventDefault();
+  $("cr-err").textContent = "";
+  var pw = $("cr-pw").value, pw2 = $("cr-pw2").value;
+  if(pw.length < 6){ $("cr-err").textContent = "Мастер-пароль должен быть не короче 6 символов"; return; }
+  if(pw !== pw2){ $("cr-err").textContent = "Пароли не совпадают"; return; }
+  $("cr-submit").disabled = true; $("cr-submit").textContent = "Создаём кошелёк…";
+  try {
+    var r = await api("/api/auth/create", {password: pw, confirm_password: pw2});
+    if(r.ok && Array.isArray(r.mnemonic)){
+      SEED_TEMP = r.mnemonic.slice();
+      $("seed-grid").innerHTML = SEED_TEMP.map(function(w, i){ return '<div class="seed-cell"><span>' + (i + 1) + '.</span><b>' + esc(w) + '</b></div>'; }).join("");
+      $("seed-ack").checked = false;
+      $("seed-done").disabled = true;
+      showAuthScreen("seed", {pubkey: r.pubkey, network: "devnet"});
+    } else {
+      $("cr-err").textContent = r.error || "Не удалось создать диск";
+    }
+  } catch(err){ $("cr-err").textContent = "Ошибка связи: " + err; }
+  finally { $("cr-submit").disabled = false; $("cr-submit").textContent = "Создать диск и получить 12 слов"; }
+};
+$("seed-copy").onclick = async function(){
+  if(!SEED_TEMP) return;
+  var phrase = SEED_TEMP.join(" ");
+  var ok = false;
+  try { if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(phrase); ok = true; } } catch(e) {}
+  if(!ok) ok = copyFallback(phrase);
+  var b = $("seed-copy"); b.textContent = ok ? "Скопировано ✓" : "Не вышло"; b.classList.add("done");
+  setTimeout(function(){ b.textContent = "Скопировать 12 слов"; b.classList.remove("done"); }, 1500);
+};
+$("seed-ack").onchange = function(){ $("seed-done").disabled = !this.checked; };
+$("seed-done").onclick = function(){ if($("seed-ack").checked) enterWorkspace(); };
+
+$("form-restore").onsubmit = async function(e){
+  e.preventDefault();
+  $("rs-err").textContent = "";
+  var mn = $("rs-words").value.trim(), pw = $("rs-pw").value, pw2 = $("rs-pw2").value;
+  if(!mn){ $("rs-err").textContent = "Введите 12 слов"; return; }
+  if(pw.length < 6){ $("rs-err").textContent = "Мастер-пароль должен быть не короче 6 символов"; return; }
+  if(pw !== pw2){ $("rs-err").textContent = "Пароли не совпадают"; return; }
+  $("rs-submit").disabled = true; $("rs-submit").textContent = "Восстанавливаем…";
+  try {
+    var r = await api("/api/auth/restore", {mnemonic: mn, password: pw, confirm_password: pw2});
+    if(r.ok){ enterWorkspace(); }
+    else { $("rs-err").textContent = r.error || "Не удалось восстановить диск"; }
+  } catch(err){ $("rs-err").textContent = "Ошибка связи: " + err; }
+  finally { $("rs-submit").disabled = false; $("rs-submit").textContent = "Восстановить диск"; }
+};
+$("form-unlock").onsubmit = async function(e){
+  e.preventDefault();
+  $("ul-err").textContent = "";
+  var pw = $("ul-pw").value;
+  if(!pw){ $("ul-err").textContent = "Введите мастер-пароль"; return; }
+  $("ul-submit").disabled = true; $("ul-submit").textContent = "Открываем…";
+  try {
+    var r = await api("/api/auth/unlock", {password: pw});
+    if(r.ok){ enterWorkspace(); }
+    else { $("ul-err").textContent = r.error || "Неверный мастер-пароль"; $("ul-pw").select(); }
+  } catch(err){ $("ul-err").textContent = "Ошибка связи: " + err; }
+  finally { $("ul-submit").disabled = false; $("ul-submit").textContent = "Открыть диск"; }
+};
+async function checkAuth(){
+  try {
+    var st = await api("/api/auth/state");
+    if(st.state === "unlocked"){ enterWorkspace(); }
+    else { showAuthScreen(st.state, st); }
+  } catch(e){ log("Ошибка связи с локальным сервером: " + e); }
+}
 log("MANTIS запущен");
-refresh();
-setInterval(refresh, 15000);
+checkAuth();
+setInterval(function(){ if(AUTH_UNLOCKED) refresh(); }, 15000);
 </script>
 </body>
 </html>
