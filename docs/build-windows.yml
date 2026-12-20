@@ -1,0 +1,107 @@
+name: Build MANTIS Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mantis/**"
+      - "assets/**"
+      - "mantis.spec"
+      - "requirements-windows.txt"
+      - ".github/workflows/build-windows.yml"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Windows dependencies + PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-windows.txt pyinstaller
+
+      - name: Smoke test mantis-pq.exe natively on Windows (keygen, sign, verify, 1-byte tamper)
+        shell: python
+        run: |
+          import json, subprocess, tempfile
+          from pathlib import Path
+
+          exe = Path("mantis/bin/mantis-pq.exe").resolve()
+          assert exe.is_file(), f"Missing {exe}"
+          with tempfile.TemporaryDirectory() as td:
+              kf = Path(td) / "win-test.key"
+              kg = json.loads(subprocess.check_output([str(exe), "keygen", str(kf)], text=True))
+              print("Windows keygen OK:", kg)
+
+              msg = "0123456789abcdef" * 4
+              sg = json.loads(subprocess.check_output([str(exe), "sign", str(kf), msg], text=True))
+              wire_hex = sg["wire_sig_hex"]
+              print("Windows sign OK:", sg["algorithm"], "wire_bytes=", sg["wire_sig_bytes"], "ms=", sg["sign_ms"])
+
+              vr = json.loads(subprocess.check_output([str(exe), "verify", str(kf), msg, wire_hex], text=True))
+              assert vr["valid"] is True, f"Valid sig failed on Windows: {vr}"
+              print("Windows verify OK:", vr)
+
+              bad_msg = ("ff" if not msg.startswith("ff") else "00") + msg[2:]
+              vr_bad_msg = json.loads(subprocess.check_output([str(exe), "verify", str(kf), bad_msg, wire_hex], text=True))
+              assert vr_bad_msg["valid"] is False, "1-byte message tamper NOT caught on Windows!"
+              print("Windows 1-byte message tamper caught OK")
+
+              sig_bytes = bytearray.fromhex(wire_hex)
+              sig_bytes[-1] ^= 0x01
+              vr_bad_sig = json.loads(subprocess.check_output([str(exe), "verify", str(kf), msg, sig_bytes.hex()], text=True))
+              assert vr_bad_sig["valid"] is False, "1-byte sig tamper NOT caught on Windows!"
+              print("Windows 1-byte signature tamper caught OK")
+
+      - name: Smoke test vault_auth + pq_signer on Windows
+        shell: python
+        env:
+          PYTHONPATH: mantis
+        run: |
+          import tempfile
+          from pathlib import Path
+          from pq_signer import PqSigner, find_pq_binary
+          from vault_auth import generate_mnemonic_12, mnemonic_to_keypair, save_encrypted_vault, decrypt_vault
+
+          b = find_pq_binary()
+          assert b is not None and b.name == "mantis-pq.exe", f"Wrong binary: {b}"
+          words = generate_mnemonic_12()
+          kp1 = mnemonic_to_keypair(words)
+          kp2 = mnemonic_to_keypair(" ".join(words))
+          assert kp1.pubkey_b58 == kp2.pubkey_b58
+          with tempfile.TemporaryDirectory() as td:
+              vp = Path(td) / "vault.enc.json"
+              save_encrypted_vault(kp1, "win-smoke-pass", vp)
+              kp3 = decrypt_vault(vp, "win-smoke-pass")
+              assert kp3.pubkey_b58 == kp1.pubkey_b58
+              signer = PqSigner(key_path=Path(td) / "pq.key")
+              m = {"v": 1, "rev": 1, "files": {}}
+              sr = signer.sign_manifest(m)
+              assert signer.verify_manifest(m, sr.wire_sig).valid is True
+          print("Windows Python vault_auth + pq_signer smoke test OK!")
+
+      - name: Build standalone MANTIS.exe with PyInstaller
+        run: pyinstaller --clean --noconfirm mantis.spec
+
+      - name: Verify dist/MANTIS.exe & print size + SHA-256
+        shell: pwsh
+        run: |
+          $exe = Get-Item "dist\MANTIS.exe"
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          Write-Host ("Built MANTIS.exe: {0:N2} MB ({1} bytes)" -f ($exe.Length / 1MB), $exe.Length)
+          Write-Host ("SHA-256: {0}" -f $hash)
+
+      - name: Upload MANTIS.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MANTIS-windows-x64
+          path: dist/MANTIS.exe
+          retention-days: 30

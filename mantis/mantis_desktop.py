@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""MANTIS desktop launcher: standalone app window + system tray icon.
-
-Starts the local panel server, opens it in its own window (pywebview on the
-main thread if installed, otherwise a Chromium/Edge "app mode" window, otherwise
-the default browser) and puts the full-color mantis in the system tray (pystray).
-"""
+"""MANTIS desktop launcher: standalone app window + system tray icon (PyInstaller --windowed safe)."""
 from __future__ import annotations
 
 import argparse
@@ -13,13 +8,54 @@ import shutil
 import subprocess
 import sys
 import threading
+import traceback
 import webbrowser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ICON_CANDIDATES = [HERE / "assets" / "mantis-mascot.png", HERE.parent / "assets" / "mantis-mascot.png"]
-ICON_PATH = next((p for p in ICON_CANDIDATES if p.exists()), ICON_CANDIDATES[0])
+_MEIPASS = Path(getattr(sys, "_MEIPASS", "")) if getattr(sys, "_MEIPASS", None) else None
+_ICON_ROOTS = ([_MEIPASS] if _MEIPASS is not None else []) + [HERE, HERE.parent]
+ICON_CANDIDATES = [r / "assets" / "mantis-mascot.png" for r in _ICON_ROOTS]
+ICON_PATH = next((p for p in ICON_CANDIDATES if p.is_file()), ICON_CANDIDATES[0])
 WINDOW_SIZE = (1280, 820)
+DEBUG = os.environ.get("MANTIS_DEBUG") == "1"
+
+
+def _log(msg: str) -> None:
+    if DEBUG and sys.stdout is not None:
+        try:
+            print(msg, flush=True)
+        except Exception:
+            pass
+
+
+def _show_fatal_error(exc: BaseException) -> None:
+    try:
+        from vault_auth import default_data_dir
+        log_dir = default_data_dir()
+    except Exception:
+        log_dir = Path.home() / ".mantis"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_file = log_dir / "mantis.log"
+    try:
+        with log_file.open("a", encoding="utf-8") as fh:
+            fh.write("\n--- MANTIS fatal error ---\n")
+            traceback.print_exception(type(exc), exc, exc.__traceback__, file=fh)
+    except Exception:
+        pass
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(
+                0,
+                f"Не удалось запустить MANTIS:\n{exc}\n\nПодробности записаны в:\n{log_file}",
+                "MANTIS — ошибка запуска",
+                0x10,
+            )
+        except Exception:
+            pass
+    elif sys.stderr is not None:
+        traceback.print_exception(type(exc), exc, exc.__traceback__)
 
 
 def build_drive(network: str, master_key: str):
@@ -31,9 +67,9 @@ def build_drive(network: str, master_key: str):
     try:
         from pq_signer import PqSigner
         pq = PqSigner()
-        print(f"[mantis] Falcon-512 PQ signer active: {pq.bin_path}")
-    except Exception as exc:  # PQ helper binary not built yet
-        print(f"[mantis] Falcon-512 helper unavailable ({exc}); running without PQ signatures")
+        _log(f"[mantis] Falcon-512 PQ signer active: {pq.bin_path}")
+    except Exception as exc:
+        _log(f"[mantis] Falcon-512 helper unavailable ({exc}); running without PQ signatures")
         pq = None
 
     keypair_path = Path(os.environ.get("MANTIS_KEYPAIR", str(HERE / f"{network}-keypair.json")))
@@ -53,6 +89,7 @@ def find_app_browser() -> str | None:
             return path
     for p in (
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     ):
         if Path(p).exists():
@@ -61,20 +98,23 @@ def find_app_browser() -> str | None:
 
 
 def open_browser_window(url: str) -> None:
-    """Open the UI in Edge/Chrome app-mode or default browser (thread-safe)."""
     browser = find_app_browser()
     if browser:
-        subprocess.Popen([browser, f"--app={url}", f"--window-size={WINDOW_SIZE[0]},{WINDOW_SIZE[1]}"])
+        kwargs = {}
+        if sys.platform == "win32":
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        subprocess.Popen([browser, f"--app={url}", f"--window-size={WINDOW_SIZE[0]},{WINDOW_SIZE[1]}"], **kwargs)
     else:
         webbrowser.open(url)
 
 
 def create_tray_icon(url: str, stop_event: threading.Event, webview_window=None):
-    """Build the full-color mantis tray icon, or return None if pystray is missing."""
     try:
         import pystray
         from PIL import Image
     except ImportError:
+        return None
+    if not ICON_PATH.is_file():
         return None
 
     image = Image.open(ICON_PATH).convert("RGBA")
@@ -110,7 +150,7 @@ def create_tray_icon(url: str, stop_event: threading.Event, webview_window=None)
     )
 
 
-def main() -> int:
+def _run_app() -> int:
     ap = argparse.ArgumentParser(description="MANTIS desktop app + tray")
     ap.add_argument("--network", choices=["devnet", "mainnet"], default=os.environ.get("MANTIS_NETWORK", "devnet"))
     ap.add_argument("--port", type=int, default=int(os.environ.get("MANTIS_PANEL_PORT", "8765")))
@@ -133,15 +173,19 @@ def main() -> int:
     )
     if drive is not None:
         panel.refresh_balance()
-    url = panel.start()
-    print(f"[mantis] {args.network} · panel at {url}")
+    try:
+        url = panel.start()
+    except OSError:
+        panel.port = 0
+        url = panel.start()
+    _log(f"[mantis] {args.network} · panel at {url}")
 
     stop = threading.Event()
     tray_icon = None
     try:
         if not args.no_window:
             try:
-                import webview  # pywebview MUST run on the main thread on Windows
+                import webview
             except ImportError:
                 webview = None
 
@@ -165,7 +209,6 @@ def main() -> int:
         if tray_icon is not None:
             tray_icon.run()
         else:
-            print("[mantis] pystray not installed: no tray icon, press Ctrl+C to quit")
             stop.wait()
     except KeyboardInterrupt:
         pass
@@ -177,6 +220,14 @@ def main() -> int:
                 pass
         panel.stop()
     return 0
+
+
+def main() -> int:
+    try:
+        return _run_app()
+    except Exception as exc:
+        _show_fatal_error(exc)
+        return 1
 
 
 if __name__ == "__main__":
