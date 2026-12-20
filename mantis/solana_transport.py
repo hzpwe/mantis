@@ -230,14 +230,25 @@ class SolanaDevnetTransport:
         max_workers: int = 6,
         batch_size: int = 36,
         blockhash_ttl_s: float = 15.0,
+        progress_cb=None,
     ) -> list[tuple[str, int]]:
         if not memos:
             return []
         results: list[Optional[tuple[str, int]]] = [None] * len(memos)
+        tun = getattr(self, "tun", None)
+        paced = tun is not None and not getattr(tun, "has_dedicated_rpc", True)
+        pace_s = 0.0
+        if paced:
+            max_workers = min(max_workers, 3)
+            batch_size = min(batch_size, 18)
+            pace_s = 0.75
         bh = self.get_latest_blockhash()
         bh_fetched_at = time.monotonic()
 
         for batch_start in range(0, len(memos), batch_size):
+            rl_before = getattr(tun, "rate_limit_hits", 0) if tun is not None else 0
+            if paced and batch_start > 0:
+                time.sleep(pace_s)
             batch_indices = list(range(batch_start, min(batch_start + batch_size, len(memos))))
             pending_indices = list(batch_indices)
 
@@ -257,16 +268,31 @@ class SolanaDevnetTransport:
                         sig, tx_sz = fut.result()
                         results[idx] = (sig, tx_sz)
                         batch_sigs[idx] = sig
+                        if progress_cb is not None:
+                            try:
+                                progress_cb("sending", sum(1 for r in results if r is not None), len(memos))
+                            except Exception:
+                                pass
 
                 unconfirmed = self.confirm_signatures(
                     list(batch_sigs.values()),
                     timeout_s=35.0 if resend_round < 2 else 60.0,
                     raise_on_timeout=(resend_round == 2),
                 )
+                if progress_cb is not None:
+                    try:
+                        progress_cb("confirming", batch_start + len(batch_indices) - len(unconfirmed or []), len(memos))
+                    except Exception:
+                        pass
                 if not unconfirmed:
                     break
                 unconf_set = set(unconfirmed)
                 pending_indices = [idx for idx, sig in batch_sigs.items() if sig in unconf_set]
+            if paced and tun is not None:
+                if getattr(tun, "rate_limit_hits", 0) > rl_before:
+                    pace_s = min(pace_s * 2, 8.0)
+                else:
+                    pace_s = max(0.75, pace_s * 0.85)
 
         return [r for r in results if r is not None]
 

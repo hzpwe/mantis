@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import random
 import threading
 import time
 from dataclasses import dataclass, field
@@ -67,10 +68,16 @@ class MantisTun:
         fee_mode: str = "cheap",
         timeout: float = 12.0,
         network: str = "devnet",
+        custom_rpc_url: Optional[str] = None,
     ):
         self.network: str = "mainnet" if network == "mainnet" else "devnet"
+        custom = (custom_rpc_url or "").strip()
         if nodes is None:
             nodes = self.default_nodes_for_network(self.network)
+            if custom.startswith(("http://", "https://")):
+                nodes.insert(0, RpcNode(name="Custom RPC", url=custom))
+        self.has_dedicated_rpc: bool = bool(custom) or bool(os.environ.get("HELIUS_API_KEY", "").strip()) or any("helius" in n.url for n in nodes)
+        self.rate_limit_hits: int = 0
         if not nodes:
             raise ValueError("MantisTun requires at least one RPC node")
         self.nodes: list[RpcNode] = nodes
@@ -167,7 +174,7 @@ class MantisTun:
                     self.active_idx = best
         return [n.public_dict() for n in self.nodes]
 
-    def rpc_call(self, method: str, params: list[Any], retries_per_node: int = 2, max_rounds: int = 3) -> Any:
+    def rpc_call(self, method: str, params: list[Any], retries_per_node: int = 2, max_rounds: int = 5) -> Any:
         """Execute JSON-RPC call on active node; automatically fail over to next nodes on error/429/timeout."""
         n_nodes = len(self.nodes)
         start_idx = self.active_idx
@@ -176,24 +183,40 @@ class MantisTun:
         failed_from_name: Optional[str] = None
         failed_reason: Optional[str] = None
 
+        backoffs = [1.5, 3.0, 6.0, 10.0, 10.0]
+        round_rate_limited = False
         for round_idx in range(max_rounds):
             if round_idx > 0:
-                time.sleep(min(0.6 * (2 ** (round_idx - 1)), 3.0))
+                if round_rate_limited:
+                    time.sleep(backoffs[min(round_idx - 1, len(backoffs) - 1)] + random.uniform(0, 0.4))
+                else:
+                    time.sleep(min(0.6 * (2 ** (round_idx - 1)), 3.0))
+            round_rate_limited = False
             for offset in range(n_nodes):
                 idx = (start_idx + offset) % n_nodes
                 node = self.nodes[idx]
                 payload = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
 
+                node_rate_limited = False
                 for attempt in range(retries_per_node):
                     t0 = time.perf_counter()
                     try:
                         resp = self.session.post(node.url, json=payload, timeout=self.timeout)
                         rtt_ms = (time.perf_counter() - t0) * 1000.0
                         if resp.status_code == 429:
-                            last_err = "HTTP 429 rate-limited"
+                            last_err = "Rate-limited (auto-pacing)"
                             node.last_error = last_err
+                            node_rate_limited = True
+                            round_rate_limited = True
+                            with self._lock:
+                                self.rate_limit_hits += 1
                             if attempt < retries_per_node - 1:
-                                time.sleep(0.35 * (attempt + 1))
+                                ra = resp.headers.get("Retry-After")
+                                try:
+                                    wait = float(ra) if ra else backoffs[attempt] + random.uniform(0, 0.4)
+                                except ValueError:
+                                    wait = backoffs[attempt]
+                                time.sleep(min(max(wait, 0.5), 12.0))
                                 continue
                             break
                         resp.raise_for_status()
@@ -240,8 +263,9 @@ class MantisTun:
                         if attempt < retries_per_node - 1:
                             time.sleep(0.15)
 
-                # Node failed all attempts -> mark unhealthy & begin failover
-                node.healthy = False
+                # Node failed all attempts -> begin failover (429 = slow down, not an outage)
+                if not node_rate_limited:
+                    node.healthy = False
                 node.fail_count += 1
                 if failover_t0 is None:
                     failover_t0 = time.perf_counter()

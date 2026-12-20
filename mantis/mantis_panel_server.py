@@ -102,7 +102,7 @@ def _unique_download_path(downloads_dir: Path, filename: str) -> Path:
         i += 1
 
 
-DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False}
+DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False, "custom_rpc": ""}
 
 
 def settings_file_path(data_dir: Optional[Path] = None) -> Path:
@@ -121,6 +121,8 @@ def load_settings(data_dir: Optional[Path] = None) -> dict[str, Any]:
                     out["network"] = raw["network"]
                 if isinstance(raw.get("tour_seen"), bool):
                     out["tour_seen"] = raw["tour_seen"]
+                if isinstance(raw.get("custom_rpc"), str):
+                    out["custom_rpc"] = raw["custom_rpc"].strip()
         except Exception:
             pass
     return out
@@ -132,6 +134,8 @@ def save_settings(data_dir: Optional[Path], updates: dict[str, Any]) -> dict[str
         cur["network"] = updates["network"]
     if "tour_seen" in updates:
         cur["tour_seen"] = bool(updates["tour_seen"])
+    if "custom_rpc" in updates:
+        cur["custom_rpc"] = str(updates["custom_rpc"] or "").strip()
     fp = settings_file_path(data_dir)
     fp.parent.mkdir(parents=True, exist_ok=True)
     tmp = fp.with_suffix(".json.tmp")
@@ -162,8 +166,39 @@ class MantisPanelServer:
         self._drive_factory = drive_factory or self._default_drive_factory
         self._auth_lock = threading.Lock()
         self._cached_balance_sol: float = 0.0
+        self._prog_lock = threading.Lock()
+        self.upload_progress: dict[str, Any] = self._idle_progress()
         self._server: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
+
+    @staticmethod
+    def _idle_progress() -> dict[str, Any]:
+        return {"active": False, "stage": "idle", "filename": "", "bytes_total": 0, "sectors_done": 0,
+                "sectors_total": 0, "pct": 0, "speed_kbps": 0.0, "eta_sec": 0.0, "started_at": 0.0, "error": None}
+
+    def progress_snapshot(self) -> dict[str, Any]:
+        with self._prog_lock:
+            return dict(self.upload_progress)
+
+    def _progress_update(self, stage: str, done: int, total: int) -> None:
+        import time as _t
+        with self._prog_lock:
+            p = self.upload_progress
+            p["stage"] = stage
+            if total:
+                p["sectors_total"] = int(total)
+                p["sectors_done"] = int(min(done, total))
+            st, dn = p["sectors_total"], p["sectors_done"]
+            frac = (dn / st) if st else 0.0
+            weight = {"encrypting": 0.02, "sending": 0.05 + 0.85 * frac, "confirming": 0.05 + 0.85 * frac, "signing": 0.92}.get(stage, frac)
+            if stage == "confirming" and st and dn >= st:
+                weight = 0.96
+            p["pct"] = max(p["pct"], int(round(weight * 100)))
+            el = max(0.001, _t.time() - p["started_at"])
+            bytes_done = p["bytes_total"] * frac
+            p["speed_kbps"] = round(bytes_done / 1024.0 / el, 1)
+            rate = dn / el if dn else 0.0
+            p["eta_sec"] = round((st - dn) / rate, 1) if rate > 0 and st > dn else 0.0
 
     def _default_drive_factory(self, kp: Keypair, master_key: str, network: str) -> MantisDrive:
         os.environ["MANTIS_NETWORK"] = network
@@ -172,7 +207,7 @@ class MantisPanelServer:
             pq = PqSigner(key_path=self.data_dir / "pq-falcon512.key")
         except Exception:
             pq = None
-        tun = MantisTun(fee_mode="cheap", timeout=15.0, network=network)
+        tun = MantisTun(fee_mode="cheap", timeout=15.0, network=network, custom_rpc_url=self._settings.get("custom_rpc") or None)
         tun.probe_all(select_best=True)
         transport = SolanaDevnetTransport(kp, tun=tun)
         drive = MantisDrive(transport, master_key, pq_signer=pq)
@@ -190,6 +225,8 @@ class MantisPanelServer:
                 "pubkey": self.drive.transport.keypair.pubkey_b58,
                 "network": self.network,
             "tour_seen": bool(self._settings.get("tour_seen", False)),
+            "custom_rpc_set": bool(self._settings.get("custom_rpc")),
+            "dedicated_rpc": bool(getattr(self.drive.transport.tun, "has_dedicated_rpc", False)),
                 "has_legacy_keypair": False,
             }
         meta = read_vault_metadata(self.vault_path)
@@ -238,7 +275,7 @@ class MantisPanelServer:
                 old = self.drive
                 kp = old.transport.keypair
                 fee_mode = old.transport.tun.fee_mode
-                tun = MantisTun(fee_mode=fee_mode, timeout=15.0, network=target_network)
+                tun = MantisTun(fee_mode=fee_mode, timeout=15.0, network=target_network, custom_rpc_url=self._settings.get("custom_rpc") or None)
                 try:
                     tun.probe_all(select_best=True)
                 except Exception as exc:
@@ -379,6 +416,10 @@ class MantisPanelServer:
                     self.wfile.write(raw)
                 elif parsed.path == "/api/auth/state":
                     self._send_json(panel_ref.auth_state_dict())
+                elif parsed.path == "/api/upload-progress":
+                    if not self._require_unlocked():
+                        return
+                    self._send_json({"ok": True, **panel_ref.progress_snapshot()})
                 elif parsed.path == "/api/status":
                     if not self._require_unlocked():
                         return
@@ -539,9 +580,28 @@ class MantisPanelServer:
                         payload: bytes | int = base64.b64decode(data["content_b64"])
                     else:
                         payload = int(data.get("size_bytes", 0))
-                    res = panel_ref.drive.upload_with_guard(
-                        fname, payload, confirm_heavy=confirm_heavy, override_limit=override_limit
-                    )
+                    import time as _tm
+                    with panel_ref._prog_lock:
+                        panel_ref.upload_progress = panel_ref._idle_progress()
+                        panel_ref.upload_progress.update({"active": True, "stage": "encrypting", "filename": fname,
+                            "bytes_total": len(payload) if isinstance(payload, bytes) else int(payload), "started_at": _tm.time()})
+                    panel_ref.drive.progress_cb = panel_ref._progress_update
+                    try:
+                        res = panel_ref.drive.upload_with_guard(
+                            fname, payload, confirm_heavy=confirm_heavy, override_limit=override_limit
+                        )
+                    except Exception as exc:
+                        with panel_ref._prog_lock:
+                            panel_ref.upload_progress.update({"active": False, "stage": "error", "error": str(exc)})
+                        raise
+                    finally:
+                        panel_ref.drive.progress_cb = None
+                    with panel_ref._prog_lock:
+                        if res.get("ok"):
+                            pp = panel_ref.upload_progress
+                            pp.update({"active": False, "stage": "done", "pct": 100, "sectors_done": pp["sectors_total"], "eta_sec": 0.0})
+                        else:
+                            panel_ref.upload_progress.update({"active": False, "stage": "error", "error": str(res.get("message") or res.get("status") or "Upload not sent")})
                     if res.get("ok"):
                         panel_ref.refresh_balance()
                     code = 200 if res.get("ok") else (413 if res.get("status") == "blocked" else 409)
@@ -580,6 +640,10 @@ class MantisPanelServer:
                     })
                 elif parsed.path == "/api/refresh":
                     import time as _t
+                    try:
+                        panel_ref.drive.transport.tun.probe_all(select_best=True)
+                    except Exception:
+                        pass
                     try:
                         lam = panel_ref.drive.transport.get_balance()
                         panel_ref._cached_balance_sol = lam / LAMPORTS_PER_SOL
@@ -668,6 +732,21 @@ class MantisPanelServer:
                         self._send_json({"ok": False, "error": f"Failed to switch network: {exc}"}, code=500)
                         return
                     self._send_json(res)
+                elif parsed.path == "/api/custom-rpc":
+                    url = str(data.get("url") or "").strip()
+                    if url and not url.startswith(("https://", "http://")):
+                        self._send_json({"ok": False, "error": "RPC URL must start with https://"}, code=400)
+                        return
+                    panel_ref._settings = save_settings(panel_ref.data_dir, {"custom_rpc": url})
+                    try:
+                        old_tun = panel_ref.drive.transport.tun
+                        nt = MantisTun(fee_mode=old_tun.fee_mode, timeout=15.0, network=panel_ref.network, custom_rpc_url=url or None)
+                        nt.probe_all(select_best=True)
+                        panel_ref.drive.transport.tun = nt
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Saved, but RPC probe failed: {exc}"}, code=502)
+                        return
+                    self._send_json({"ok": True, "custom_rpc_set": bool(url), "dedicated_rpc": nt.has_dedicated_rpc})
                 elif parsed.path == "/api/tour-seen":
                     seen = bool(data.get("seen", True))
                     panel_ref._settings = save_settings(panel_ref.data_dir, {"tour_seen": seen})

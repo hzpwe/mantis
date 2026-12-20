@@ -124,6 +124,7 @@ class MantisDrive:
         self.last_write_bps: float = 0.0
         self.latest_pq_verified: bool = False
         self.latest_pq_verify_ms: float = 0.0
+        self.progress_cb = None
 
     def local_cache_bytes(self) -> int:
         return sum(len(buf) for buf in self._file_cache.values())
@@ -351,9 +352,19 @@ class MantisDrive:
 
         file_id = os.urandom(8)
         fid_hex = file_id.hex()
+        cb = self.progress_cb
+        def _p(stage, done, total):
+            if cb is not None:
+                try:
+                    cb(stage, done, total)
+                except Exception:
+                    pass
+        _p("encrypting", 0, 0)
         payload, cmp_mode = compress_payload(data)
         sector_memos = self.crypto.encrypt_sectors(file_id, payload)
-        sector_results = self.transport.send_memos_parallel(sector_memos)
+        n_sec = len(sector_memos)
+        _p("sending", 0, n_sec)
+        sector_results = self.transport.send_memos_parallel(sector_memos, progress_cb=(lambda st, d, t: _p(st, d, n_sec)))
         sector_sigs = [sig for sig, _sz in sector_results]
         sector_tx_sizes = [sz for _sig, sz in sector_results]
 
@@ -395,6 +406,7 @@ class MantisDrive:
         pq_sign_ms = 0.0
         pq_digest_hex: Optional[str] = None
         pq_wire_sig: Optional[bytes] = None
+        _p("signing", n_sec, n_sec)
         if self.pq_signer is not None:
             pq_res = self.pq_signer.sign_manifest(new_manifest)
             pq_sign_ms = pq_res.sign_ms
@@ -402,6 +414,7 @@ class MantisDrive:
             pq_wire_sig = pq_res.wire_sig
             extra_memos.append(self.crypto.encrypt_pq_sig(pq_res.manifest_sha256, pq_res.wire_sig))
 
+        _p("confirming", n_sec, n_sec)
         extra_results = self.transport.send_memos_parallel(extra_memos)
         manifest_sig, _manifest_tx_size = extra_results[0]
         pq_sig_tx = extra_results[1][0] if len(extra_results) > 1 else None
