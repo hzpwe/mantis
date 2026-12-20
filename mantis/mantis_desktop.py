@@ -31,6 +31,7 @@ def build_drive(network: str, master_key: str):
     try:
         from pq_signer import PqSigner
         pq = PqSigner()
+        print(f"[mantis] Falcon-512 PQ signer active: {pq.bin_path}")
     except Exception as exc:  # PQ helper binary not built yet
         print(f"[mantis] Falcon-512 helper unavailable ({exc}); running without PQ signatures")
         pq = None
