@@ -112,8 +112,12 @@ body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
 .seed-chk input{margin-top:2px;cursor:pointer}
 .auth-ta{width:100%;min-height:74px;resize:vertical;font-family:var(--mono);font-size:12.5px;line-height:1.45}
 body.locked-ui .menubar,body.locked-ui .head,body.locked-ui .tabs,body.locked-ui .ruler-wrap,body.locked-ui .banner,body.locked-ui .main,body.locked-ui .st{visibility:hidden;pointer-events:none}
-.toast{position:fixed;right:16px;bottom:34px;z-index:40;display:none;align-items:center;gap:10px;max-width:560px;background:var(--s1);border:1px solid var(--ok);border-radius:6px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-.toast.on{display:flex}
+#saved-toast{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:20px!important;transform:translateX(-50%)!important;z-index:9999;display:none;align-items:center;justify-content:space-between;gap:14px;width:auto;min-width:340px;max-width:min(640px,calc(100vw - 32px));margin:0;box-sizing:border-box;background:var(--s1);border:1px solid var(--ok);border-radius:6px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#saved-toast.on{display:flex}
+#saved-toast .tx{min-width:0;flex:1 1 auto;overflow:hidden}
+#saved-toast .tx div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#saved-toast .ac{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+#saved-x{cursor:pointer;padding:2px 8px;border:1px solid var(--b2,#555);border-radius:4px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -295,7 +299,7 @@ body.locked-ui .menubar,body.locked-ui .head,body.locked-ui .tabs,body.locked-ui
   </div>
   <div class="mf"><button class="btn" id="del-cancel">Отмена</button><button class="btn danger" id="del-confirm">Удалить</button></div>
 </div></div>
-<div class="toast" id="saved-toast"><div style="min-width:0"><div id="saved-name" style="font-weight:600"></div><div id="saved-path" class="m mono" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div></div><button class="btn sm pri" id="saved-open" type="button">Открыть папку</button><span id="saved-x" style="cursor:pointer;margin-left:4px" class="m">✕</span></div>
+<div id="saved-toast" role="status"><div class="tx"><div id="saved-name" style="font-weight:600"></div><div id="saved-path" class="m mono" style="font-size:11px"></div></div><div class="ac"><button class="btn sm pri" id="saved-open" type="button">Открыть папку</button><span id="saved-x" class="m" title="Закрыть">✕</span></div></div>
 <div class="row st"><span id="sb-ready">Готово</span>|<span id="sb-drive">Том M:\</span>|<span><span id="sb-addr" class="mono">—</span><button class="btn cp" data-copy-pk title="Скопировать адрес кошелька">Копировать</button></span>|<span id="sb-net">Сеть: —</span>|<span id="sb-bal">Баланс: —</span>|<span id="sb-tun">Туннель: —</span>|<span id="sb-pq">Falcon-512</span>|<span>Лимит 25 МБ</span></div>
 
 <script>
