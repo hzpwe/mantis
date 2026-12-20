@@ -283,6 +283,32 @@ class MantisPanelServer:
                         "files": st["files"],
                         "status": st,
                     })
+                elif parsed.path == "/api/refresh":
+                    import time as _t
+                    try:
+                        lam = panel_ref.drive.transport.get_balance()
+                        panel_ref._cached_balance_sol = lam / LAMPORTS_PER_SOL
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Сеть Solana не ответила: {exc}"}, code=502)
+                        return
+                    sync_err = None
+                    if not panel_ref.drive.crypto.wiped:
+                        try:
+                            panel_ref.drive.sync_from_chain()
+                        except Exception as exc:
+                            sync_err = str(exc)
+                    st = panel_ref.build_status()
+                    self._send_json({
+                        "ok": True,
+                        "synced_at": int(_t.time()),
+                        "balance_sol": st["balance_sol"],
+                        "sol_usd": st["sol_usd_price"],
+                        "files": st["files"],
+                        "snapshots": panel_ref.drive.list_snapshots(),
+                        "tun": st["tun"],
+                        "sync_error": sync_err,
+                        "status": st,
+                    })
                 elif parsed.path == "/api/probe":
                     nodes = panel_ref.drive.transport.tun.probe_all(select_best=True)
                     self._send_json({"ok": True, "nodes": nodes})

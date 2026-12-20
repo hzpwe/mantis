@@ -85,6 +85,8 @@ body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
 .menubar .themes span.on{background:var(--acc);color:#fff}
 .btn.sm{padding:3px 9px;font-size:11.5px;border-radius:4px}
 .acts{display:flex;gap:6px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.cp{padding:1px 7px;font-size:11px;margin-left:6px;vertical-align:middle}
+.cp.done{color:var(--ok);border-color:var(--ok)}
 </style>
 </head>
 <body>
@@ -213,7 +215,7 @@ body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
   </div>
   <div class="mf"><button class="btn" id="del-cancel">Отмена</button><button class="btn danger" id="del-confirm">Удалить</button></div>
 </div></div>
-<div class="row st"><span id="sb-ready">Готово</span>|<span id="sb-drive">Том M:\</span>|<span id="sb-net">Сеть: —</span>|<span id="sb-bal">Баланс: —</span>|<span id="sb-tun">Туннель: —</span>|<span id="sb-pq">Falcon-512</span>|<span>Лимит 25 МБ</span></div>
+<div class="row st"><span id="sb-ready">Готово</span>|<span id="sb-drive">Том M:\</span>|<span><span id="sb-addr" class="mono">—</span><button class="btn cp" data-copy-pk title="Скопировать адрес кошелька">Копировать</button></span>|<span id="sb-net">Сеть: —</span>|<span id="sb-bal">Баланс: —</span>|<span id="sb-tun">Туннель: —</span>|<span id="sb-pq">Falcon-512</span>|<span>Лимит 25 МБ</span></div>
 
 <script>
 var ST = null, SNAPS = [], SEL = null, PENDING = null, LOGS = [];
@@ -260,6 +262,7 @@ function render(){
   $("mnt-dot").title = fm ? "Диск подключён в системе" : "В Проводнике не подключён: нужен WinFsp (Windows) или FUSE (Linux)";
   var net = (st.network || "devnet"); var netL = net === "mainnet" ? "Mainnet" : "Devnet";
   $("sb-net").textContent = "Сеть: " + netL;
+  $("sb-addr").textContent = short(st.pubkey); $("sb-addr").title = st.pubkey;
   $("sb-bal").textContent = "Баланс: " + st.balance_sol.toFixed(4) + " SOL";
   $("sb-tun").textContent = "Туннель: " + st.tun.healthy_count + "/" + st.tun.total_nodes + " · " + st.tun.active_node;
   $("sb-pq").textContent = "Falcon-512 " + (st.pq_verified ? "✓" : "—");
@@ -320,7 +323,7 @@ function renderDisks(){
   var st = ST;
   $("disks-body").innerHTML = '<tr class="selr"><td><b>' + L() + ':\\</b></td><td>Личный том Solana</td><td>' + ((st.network||"devnet")==="mainnet"?"Mainnet":"Devnet") + '</td><td class="' + (st.wiped?"err":"ok") + '">' + (st.wiped ? "Ключ стёрт" : (st.fuse_mounted ? "Смонтирован в системе" : "Только в приложении")) + '</td><td>' + st.files.length + '</td><td>' + fmtB(st.total_bytes) + '</td><td>' + (st.read_only ? "Только чтение" : "Чтение и запись") + "</td></tr>";
   $("disk-kv").innerHTML = kv([
-    ["Кошелёк тома", '<span class="mono">' + esc(st.pubkey) + "</span>"],
+    ["Кошелёк тома", '<span class="mono">' + esc(st.pubkey) + "</span>" + '<button class="btn cp" data-copy-pk title="Скопировать адрес кошелька">Копировать</button>' ],
     ["Баланс", st.balance_sol.toFixed(6) + " SOL"],
     ["Частей в сети", st.total_sectors],
     ["Локальный кэш", fmtB(st.local_cache_bytes)],
@@ -397,7 +400,7 @@ function renderSettings(){
   $("mode-fast").className = "btn" + (t.fee_mode === "fast" ? " pri" : "");
   $("set-kv").innerHTML = kv([
     ["Сеть", (ST.network||"devnet")==="mainnet" ? "Mainnet (реальные SOL)" : "Devnet (тестовые SOL) · переключение: флаг --network"],
-    ["Кошелёк", '<span class="mono">' + esc(ST.pubkey) + "</span>"],
+    ["Кошелёк", '<span class="mono">' + esc(ST.pubkey) + "</span>" + '<button class="btn cp" data-copy-pk title="Скопировать адрес кошелька">Копировать</button>' ],
     ["Источник курса", esc(ST.price_source)]
   ]);
 }
@@ -511,7 +514,28 @@ $("btn-upload").onclick = async function(){
   else { $("up-state").innerHTML = '<span class="err">Не загружено: ' + esc(r.status) + "</span>"; }
   await refresh();
 };
-$("btn-refresh").onclick = function(){ log("Обновление с сети"); refresh(); };
+async function liveRefresh(){
+  var b = $("btn-refresh"); if(b.disabled) return;
+  b.disabled = true; b.textContent = "Обновляю…";
+  try {
+    var r = await api("/api/refresh", {});
+    if(r.ok){ ST = r.status; SNAPS = (r.snapshots || []).slice(); render(); log("Обновлено: " + r.balance_sol.toFixed(4) + " SOL · файлов " + r.files.length + (r.sync_error ? " · сеть частично недоступна" : "")); $("sb-ready").textContent = "Обновлено: " + r.balance_sol.toFixed(4) + " SOL"; }
+    else log("Не удалось обновить: " + (r.error || r.__code));
+  } catch(e){ log("Не удалось обновить: " + e); }
+  finally { b.disabled = false; b.textContent = "Обновить"; }
+}
+$("btn-refresh").onclick = liveRefresh;
+function copyFallback(t){ var ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly",""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch(e) {} ta.remove(); return ok; }
+async function copyPk(btn){
+  var pk = ST && ST.pubkey; if(!pk) return;
+  var ok = false;
+  try { if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(pk); ok = true; } } catch(e) {}
+  if(!ok) ok = copyFallback(pk);
+  var old = btn.textContent; btn.textContent = ok ? "Скопировано ✓" : "Не вышло"; btn.classList.add("done");
+  setTimeout(function(){ btn.textContent = old === "Скопировано ✓" ? "Копировать" : old; btn.classList.remove("done"); }, 1500);
+  if(ok) log("Адрес кошелька скопирован");
+}
+document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-copy-pk]"); if(b){ e.stopPropagation(); copyPk(b); } });
 $("btn-probe").onclick = async function(){ await api("/api/probe", {}); log("Узлы туннеля проверены"); refresh(); };
 $("mode-cheap").onclick = async function(){ await api("/api/mode", {mode:"cheap"}); log("Режим: обычный"); refresh(); };
 $("mode-fast").onclick = async function(){ await api("/api/mode", {mode:"fast"}); log("Режим: быстрый"); refresh(); };
