@@ -12,3 +12,5 @@ bin/
 mnt-D/
 mantis-D/
 *-ledger/
+!mantis/bin/
+!mantis/bin/mantis-pq.exe
