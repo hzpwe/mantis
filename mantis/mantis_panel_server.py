@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import base64
 import json
+import mimetypes
+import os
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from mantis_drive import MantisDrive
 from pricing import fetch_sol_usd_price
@@ -27,6 +30,15 @@ _BG_CANDIDATES = [
 ]
 BG_PNG_PATH = next((p for p in _BG_CANDIDATES if p.exists()), _BG_CANDIDATES[0])
 UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024
+
+
+def _content_disposition(filename: str) -> str:
+    base = os.path.basename(filename.replace("\\", "/")) or "file.bin"
+    base = base.replace("\r", "").replace("\n", "")
+    ascii_safe = re.sub(r'[^A-Za-z0-9._ -]', "_", base).strip(" .") or "file.bin"
+    ascii_safe = ascii_safe.replace('"', "_")
+    utf8_quoted = quote(base, safe="")
+    return f'attachment; filename="{ascii_safe}"; filename*=UTF-8\'\'{utf8_quoted}'
 
 
 class MantisPanelServer:
@@ -158,6 +170,42 @@ class MantisPanelServer:
                     self._send_json({"ok": True, "read_only": st["read_only"], "time_travel_slot": st["time_travel_slot"], "files": st["files"]})
                 elif parsed.path == "/api/snapshots":
                     self._send_json({"ok": True, "time_travel_slot": panel_ref.drive.time_travel_slot, "snapshots": panel_ref.drive.list_snapshots()})
+                elif parsed.path == "/api/download":
+                    qs = parse_qs(parsed.query)
+                    fname = (qs.get("name") or qs.get("path") or qs.get("file") or [""])[0].strip()
+                    slot_raw = (qs.get("slot") or [None])[0]
+                    if not fname:
+                        self._send_json({"ok": False, "error": "Не указано имя файла"}, code=400)
+                        return
+                    slot_int: Optional[int] = None
+                    if slot_raw is not None and str(slot_raw).strip() != "":
+                        try:
+                            slot_int = int(slot_raw)
+                        except ValueError:
+                            self._send_json({"ok": False, "error": "Некорректный слот"}, code=400)
+                            return
+                    if panel_ref.drive.crypto.wiped:
+                        self._send_json({"ok": False, "error": "Ключ стёрт с этого ПК — расшифровка недоступна"}, code=403)
+                        return
+                    try:
+                        data, _metrics = panel_ref.drive.read_file_at_slot(fname, slot=slot_int)
+                    except FileNotFoundError:
+                        self._send_json({"ok": False, "error": f"Файл не найден: {fname}"}, code=404)
+                        return
+                    except PermissionError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=403)
+                        return
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Ошибка расшифровки: {exc}"}, code=500)
+                        return
+                    ctype = mimetypes.guess_type(fname)[0] or "application/octet-stream"
+                    self.send_response(200)
+                    self.send_header("Content-Type", ctype)
+                    self.send_header("Content-Disposition", _content_disposition(fname))
+                    self.send_header("Content-Length", str(len(data)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(data)
                 elif parsed.path == "/api/tunnel":
                     self._send_json({"ok": True, "tun": panel_ref.drive.transport.tun.status_dict()})
                 else:
@@ -167,7 +215,11 @@ class MantisPanelServer:
                 parsed = urlparse(self.path)
                 length = int(self.headers.get("Content-Length", "0"))
                 body = self.rfile.read(length) if length > 0 else b"{}"
-                data = json.loads(body.decode("utf-8")) if body else {}
+                try:
+                    data = json.loads(body.decode("utf-8")) if body else {}
+                except Exception:
+                    self._send_json({"ok": False, "error": "Некорректный JSON в запросе"}, code=400)
+                    return
 
                 if parsed.path == "/api/mode":
                     mode = panel_ref.drive.transport.tun.set_fee_mode(data.get("mode", "cheap"))
@@ -199,6 +251,38 @@ class MantisPanelServer:
                         panel_ref.refresh_balance()
                     code = 200 if res.get("ok") else (413 if res.get("status") == "blocked" else 409)
                     self._send_json(res, code=code)
+                elif parsed.path == "/api/delete":
+                    fname = str(data.get("filename") or data.get("name") or "").strip()
+                    if not fname:
+                        self._send_json({"ok": False, "error": "Не указано имя файла"}, code=400)
+                        return
+                    if panel_ref.drive.crypto.wiped:
+                        self._send_json({"ok": False, "error": "Ключ стёрт с этого ПК"}, code=403)
+                        return
+                    if panel_ref.drive.read_only:
+                        self._send_json({"ok": False, "error": "Нельзя удалить файл в режиме просмотра прошлого — вернитесь в «Сейчас»"}, code=409)
+                        return
+                    try:
+                        metrics = panel_ref.drive.delete_file(fname)
+                        panel_ref.refresh_balance()
+                    except FileNotFoundError:
+                        self._send_json({"ok": False, "error": f"Файл не найден: {fname}"}, code=404)
+                        return
+                    except PermissionError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=409)
+                        return
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Ошибка удаления: {exc}"}, code=500)
+                        return
+                    st = panel_ref.build_status()
+                    self._send_json({
+                        "ok": True,
+                        "deleted": fname,
+                        "tx_sig": metrics.tx_signatures[0] if metrics.tx_signatures else None,
+                        "fee_sol": metrics.fee_sol,
+                        "files": st["files"],
+                        "status": st,
+                    })
                 elif parsed.path == "/api/probe":
                     nodes = panel_ref.drive.transport.tun.probe_all(select_best=True)
                     self._send_json({"ok": True, "nodes": nodes})

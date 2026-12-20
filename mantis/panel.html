@@ -83,6 +83,8 @@ body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
 .themes{margin-left:auto;display:flex;gap:2px;background:var(--s1);border:1px solid var(--line2);border-radius:5px;padding:2px}
 .menubar .themes span{margin:0;padding:2px 9px;font-size:11.5px;border-radius:3px;color:var(--sub)}
 .menubar .themes span.on{background:var(--acc);color:#fff}
+.btn.sm{padding:3px 9px;font-size:11.5px;border-radius:4px}
+.acts{display:flex;gap:6px;justify-content:flex-end;align-items:center;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -120,11 +122,10 @@ body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
   <div class="page on" id="p-files">
     <div class="row toolbar">
       <button class="btn pri" id="btn-add">+ Загрузить файл</button>
-      <button class="btn" id="btn-snap" title="Снимок создаётся автоматически при каждой записи">Сделать снимок</button>
       <button class="btn" id="btn-refresh">Обновить</button>
       <input class="inp" id="search" placeholder="⌕  Поиск" style="margin-left:auto;width:240px">
     </div>
-    <div class="tablebox"><table><thead><tr><th>Имя файла</th><th>Размер</th><th>Частей</th><th>Защита</th><th>Дата изменения</th><th>Статус</th></tr></thead><tbody id="files-body"></tbody></table></div>
+    <div class="tablebox"><table><thead><tr><th>Имя файла</th><th>Размер</th><th>Частей</th><th>Защита</th><th>Дата изменения</th><th>Статус</th><th style="text-align:right">Действия</th></tr></thead><tbody id="files-body"></tbody></table></div>
     <div class="group"><span class="cap">Панель загрузки</span>
       <div class="row" style="gap:16px;align-items:stretch">
         <div class="drop" id="drop">Перетащите файл сюда · макс. 25 МБ</div>
@@ -159,7 +160,9 @@ body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
   <!-- Машина времени -->
   <div class="page" id="p-tt"><div class="pad">
     <h3>Снимки диска в сети</h3>
-    <div class="tablebox" style="margin:0;flex:none"><table><thead><tr><th>Версия</th><th>Слот Solana</th><th>Время</th><th>Файлов</th><th>Подпись</th><th></th></tr></thead><tbody id="tt-body"></tbody></table></div>
+    <div class="tablebox" style="margin:0 0 16px;flex:none;max-height:230px"><table><thead><tr><th>Версия</th><th>Слот Solana</th><th>Время</th><th>Файлов</th><th>Подпись</th><th></th></tr></thead><tbody id="tt-body"></tbody></table></div>
+    <h3 id="tt-files-title">Файлы в выбранном снимке</h3>
+    <div class="tablebox" style="margin:0;flex:none"><table><thead><tr><th>Имя файла</th><th>Размер</th><th>Частей</th><th style="text-align:right">Действия</th></tr></thead><tbody id="tt-files-body"></tbody></table></div>
   </div></div>
 
   <!-- Туннель -->
@@ -199,6 +202,16 @@ body>*:not(.wm):not(.modal-bg){position:relative;z-index:1}
     <p style="margin-bottom:0"><b>Falcon-512.</b> Каждый снимок подписан постквантовой подписью — подменить файлы незаметно нельзя.</p>
   </div>
   <div class="mf"><button class="btn pri" id="help-close">Закрыть</button></div>
+</div></div>
+
+<div class="modal-bg" id="del-modal"><div class="modal" role="dialog" aria-label="Удаление файла">
+  <div class="mt"><span>Удалить файл?</span><span style="margin-left:auto;cursor:pointer" id="del-x">✕</span></div>
+  <div class="mb">
+    <p>Вы действительно хотите удалить файл <b class="mono" id="del-fname"></b> с диска MANTIS?</p>
+    <p class="m" style="margin-bottom:0">Файл исчезнет с диска. В прошлых снимках «Машины времени» его прежние версии останутся.</p>
+    <p class="err" id="del-err" style="display:none;margin:10px 0 0"></p>
+  </div>
+  <div class="mf"><button class="btn" id="del-cancel">Отмена</button><button class="btn danger" id="del-confirm">Удалить</button></div>
 </div></div>
 <div class="row st"><span id="sb-ready">Готово</span>|<span id="sb-drive">Том M:\</span>|<span id="sb-net">Сеть: —</span>|<span id="sb-bal">Баланс: —</span>|<span id="sb-tun">Туннель: —</span>|<span id="sb-pq">Falcon-512</span>|<span>Лимит 25 МБ</span></div>
 
@@ -290,12 +303,16 @@ function activeSnapSlot(){
 function renderFiles(){
   var q = $("search").value.trim().toLowerCase();
   var files = (ST.files || []).filter(function(f){ return !q || f.name.toLowerCase().indexOf(q) >= 0; });
+  var disDel = (ST.read_only || ST.wiped) ? ' disabled title="' + (ST.read_only ? "Удаление недоступно в режиме просмотра прошлого" : "Ключ стёрт") + '"' : "";
+  var disDl = ST.wiped ? ' disabled title="Ключ стёрт"' : "";
   $("files-body").innerHTML = files.length === 0
-    ? '<tr><td colspan="6" class="m" style="padding:18px;text-align:center">' + (q ? "Ничего не найдено" : "На диске пока нет файлов") + "</td></tr>"
+    ? '<tr><td colspan="7" class="m" style="padding:18px;text-align:center">' + (q ? "Ничего не найдено" : "На диске пока нет файлов") + "</td></tr>"
     : files.map(function(f){
-        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + f.sectors + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td class="' + (ST.read_only ? "warn" : "ok") + '">' + (ST.read_only ? "Снимок" : "● В сети") + "</td></tr>";
+        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + f.sectors + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td class="' + (ST.read_only ? "warn" : "ok") + '">' + (ST.read_only ? "Снимок" : "● В сети") + '</td><td><div class="acts"><button class="btn sm" data-dl="' + esc(f.name) + '"' + disDl + '>Скачать</button><button class="btn sm danger" data-del="' + esc(f.name) + '"' + disDel + '>Удалить</button></div></td></tr>';
       }).join("");
   document.querySelectorAll("#files-body tr[data-n]").forEach(function(r){ r.onclick = function(){ SEL = r.dataset.n; renderFiles(); }; });
+  document.querySelectorAll("#files-body button[data-dl]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); downloadFile(b.dataset.dl, ST.time_travel_slot, b); }; });
+  document.querySelectorAll("#files-body button[data-del]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); openDeleteModal(b.dataset.del); }; });
 }
 $("search").oninput = renderFiles;
 
@@ -313,14 +330,37 @@ function renderDisks(){
 }
 function kv(rows){ return rows.map(function(r){ return "<div>" + r[0] + "</div><div>" + r[1] + "</div>"; }).join(""); }
 
+var TT_VIEW_SLOT = null;
 function renderTT(){
   var act = activeSnapSlot();
   var vs = (window.__VS || []).slice().reverse();
+  var viewSlot = TT_VIEW_SLOT != null ? TT_VIEW_SLOT : (act != null ? act : (vs[0] ? vs[0].s.slot : null));
+  var curSnap = vs.find(function(x){ return x.s.slot === viewSlot; }) || vs[0] || null;
+  if(curSnap) TT_VIEW_SLOT = curSnap.s.slot;
   $("tt-body").innerHTML = vs.length === 0 ? '<tr><td colspan="6" class="m" style="padding:16px">Снимков пока нет</td></tr>' : vs.map(function(x, i){
     var on = act === x.s.slot || (act == null && i === 0);
-    return '<tr class="' + (on ? "selr" : "") + '"><td><b>' + x.v + "</b>" + (i === 0 ? ' <span class="m">· последний</span>' : "") + '</td><td class="mono">' + fmtSlot(x.s.slot) + '</td><td class="m">' + fmtT(x.s.block_time) + '</td><td>' + x.s.file_count + '</td><td class="' + (x.s.pq_verified ? "ok" : "m") + '">' + (x.s.pq_verified ? "Falcon-512 ✓" : "—") + '</td><td style="text-align:right"><button class="btn" data-slot="' + x.s.slot + '">' + (on ? "Открыт" : "Открыть") + "</button></td></tr>";
+    var viewing = curSnap && curSnap.s.slot === x.s.slot;
+    return '<tr class="' + (viewing ? "selr" : "") + '" data-tslot="' + x.s.slot + '"><td><b>' + x.v + "</b>" + (i === 0 ? ' <span class="m">· последний</span>' : "") + '</td><td class="mono">' + fmtSlot(x.s.slot) + '</td><td class="m">' + fmtT(x.s.block_time) + '</td><td>' + x.s.file_count + '</td><td class="' + (x.s.pq_verified ? "ok" : "m") + '">' + (x.s.pq_verified ? "Falcon-512 ✓" : "—") + '</td><td style="text-align:right"><button class="btn sm" data-slot="' + x.s.slot + '">' + (on ? "Открыт" : "Открыть") + "</button></td></tr>";
   }).join("");
-  document.querySelectorAll("#tt-body button[data-slot]").forEach(function(b){ b.onclick = function(){ var sl = parseInt(b.dataset.slot,10); travel(vs[0] && sl === vs[0].s.slot ? null : sl); }; });
+  document.querySelectorAll("#tt-body tr[data-tslot]").forEach(function(r){ r.onclick = function(){ TT_VIEW_SLOT = parseInt(r.dataset.tslot, 10); renderTT(); }; });
+  document.querySelectorAll("#tt-body button[data-slot]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var sl = parseInt(b.dataset.slot,10); TT_VIEW_SLOT = sl; travel(vs[0] && sl === vs[0].s.slot ? null : sl); }; });
+
+  if(!curSnap){
+    $("tt-files-title").textContent = "Файлы в выбранном снимке";
+    $("tt-files-body").innerHTML = '<tr><td colspan="4" class="m" style="padding:14px">Снимков пока нет</td></tr>';
+    return;
+  }
+  $("tt-files-title").textContent = "Файлы в снимке " + curSnap.v + " · слот " + fmtSlot(curSnap.s.slot) + " (" + fmtT(curSnap.s.block_time) + ")";
+  var sfiles = curSnap.s.files || [];
+  var disDl = (ST && ST.wiped) ? ' disabled title="Ключ стёрт"' : "";
+  $("tt-files-body").innerHTML = sfiles.length === 0
+    ? '<tr><td colspan="4" class="m" style="padding:14px">В этом снимке файлов не было</td></tr>'
+    : sfiles.map(function(f){
+        return '<tr><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + f.sectors + '</td><td><div class="acts"><button class="btn sm" data-ttdl="' + esc(f.name) + '" data-ttslot="' + curSnap.s.slot + '"' + disDl + '>Скачать</button></div></td></tr>';
+      }).join("");
+  document.querySelectorAll("#tt-files-body button[data-ttdl]").forEach(function(b){
+    b.onclick = function(e){ e.stopPropagation(); downloadFile(b.dataset.ttdl, parseInt(b.dataset.ttslot, 10), b); };
+  });
 }
 
 function renderTun(){
@@ -362,7 +402,7 @@ function renderSettings(){
   ]);
 }
 
-async function travel(slot){
+async function travel(slot){ TT_VIEW_SLOT = slot;
   var r = await api("/api/time-travel", {slot: slot});
   log(slot == null ? "Машина времени: возврат в «Сейчас»" : "Машина времени: диск открыт на слоте " + fmtSlot(slot));
   await refresh();
@@ -472,7 +512,6 @@ $("btn-upload").onclick = async function(){
   await refresh();
 };
 $("btn-refresh").onclick = function(){ log("Обновление с сети"); refresh(); };
-$("btn-snap").onclick = function(){ log("Снимок создаётся автоматически при каждой записи на диск"); showTab("tt"); };
 $("btn-probe").onclick = async function(){ await api("/api/probe", {}); log("Узлы туннеля проверены"); refresh(); };
 $("mode-cheap").onclick = async function(){ await api("/api/mode", {mode:"cheap"}); log("Режим: обычный"); refresh(); };
 $("mode-fast").onclick = async function(){ await api("/api/mode", {mode:"fast"}); log("Режим: быстрый"); refresh(); };
@@ -499,7 +538,83 @@ document.querySelectorAll("#menubar > span").forEach(function(m){ m.onclick = fu
 $("help-close").onclick = function(){ showHelp(false); };
 $("help-x").onclick = function(){ showHelp(false); };
 $("help").onclick = function(e){ if(e.target.id === "help") showHelp(false); };
-document.addEventListener("keydown", function(e){ if(e.key === "Escape") showHelp(false); });
+
+async function downloadFile(name, slot, btn){
+  var orig = btn ? btn.textContent : "";
+  if(btn){ btn.disabled = true; btn.textContent = "Качаем…"; }
+  try {
+    var url = "/api/download?name=" + encodeURIComponent(name) + (slot != null ? "&slot=" + encodeURIComponent(String(slot)) : "");
+    var r = await fetch(url);
+    if(!r.ok){
+      var errMsg = "HTTP " + r.status;
+      try { var j = await r.json(); if(j && j.error) errMsg = j.error; } catch(e) {}
+      log("Ошибка скачивания " + name + ": " + errMsg);
+      return;
+    }
+    var blob = await r.blob();
+    var a = document.createElement("a");
+    var u = URL.createObjectURL(blob);
+    a.href = u; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(u); }, 2000);
+    log("Скачан файл: " + name + (slot != null ? " (слот " + fmtSlot(slot) + ")" : ""));
+  } catch(e){
+    log("Ошибка скачивания " + name + ": " + e);
+  } finally {
+    if(btn){ btn.disabled = false; btn.textContent = orig; }
+  }
+}
+
+var DEL_TARGET = null, DEL_BUSY = false;
+function openDeleteModal(name){
+  DEL_TARGET = name;
+  $("del-fname").textContent = name;
+  $("del-err").style.display = "none";
+  $("del-err").textContent = "";
+  $("del-confirm").disabled = false;
+  $("del-confirm").textContent = "Удалить";
+  $("del-modal").classList.add("on");
+}
+function closeDeleteModal(){
+  if(DEL_BUSY) return;
+  DEL_TARGET = null;
+  $("del-modal").classList.remove("on");
+}
+$("del-cancel").onclick = closeDeleteModal;
+$("del-x").onclick = closeDeleteModal;
+$("del-modal").onclick = function(e){ if(e.target.id === "del-modal") closeDeleteModal(); };
+$("del-confirm").onclick = async function(){
+  if(!DEL_TARGET || DEL_BUSY) return;
+  DEL_BUSY = true;
+  $("del-confirm").disabled = true;
+  $("del-confirm").textContent = "Удаляем…";
+  $("del-err").style.display = "none";
+  try {
+    var r = await api("/api/delete", {filename: DEL_TARGET});
+    if(r.ok){
+      var deleted = DEL_TARGET;
+      if(SEL === deleted) SEL = null;
+      DEL_BUSY = false;
+      closeDeleteModal();
+      log("Удалён файл: " + deleted);
+      await refresh();
+    } else {
+      $("del-err").textContent = r.error || "Не удалось удалить файл";
+      $("del-err").style.display = "block";
+      DEL_BUSY = false;
+      $("del-confirm").disabled = false;
+      $("del-confirm").textContent = "Удалить";
+    }
+  } catch(e){
+    $("del-err").textContent = "Ошибка связи: " + e;
+    $("del-err").style.display = "block";
+    DEL_BUSY = false;
+    $("del-confirm").disabled = false;
+    $("del-confirm").textContent = "Удалить";
+  }
+};
+
+document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ showHelp(false); closeDeleteModal(); } });
 var qp = new URLSearchParams(location.search); if(qp.get("tab")) showTab(qp.get("tab"));
 log("MANTIS запущен");
 refresh();

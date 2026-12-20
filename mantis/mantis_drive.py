@@ -507,7 +507,84 @@ class MantisDrive:
         self.last_metrics = metrics
         return data, metrics
 
+    def read_file_at_slot(self, filename: str, slot: Optional[int] = None) -> tuple[bytes, OpMetrics]:
+        if self.crypto.wiped:
+            raise PermissionError("Ключ стёрт с этого ПК — расшифровка недоступна")
+        if slot is None:
+            return self.read_file(filename)
+
+        clean_name = filename.lstrip("/")
+        t0 = time.perf_counter()
+        if not self._snapshots:
+            self.sync_from_chain()
+        target_slot = int(slot)
+        chosen = next((s for s in self._snapshots if s.slot == target_slot), None)
+        if chosen is None:
+            candidates = [s for s in self._snapshots if s.slot <= target_slot]
+            chosen = candidates[0] if candidates else None
+        if chosen is None:
+            raise FileNotFoundError(f"Снимок для слота {target_slot} не найден")
+
+        files = chosen.manifest.get("files", {})
+        meta = files.get(clean_name)
+        if not meta or meta.get("deleted", False):
+            raise FileNotFoundError(clean_name)
+
+        fid_hex = meta["id"]
+        expected_id = bytes.fromhex(fid_hex)
+        expected_n = int(meta.get("n", len(meta.get("sectors", []))))
+
+        if meta.get("sectors"):
+            sector_sigs = list(meta["sectors"])
+        else:
+            idx_map = self._sector_sigs.get(fid_hex, {})
+            if len(idx_map) < expected_n:
+                self.sync_from_chain()
+                idx_map = self._sector_sigs.get(fid_hex, {})
+            sector_sigs = [idx_map[i] for i in range(expected_n) if i in idx_map]
+
+        if len(sector_sigs) < expected_n:
+            raise RuntimeError(f"Не найдены все части файла ({len(sector_sigs)} из {expected_n})")
+
+        rows = self.transport.fetch_memos_parallel(sector_sigs)
+        sectors: dict[int, bytes] = {}
+        expected_total: Optional[int] = None
+        for sig, memo, _fee, _slot in rows:
+            if not memo:
+                raise RuntimeError(f"Missing memo in sector tx {sig}")
+            decoded = self.crypto.decrypt_memo(memo)
+            if decoded is None or decoded[0] != KIND_SECTOR:
+                raise RuntimeError(f"Failed to decrypt sector tx {sig}")
+            sec: DecryptedSector = decoded[1]
+            if sec.file_id != expected_id:
+                raise RuntimeError(f"Sector file_id mismatch in tx {sig}")
+            expected_total = sec.total_sectors
+            sectors[sec.sector_idx] = sec.data
+
+        if expected_total is None or len(sectors) != expected_total:
+            raise RuntimeError(f"Incomplete sectors: got {len(sectors)} expected {expected_total}")
+
+        raw_assembled = b"".join(sectors[i] for i in range(expected_total))
+        data = zlib.decompress(raw_assembled) if meta.get("cmp") == "zlib" else raw_assembled
+        elapsed = time.perf_counter() - t0
+        metrics = OpMetrics(
+            op="read-snapshot",
+            filename=clean_name,
+            file_bytes=len(data),
+            sector_txs=len(sector_sigs),
+            manifest_txs=0,
+            total_txs=len(sector_sigs),
+            elapsed_s=elapsed,
+            total_fee_lamports=0,
+            fee_mode=self.transport.tun.fee_mode,
+            tx_signatures=sector_sigs,
+            manifest_slot=chosen.slot,
+        )
+        return data, metrics
+
     def delete_file(self, filename: str) -> OpMetrics:
+        if self.crypto.wiped:
+            raise PermissionError("Ключ стёрт с этого ПК")
         if self.read_only:
             raise PermissionError("MANTIS-DISK is in read-only Time-Travel mode (EROFS)")
         clean_name = filename.lstrip("/")
@@ -538,30 +615,64 @@ class MantisDrive:
             "files": new_files,
         }
         manifest_memo = self.crypto.encrypt_manifest(new_manifest)
-        sig, tx_sz = self.transport.send_memo(manifest_memo)
-        self.transport.confirm_signatures([sig], timeout_s=60.0)
+        extra_memos = [manifest_memo]
+        pq_sign_ms = 0.0
+        pq_digest_hex: Optional[str] = None
+        pq_wire_sig: Optional[bytes] = None
+        if self.pq_signer is not None:
+            pq_res = self.pq_signer.sign_manifest(new_manifest)
+            pq_sign_ms = pq_res.sign_ms
+            pq_digest_hex = pq_res.manifest_sha256.hex()
+            pq_wire_sig = pq_res.wire_sig
+            extra_memos.append(self.crypto.encrypt_pq_sig(pq_res.manifest_sha256, pq_res.wire_sig))
+
+        extra_results = self.transport.send_memos_parallel(extra_memos)
+        sig = extra_results[0][0]
+        pq_sig_tx = extra_results[1][0] if len(extra_results) > 1 else None
+        extra_sigs = [s for s, _sz in extra_results]
+        extra_sizes = [sz for _s, sz in extra_results]
         elapsed = time.perf_counter() - t0
 
-        _memo, fee, slot = self.transport.get_transaction_memo_and_fee(sig)
+        fee_rows = self.transport.fetch_memos_parallel(extra_sigs)
+        fee = sum(f for _s, _m, f, _sl in fee_rows)
+        slot = next((sl for s, _m, _f, sl in fee_rows if s == sig), 0)
+
         self._manifest = new_manifest
         old = self._file_cache.pop(clean_name, None)
         if old is not None:
             zero_bytearray(old)
+        if pq_digest_hex and pq_sig_tx and pq_wire_sig:
+            self._pq_sigs_by_hash[pq_digest_hex] = (pq_sig_tx, pq_wire_sig)
+        self._snapshots.insert(
+            0,
+            SnapshotInfo(
+                rev=new_manifest["rev"],
+                slot=slot,
+                block_time=int(time.time()),
+                manifest_sig=sig,
+                manifest=new_manifest,
+                pq_verified=pq_sig_tx is not None,
+                pq_sig_tx=pq_sig_tx,
+            ),
+        )
+        self.latest_pq_verified = pq_sig_tx is not None
         self.session_spent_lamports += fee
-        self.session_tx_count += 1
+        self.session_tx_count += len(extra_sigs)
 
         metrics = OpMetrics(
             op="delete",
             filename=clean_name,
             file_bytes=0,
             sector_txs=0,
-            manifest_txs=1,
-            total_txs=1,
+            manifest_txs=len(extra_sigs),
+            total_txs=len(extra_sigs),
             elapsed_s=elapsed,
             total_fee_lamports=fee,
             fee_mode=self.transport.tun.fee_mode,
-            tx_signatures=[sig],
-            tx_sizes=[tx_sz],
+            tx_signatures=extra_sigs,
+            tx_sizes=extra_sizes,
+            pq_sig_tx=pq_sig_tx,
+            pq_sign_ms=pq_sign_ms,
             manifest_slot=slot,
         )
         self.last_metrics = metrics
