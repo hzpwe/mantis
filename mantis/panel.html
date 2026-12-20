@@ -148,6 +148,28 @@ body.locked-ui .menubar,body.locked-ui .head,body.locked-ui .tabs,body.locked-ui
 .tc-chk{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--sub);margin-bottom:12px;cursor:pointer;user-select:none}
 .tc-chk input{cursor:pointer}
 .tc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box}
+.menubar,.head,.tabs,.ruler-wrap,.st{min-width:0;max-width:100vw}
+.menubar{flex-wrap:nowrap;gap:12px;overflow:hidden}
+.menubar>span{white-space:nowrap}
+.menubar .themes{flex:none}
+.head{flex-wrap:wrap;gap:10px;row-gap:8px}
+.head .guard{min-width:0}
+.head .sel-drive{min-width:0;max-width:280px;flex:0 1 280px}
+.head .btn{white-space:nowrap;flex:none}
+#mnt-wrap{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{flex-wrap:wrap}
+.ruler-wrap .row{min-width:0;flex-wrap:wrap;gap:4px}
+.ruler-wrap .row>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{gap:8px;overflow:hidden;white-space:nowrap;min-width:0}
+.st>span{flex:none}
+.st>span#sb-tun{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tun-badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px}
+.tun-ok{color:var(--ok)}
+.tun-bk{color:var(--warn);background:rgba(245,158,11,.12)}
+.tun-on{color:var(--ok);font-weight:600}
+@media (max-width:1050px){.menubar{gap:9px;padding:0 8px}.head{padding:10px 10px}.tabs{padding:0 10px}.ruler-wrap{padding:10px 10px 14px}.st{padding:0 8px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -214,8 +236,9 @@ body.locked-ui .menubar,body.locked-ui .head,body.locked-ui .tabs,body.locked-ui
     <div class="mono m" style="font-size:11px;margin-top:2px"><span id="g-hash">—</span> · <span style="color:var(--gold)">Falcon-512</span> <span id="g-ok"></span></div></div>
   </div>
   <select class="sel-drive inp" id="drive-letter" title="MANTIS volume letter"><option value="M">Drive M:\ — Personal Solana Volume</option><option value="Z">Drive Z:\ — Personal Solana Volume</option><option value="X">Drive X:\ — Personal Solana Volume</option></select>
-  <span class="row" style="gap:6px"><span class="dot" id="mnt-dot" style="background:var(--ok)"></span><span id="mnt-txt">…</span></span>
-  <button class="btn danger" style="margin-left:auto" id="btn-wipe">Unmount & Wipe from PC</button>
+  <span class="row" id="mnt-wrap" style="gap:6px"><span class="dot" id="mnt-dot" style="background:var(--ok)"></span><span id="mnt-txt">…</span></span>
+  <button class="btn" style="margin-left:auto" id="btn-refresh-top" title="Refresh balance, files, snapshots and RPC tunnel">↻ Refresh</button>
+  <button class="btn danger" id="btn-wipe">Unmount &amp; Wipe</button>
 </div>
 
 <div class="row tabs" id="tabs">
@@ -307,6 +330,9 @@ body.locked-ui .menubar,body.locked-ui .head,body.locked-ui .tabs,body.locked-ui
         <span class="m" style="font-size:12px">Devnet — free, zero risk · Mainnet — real SOL</span>
       </div>
     </div>
+    <h3>Custom RPC URL <span class="m" style="font-weight:400">(optional, for faster big uploads)</span></h3>
+    <div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:wrap"><input class="inp" id="rpc-url" type="password" autocomplete="off" placeholder="https://devnet.helius-rpc.com/?api-key=…" style="flex:1 1 320px;min-width:0"><button class="btn" id="rpc-save" type="button">Save</button><button class="btn" id="rpc-clear" type="button">Use public RPC</button></div>
+    <div class="m" id="rpc-note" style="font-size:11.5px;margin-bottom:18px">Free public RPC is used by default; big uploads are paced automatically to avoid rate limits.</div>
     <h3>Wallet & Price Feed</h3>
     <div class="kv" id="set-kv" style="margin-bottom:18px"></div>
     <h3>Security</h3>
@@ -516,14 +542,21 @@ function renderTT(){
   });
 }
 
+function nodeBadge(n, on){
+  if(n.healthy) return '<span class="tun-badge tun-ok">● Healthy</span>';
+  var e = String(n.last_error || ""); var rl = /429|403|rate|limit/i.test(e);
+  var lbl = rl ? "Rate-limited" : (on ? "Unreachable" : "Unavailable (backup)");
+  return '<span class="tun-badge tun-bk" title="' + esc(e) + '">' + lbl + '</span>' + (e ? ' <span class="m" style="font-size:11px">' + esc(e.slice(0, 48)) + '</span>' : "");
+}
 function renderTun(){
   var t = ST.tun;
   $("tun-body").innerHTML = t.nodes.map(function(n){
     var on = n.name === t.active_node;
-    return '<tr class="' + (on ? "selr" : "") + '"><td>' + esc(n.name) + (on ? ' <span class="m">· active</span>' : "") + '</td><td class="' + (n.healthy ? "ok" : "err") + '">' + (n.healthy ? "● Healthy" : "● Offline") + '</td><td class="mono">' + (n.latency_ms != null ? Math.round(n.latency_ms) + " ms" : "—") + '</td><td class="mono m">' + fmtSlot(n.last_slot) + '</td><td class="m">' + n.success_count + " / " + n.fail_count + "</td></tr>";
+    return '<tr class="' + (on ? "selr" : "") + '"><td>' + esc(n.name) + (on ? ' <span class="m">· active</span>' : ' <span class="m">· backup</span>') + '</td><td>' + nodeBadge(n, on) + '</td><td class="mono">' + (n.latency_ms != null ? Math.round(n.latency_ms) + " ms" : "—") + '</td><td class="mono m">' + fmtSlot(n.last_slot) + '</td><td class="m">' + n.success_count + " / " + n.fail_count + "</td></tr>";
   }).join("");
   $("tun-kv").innerHTML = kv([
-    ["Healthy nodes", t.healthy_count + " of " + t.total_nodes],
+    ["Tunnel", t.healthy_count > 0 ? '<span class="tun-on">● Tunnel Online · Active: ' + esc(t.active_node) + "</span>" : '<span class="err">● Tunnel Offline — check your internet connection</span>'],
+    ["Healthy nodes", t.healthy_count + " of " + t.total_nodes + (t.healthy_count > 0 && t.healthy_count < t.total_nodes ? ' <span class="m">· backups are optional, traffic uses the active node</span>' : "")],
     ["Fee mode", esc(t.fee_mode_label)],
     ["Failovers", t.failover_count],
     ["Latest slot", '<span class="mono">' + fmtSlot(t.latest_slot) + "</span>"]
@@ -665,16 +698,17 @@ $("btn-upload").onclick = async function(){
   await refresh();
 };
 async function liveRefresh(){
-  var b = $("btn-refresh"); if(b.disabled) return;
-  b.disabled = true; b.textContent = "Refreshing…";
+  var bs = [$("btn-refresh"), $("btn-refresh-top")]; if(REFRESHING) return; REFRESHING = true;
+  bs.forEach(function(b){ b.disabled = true; b.dataset.l = b.textContent; b.textContent = "Refreshing…"; });
   try {
     var r = await api("/api/refresh", {});
     if(r.ok){ ST = r.status; SNAPS = (r.snapshots || []).slice(); render(); log("Refreshed: " + r.balance_sol.toFixed(4) + " SOL · " + r.files.length + " files" + (r.sync_error ? " · partial RPC warning" : "")); $("sb-ready").textContent = "Refreshed: " + r.balance_sol.toFixed(4) + " SOL"; }
     else log("Refresh failed: " + (r.error || r.__code));
   } catch(e){ log("Refresh failed: " + e); }
-  finally { b.disabled = false; b.textContent = "Refresh"; }
+  finally { REFRESHING = false; bs.forEach(function(b){ b.disabled = false; b.textContent = b.dataset.l; }); }
 }
-$("btn-refresh").onclick = liveRefresh;
+var REFRESHING = false;
+$("btn-refresh").onclick = liveRefresh; $("btn-refresh-top").onclick = liveRefresh;
 function copyFallback(t){ var ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly",""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch(e) {} ta.remove(); return ok; }
 async function copyPk(btn){
   var pk = ST && ST.pubkey; if(!pk) return;
@@ -1128,6 +1162,10 @@ window.addEventListener("resize", function(){ if(TOUR_IDX >= 0) positionTour(); 
 window.__startTour = startTour;
 window.__tourState = function(){ return {idx: TOUR_IDX, total: TOUR_STEPS.length}; };
 
+
+$("rpc-save").onclick = async function(){ var u = $("rpc-url").value.trim(); if(!u) return; $("rpc-note").textContent = "Checking RPC…";
+  var r = await api("/api/custom-rpc", {url: u}); $("rpc-note").textContent = r.ok ? "Custom RPC saved ✓ — uploads use full speed." : (r.error || "Failed to save RPC"); $("rpc-url").value = ""; if(r.ok){ log("Custom RPC saved"); refresh(); } };
+$("rpc-clear").onclick = async function(){ var r = await api("/api/custom-rpc", {url: ""}); $("rpc-note").textContent = r.ok ? "Using free public RPC (uploads are paced automatically)." : (r.error || "Failed"); if(r.ok) refresh(); };
 log("MANTIS started");
 checkAuth();
 setInterval(function(){ if(AUTH_UNLOCKED) refresh(); }, 15000);
