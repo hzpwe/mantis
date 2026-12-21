@@ -14,3 +14,8 @@ mantis-D/
 *-ledger/
 !mantis/bin/
 !mantis/bin/mantis-pq.exe
+
+# build / test output
+dist/
+build/
+.pytest_cache/
