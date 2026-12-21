@@ -48,7 +48,7 @@ fn spawn_backend(port: u16) -> Option<Child> {
 
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            for bin in ["mantis-backend.exe", "mantis-backend", "MANTIS-backend.exe"] {
+            for bin in ["mantis-backend.exe", "mantis-backend", "binaries/mantis-backend-x86_64-pc-windows-msvc.exe", "MANTIS-backend.exe"] {
                 let p = dir.join(bin);
                 if p.is_file() {
                     candidates.push((
@@ -101,10 +101,8 @@ fn spawn_backend(port: u16) -> Option<Child> {
 
 fn is_backend_ready(port: u16) -> bool {
     let addr = format!("127.0.0.1:{}", port);
-    if let Ok(mut stream) = TcpStream::connect_timeout(
-        &addr.parse().unwrap(),
-        Duration::from_millis(250),
-    ) {
+    let Ok(sock) = addr.parse() else { return false; };
+    if let Ok(mut stream) = TcpStream::connect_timeout(&sock, Duration::from_millis(250)) {
         let _ = stream.set_read_timeout(Some(Duration::from_millis(400)));
         let req = format!(
             "GET /api/auth/state HTTP/1.1
@@ -129,10 +127,8 @@ Connection: close
 
 fn trigger_wipe_api(port: u16) {
     let addr = format!("127.0.0.1:{}", port);
-    if let Ok(mut stream) = TcpStream::connect_timeout(
-        &addr.parse().unwrap(),
-        Duration::from_millis(500),
-    ) {
+    let Ok(sock) = addr.parse() else { return; };
+    if let Ok(mut stream) = TcpStream::connect_timeout(&sock, Duration::from_millis(500)) {
         let body = "{}";
         let req = format!(
             "POST /api/wipe HTTP/1.1
