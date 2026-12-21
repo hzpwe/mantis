@@ -2,6 +2,8 @@
 
 <p align="center"><b>An encrypted personal drive backed by Solana and Arweave. No servers. No accounts. Only your key opens it.</b></p>
 
+<p align="center"><a href="https://mantis-drive.vercel.app"><b>Website: mantis-drive.vercel.app</b></a></p>
+
 <p align="center"><b>⚠ No official token.</b> MANTIS has no coin, no token and no airdrop. Anything claiming otherwise is a scam.</p>
 
 ---
