@@ -719,6 +719,37 @@ class MantisPanelServer:
                     except Exception as exc:
                         self._send_json({"ok": False, "error": f"Failed to generate recovery shards: {exc}"}, code=500)
                     return
+                elif parsed.path == "/api/recovery/save-kit":
+                    if not self._require_unlocked():
+                        return
+                    html_doc = str(data.get("html") or "")
+                    group_id = "".join(c for c in str(data.get("group_id") or "kit") if c.isalnum() or c in "-_")[:16] or "kit"
+                    if not html_doc:
+                        self._send_json({"ok": False, "error": "Empty recovery kit HTML"}, code=400)
+                        return
+                    try:
+                        dl_dir = _get_downloads_dir()
+                        dest = _unique_download_path(dl_dir, f"MANTIS-Recovery-Kit-{group_id}.html")
+                        dest.write_text(html_doc, encoding="utf-8")
+                        opened = False
+                        try:
+                            if os.name == "nt":
+                                os.startfile(str(dest))  # type: ignore[attr-defined]
+                            else:
+                                import webbrowser
+                                webbrowser.open(dest.as_uri())
+                            opened = True
+                        except Exception:
+                            opened = False
+                        self._send_json({
+                            "ok": True,
+                            "saved_to": str(dest),
+                            "filename": dest.name,
+                            "opened": opened,
+                        })
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Failed to save recovery kit: {exc}"}, code=500)
+                    return
 
                 if not self._require_unlocked():
                     return
