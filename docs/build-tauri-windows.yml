@@ -29,6 +29,18 @@ jobs:
       - name: Run MANTIS test suite
         run: pytest -q
 
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Falcon-512 pq-helper from source (mantis-pq.exe)
+        shell: pwsh
+        working-directory: pq-helper
+        run: |
+          cargo build --release
+          New-Item -ItemType Directory -Force -Path "..\mantis\bin" | Out-Null
+          Copy-Item -Force "target\release\mantis-pq.exe" "..\mantis\bin\mantis-pq.exe"
+          Get-FileHash "..\mantis\bin\mantis-pq.exe" -Algorithm SHA256 | Format-List
+
       - name: Build Python backend sidecar (PyInstaller)
         run: pyinstaller --clean --noconfirm mantis.spec
 
@@ -38,9 +50,6 @@ jobs:
           New-Item -ItemType Directory -Force -Path "src-tauri\binaries" | Out-Null
           Copy-Item -Force "dist\MANTIS.exe" "src-tauri\binaries\mantis-backend-x86_64-pc-windows-msvc.exe"
           Get-Item "src-tauri\binaries\mantis-backend-x86_64-pc-windows-msvc.exe" | Select-Object FullName, Length
-
-      - name: Set up Rust stable toolchain
-        uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
