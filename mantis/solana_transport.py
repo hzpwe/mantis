@@ -27,6 +27,7 @@ BASE58_MAP = {c: i for i, c in enumerate(BASE58_ALPHABET)}
 
 MEMO_PROGRAM_ID = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
 COMPUTE_BUDGET_PROGRAM_ID = "ComputeBudget111111111111111111111111111111"
+SYSTEM_PROGRAM_ID = "11111111111111111111111111111111"
 LAMPORTS_PER_SOL = 1_000_000_000
 
 
@@ -149,6 +150,30 @@ def build_memo_transaction(
     return tx
 
 
+def build_transfer_transaction(
+    kp: Keypair,
+    to_pubkey_b58: str,
+    lamports: int,
+    blockhash_b58: str,
+) -> bytes:
+    """Build and sign a legacy Solana SystemProgram::Transfer transaction."""
+    if lamports <= 0:
+        raise ValueError("Transfer lamports must be positive")
+    to_bytes = b58decode(to_pubkey_b58)
+    sys_prog_bytes = b58decode(SYSTEM_PROGRAM_ID)
+    blockhash_bytes = b58decode(blockhash_b58)
+
+    # Header: 1 required sig, 0 readonly signed, 1 readonly unsigned (SystemProgram)
+    header = bytes([1, 0, 1])
+    account_keys = encode_shortvec(3) + kp.pubkey_bytes + to_bytes + sys_prog_bytes
+    # SystemProgram::Transfer = u32 LE index 2 + u64 LE lamports
+    ix_data = struct.pack("<IQ", 2, int(lamports))
+    ix = bytes([2]) + encode_shortvec(2) + bytes([0, 1]) + encode_shortvec(len(ix_data)) + ix_data
+    message = header + account_keys + blockhash_bytes + encode_shortvec(1) + ix
+    sig = kp.sign(message)
+    return encode_shortvec(1) + sig + message
+
+
 class SolanaDevnetTransport:
     """Solana devnet transport backed by MANTIS-TUN multi-RPC failover."""
 
@@ -185,6 +210,18 @@ class SolanaDevnetTransport:
     def get_latest_blockhash(self) -> str:
         res = self._rpc("getLatestBlockhash", [{"commitment": "confirmed"}])
         return res["value"]["blockhash"]
+
+    def transfer_sol(self, to_pubkey_b58: str, lamports: int) -> str:
+        """Send a SystemProgram::Transfer transaction and wait for confirmation."""
+        bh = self.get_latest_blockhash()
+        tx_bytes = build_transfer_transaction(self.keypair, to_pubkey_b58, lamports, bh)
+        tx_b64 = base64.b64encode(tx_bytes).decode("ascii")
+        sig = self._rpc(
+            "sendTransaction",
+            [tx_b64, {"encoding": "base64", "preflightCommitment": "confirmed", "maxRetries": 3}],
+        )
+        self.confirm_signatures([sig], timeout_s=45.0, raise_on_timeout=True)
+        return sig
 
     def send_memo(self, memo_text: str, blockhash: Optional[str] = None) -> tuple[str, int]:
         bh = blockhash or self.get_latest_blockhash()
