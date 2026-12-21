@@ -476,6 +476,16 @@ class MantisPanelServer:
                     if not self._require_unlocked():
                         return
                     self._send_json({"ok": True, "time_travel_slot": panel_ref.drive.time_travel_slot, "snapshots": panel_ref.drive.list_snapshots()})
+                elif parsed.path == "/api/shares/incoming":
+                    if not self._require_unlocked():
+                        return
+                    try:
+                        qs = parse_qs(parsed.query)
+                        lim = max(1, min(200, int((qs.get("limit") or ["50"])[0])))
+                        grants = panel_ref.drive.scan_incoming_shares(limit=lim)
+                        self._send_json({"ok": True, "shares": grants})
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Failed to scan incoming shares: {exc}"}, code=500)
                 elif parsed.path == "/api/download":
                     if not self._require_unlocked():
                         return
@@ -734,6 +744,61 @@ class MantisPanelServer:
                         "sync_error": sync_err,
                         "status": st,
                     })
+                elif parsed.path == "/api/share":
+                    fname = str(data.get("filename") or data.get("name") or "").strip()
+                    recipient = str(data.get("recipient") or "").strip()
+                    send_on_chain = bool(data.get("send_on_chain", False))
+                    note = str(data.get("note") or "")
+                    if not fname:
+                        self._send_json({"ok": False, "error": "File name is required"}, code=400)
+                        return
+                    if not recipient:
+                        self._send_json({"ok": False, "error": "Recipient Solana address is required"}, code=400)
+                        return
+                    try:
+                        res = panel_ref.drive.share_file(
+                            fname,
+                            recipient,
+                            send_on_chain=send_on_chain,
+                            note=note,
+                        )
+                        if send_on_chain:
+                            panel_ref.refresh_balance()
+                        self._send_json(res)
+                    except FileNotFoundError:
+                        self._send_json({"ok": False, "error": f"File not found: {fname}"}, code=404)
+                    except ValueError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=400)
+                    except PermissionError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=403)
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Share failed: {exc}"}, code=500)
+                elif parsed.path == "/api/shares/open":
+                    token = str(data.get("token") or "").strip()
+                    if not token:
+                        self._send_json({"ok": False, "error": "Share token is required"}, code=400)
+                        return
+                    try:
+                        grant, raw = panel_ref.drive.decrypt_share_token(token)
+                        dl_dir = _get_downloads_dir()
+                        target = _unique_download_path(dl_dir, grant.filename)
+                        target.write_bytes(raw)
+                        self._send_json({
+                            "ok": True,
+                            "path": str(target),
+                            "folder": str(dl_dir),
+                            "filename": target.name,
+                            "size": len(raw),
+                            "sender": grant.sender_pubkey,
+                            "note": grant.note,
+                            "cid": grant.cid,
+                        })
+                    except ValueError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=400)
+                    except PermissionError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=403)
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Failed to open share: {exc}"}, code=500)
                 elif parsed.path == "/api/save-download":
                     fname = str(data.get("name") or data.get("filename") or "").strip()
                     if not fname:

@@ -289,6 +289,7 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
   <div class="tab" data-t="disks">Drives</div>
   <div class="tab on" data-t="files">Files</div>
   <div class="tab" data-t="tt">Time Machine</div>
+  <div class="tab" data-t="shared">Shared</div>
   <div class="tab" data-t="tun">Tunnel</div>
   <div class="tab" data-t="logs">Status & Logs</div>
   <div class="tab" data-t="settings">Settings</div>
@@ -368,6 +369,26 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
     <div class="tablebox" style="margin:0;flex:none"><table><thead><tr><th>File name</th><th>Size</th><th>Sectors</th><th style="text-align:right">Actions</th></tr></thead><tbody id="tt-files-body"></tbody></table></div>
   </div></div>
 
+  <!-- Shared (Encrypted ECDH Sharing) -->
+  <div class="page" id="p-shared"><div class="pad">
+    <h3>Open Encrypted Share Token</h3>
+    <div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:wrap">
+      <input class="inp" id="sh-in-tok" type="text" autocomplete="off" placeholder="Paste mantis-share://v1:… token addressed to your Solana wallet" style="flex:1 1 380px;min-width:0">
+      <button class="btn pri" id="sh-open-btn" type="button">Decrypt &amp; Save</button>
+    </div>
+    <div class="m" id="sh-open-msg" style="font-size:11.5px;margin-bottom:18px">Only your wallet can decrypt tokens addressed to your Solana public key. Files are Merkle-verified and saved to Downloads\MANTIS.</div>
+    <div class="row" style="margin-bottom:10px">
+      <h3 style="margin:0">Incoming On-Chain Shares</h3>
+      <button class="btn" style="margin-left:auto" id="sh-scan-btn" type="button">Scan Inbox</button>
+    </div>
+    <div class="tablebox" style="margin:0;flex:none">
+      <table>
+        <thead><tr><th>File</th><th>Size</th><th>From</th><th>Note</th><th>Received</th><th style="text-align:right">Action</th></tr></thead>
+        <tbody id="sh-in-body"><tr><td colspan="6" class="m" style="padding:16px;text-align:center">Click "Scan Inbox" to check Solana for encrypted files shared with your wallet</td></tr></tbody>
+      </table>
+    </div>
+  </div></div>
+
   <!-- Tunnel -->
   <div class="page" id="p-tun"><div class="pad">
     <div class="row" style="margin-bottom:10px"><h3 style="margin:0">MANTIS-TUN Failover Tunnel</h3><button class="btn" style="margin-left:auto" id="btn-probe">Probe RPC nodes</button></div>
@@ -428,6 +449,35 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
     <p style="margin-bottom:0"><b>Falcon-512.</b> Every snapshot is signed with a post-quantum Falcon-512 signature so tampering is immediately detected.</p>
   </div>
   <div class="mf"><button class="btn" id="help-tour" type="button">Restart Guided Tour</button><button class="btn pri" id="help-close" type="button">Close</button></div>
+</div></div>
+
+<div class="modal-bg" id="share-modal"><div class="modal" role="dialog" aria-label="Encrypted Share">
+  <div class="mt"><span>Encrypted Share (ECDH)</span><span style="margin-left:auto;cursor:pointer" id="sh-m-x">✕</span></div>
+  <div class="mb">
+    <p style="margin-top:0">Share <b id="sh-m-file" class="mono"></b> without exposing your master password. Only the recipient holding the matching Solana private key can decrypt it.</p>
+    <div style="margin-bottom:10px">
+      <div class="m" style="font-size:11.5px;margin-bottom:4px">Recipient Solana Public Address</div>
+      <input class="inp" id="sh-m-recip" type="text" autocomplete="off" placeholder="Base58 Solana pubkey…" style="width:100%">
+    </div>
+    <div style="margin-bottom:10px">
+      <div class="m" style="font-size:11.5px;margin-bottom:4px">Optional Encrypted Note</div>
+      <input class="inp" id="sh-m-note" type="text" maxlength="140" placeholder="Short note (encrypted inside envelope)" style="width:100%">
+    </div>
+    <div class="row" style="gap:8px;margin-bottom:12px">
+      <button class="btn pri" id="sh-mode-tok" type="button">Copy Share Token (Free)</button>
+      <button class="btn" id="sh-mode-chain" type="button">Send On-Chain Inbox Drop (1 tx)</button>
+    </div>
+    <div id="sh-m-out-wrap" style="display:none;margin-top:10px">
+      <div class="m" style="font-size:11.5px;margin-bottom:4px">Encrypted Share Token</div>
+      <div class="row" style="gap:6px">
+        <input class="inp mono" id="sh-m-out" type="text" readonly style="flex:1;min-width:0;font-size:11px">
+        <button class="btn" id="sh-m-copy" type="button">Copy</button>
+      </div>
+      <div class="m" id="sh-m-tx" style="font-size:11.5px;margin-top:6px"></div>
+    </div>
+    <div id="sh-m-err" class="err" style="font-size:12px;margin-top:8px"></div>
+  </div>
+  <div class="mf"><button class="btn" id="sh-m-cancel" type="button">Close</button><button class="btn pri" id="sh-m-go" type="button">Create Encrypted Share</button></div>
 </div></div>
 
 <div class="modal-bg" id="del-modal"><div class="modal" role="dialog" aria-label="Delete file">
@@ -569,11 +619,12 @@ function renderFiles(){
           ? (f.gateway_url ? '<a class="badge-ar" href="' + esc(f.gateway_url) + '" target="_blank" rel="noopener" title="Encrypted MNTH container on Arweave/Irys: ' + esc(f.cid || "") + '" onclick="event.stopPropagation()">ARWEAVE ↗</a>' : '<span class="badge-ar">ARWEAVE</span>')
           : '<span class="badge-oc">' + (ST.read_only ? 'SNAPSHOT' : 'ON-CHAIN') + '</span>';
         var secCol = isAr ? '<span class="m" title="1 Solana manifest tx">1 tx</span>' : String(f.sectors);
-        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + secCol + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td>' + stBadge + '</td><td><div class="acts"><button class="btn sm" data-dl="' + esc(f.name) + '"' + disDl + '>Download</button><button class="btn sm danger" data-del="' + esc(f.name) + '"' + disDel + '>Delete</button></div></td></tr>';
+        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + secCol + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td>' + stBadge + '</td><td><div class="acts"><button class="btn sm" data-dl="' + esc(f.name) + '"' + disDl + '>Download</button><button class="btn sm" data-sh="' + esc(f.name) + '"' + disDl + '>Share</button><button class="btn sm danger" data-del="' + esc(f.name) + '"' + disDel + '>Delete</button></div></td></tr>';
       }).join("");
   document.querySelectorAll("#files-body tr[data-n]").forEach(function(r){ r.onclick = function(){ SEL = r.dataset.n; renderFiles(); }; });
   document.querySelectorAll("#files-body button[data-dl]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); downloadFile(b.dataset.dl, ST.time_travel_slot, b); }; });
   document.querySelectorAll("#files-body button[data-del]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); openDeleteModal(b.dataset.del); }; });
+  document.querySelectorAll("#files-body button[data-sh]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); openShareModal(b.dataset.sh); }; });
 }
 $("search").oninput = renderFiles;
 
@@ -1452,6 +1503,106 @@ setInterval(function(){ if(AUTH_UNLOCKED && ST && ST.syncing) refresh(); }, 1500
 log("MANTIS started");
 checkAuth();
 setInterval(function(){ if(AUTH_UNLOCKED) refresh(); }, 15000);
+
+var SH_FILE = null, SH_CHAIN = false;
+function openShareModal(name){
+  SH_FILE = name; SH_CHAIN = false;
+  $("sh-m-file").textContent = name;
+  $("sh-m-recip").value = "";
+  $("sh-m-note").value = "";
+  $("sh-m-err").textContent = "";
+  $("sh-m-out").value = "";
+  $("sh-m-tx").textContent = "";
+  $("sh-m-out-wrap").style.display = "none";
+  $("sh-mode-tok").className = "btn pri";
+  $("sh-mode-chain").className = "btn";
+  $("sh-m-go").disabled = false;
+  $("sh-m-go").textContent = "Create Encrypted Share";
+  $("share-modal").classList.add("on");
+  setTimeout(function(){ $("sh-m-recip").focus(); }, 30);
+}
+function closeShareModal(){ $("share-modal").classList.remove("on"); }
+$("sh-m-x").onclick = closeShareModal;
+$("sh-m-cancel").onclick = closeShareModal;
+$("share-modal").onclick = function(e){ if(e.target === $("share-modal")) closeShareModal(); };
+$("sh-mode-tok").onclick = function(){ SH_CHAIN = false; $("sh-mode-tok").className = "btn pri"; $("sh-mode-chain").className = "btn"; $("sh-m-go").textContent = "Create Encrypted Share"; };
+$("sh-mode-chain").onclick = function(){ SH_CHAIN = true; $("sh-mode-tok").className = "btn"; $("sh-mode-chain").className = "btn pri"; $("sh-m-go").textContent = "Encrypt & Send On-Chain"; };
+$("sh-m-copy").onclick = async function(){
+  var tok = $("sh-m-out").value; if(!tok) return;
+  var ok = false;
+  try { if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(tok); ok = true; } } catch(e) {}
+  if(!ok) ok = copyFallback(tok);
+  $("sh-m-copy").textContent = ok ? "Copied ✓" : "Failed";
+  setTimeout(function(){ $("sh-m-copy").textContent = "Copy"; }, 1500);
+};
+$("sh-m-go").onclick = async function(){
+  if(!SH_FILE) return;
+  var recip = $("sh-m-recip").value.trim();
+  if(!recip){ $("sh-m-err").textContent = "Enter the recipient's Solana public address."; return; }
+  $("sh-m-err").textContent = "";
+  $("sh-m-go").disabled = true;
+  var prev = $("sh-m-go").textContent;
+  $("sh-m-go").textContent = SH_CHAIN ? "Encrypting & sending…" : "Encrypting…";
+  try {
+    var r = await api("/api/share", {filename: SH_FILE, recipient: recip, send_on_chain: SH_CHAIN, note: $("sh-m-note").value.trim()});
+    if(r && r.ok){
+      $("sh-m-out").value = r.share_token || "";
+      $("sh-m-out-wrap").style.display = "block";
+      $("sh-m-tx").innerHTML = r.tx_sig ? ('On-chain drop sent ✓ · <span class="mono">' + esc(short(r.tx_sig)) + '</span>') : "Zero-cost token ready — send via any messenger.";
+      log("Shared " + SH_FILE + " → " + short(recip) + (r.tx_sig ? " (on-chain)" : " (token)"));
+    } else {
+      $("sh-m-err").textContent = (r && r.error) || "Failed to create share";
+    }
+  } catch(e) {
+    $("sh-m-err").textContent = String(e);
+  } finally {
+    $("sh-m-go").disabled = false;
+    $("sh-m-go").textContent = prev;
+  }
+};
+
+async function openShareToken(tok, btn){
+  if(!tok){ $("sh-open-msg").textContent = "Paste a mantis-share://v1:… token first."; return; }
+  if(btn){ btn.disabled = true; btn.dataset.l = btn.textContent; btn.textContent = "Decrypting…"; }
+  $("sh-open-msg").textContent = "Decrypting ECDH envelope & verifying Merkle root…";
+  try {
+    var r = await api("/api/shares/open", {token: tok});
+    if(r && r.ok){
+      $("sh-open-msg").innerHTML = '<span class="ok">Decrypted &amp; saved: ' + esc(r.filename) + ' (' + fmtB(r.size) + ')</span>';
+      log("Opened shared file: " + r.filename + " from " + short(r.sender));
+      if(typeof showSavedToast === "function") showSavedToast(r.filename, r.path);
+    } else {
+      $("sh-open-msg").innerHTML = '<span class="err">' + esc((r && r.error) || "Failed to decrypt share") + '</span>';
+    }
+  } catch(e) {
+    $("sh-open-msg").innerHTML = '<span class="err">' + esc(String(e)) + '</span>';
+  } finally {
+    if(btn){ btn.disabled = false; btn.textContent = btn.dataset.l || "Decrypt & Save"; }
+  }
+}
+$("sh-open-btn").onclick = function(){ openShareToken($("sh-in-tok").value.trim(), $("sh-open-btn")); };
+$("sh-scan-btn").onclick = async function(){
+  var b = $("sh-scan-btn"); b.disabled = true; b.textContent = "Scanning…";
+  try {
+    var r = await api("/api/shares/incoming");
+    if(!r || !r.ok){ $("sh-in-body").innerHTML = '<tr><td colspan="6" class="err" style="padding:14px">' + esc((r && r.error) || "Scan failed") + '</td></tr>'; return; }
+    var arr = r.shares || [];
+    if(!arr.length){ $("sh-in-body").innerHTML = '<tr><td colspan="6" class="m" style="padding:16px;text-align:center">No incoming encrypted shares found on-chain</td></tr>'; return; }
+    $("sh-in-body").innerHTML = arr.map(function(g, i){
+      return '<tr><td>' + esc(g.filename) + '</td><td class="m">' + fmtB(g.size) + '</td><td class="m mono">' + esc(short(g.sender)) + '</td><td class="m">' + esc(g.note || "—") + '</td><td class="m">' + fmtT(g.ts) + '</td><td style="text-align:right"><button class="btn sm pri" data-sh-open="' + i + '">Decrypt &amp; Download</button></td></tr>';
+    }).join("");
+    window.__IN_SHARES = arr;
+    document.querySelectorAll("#sh-in-body button[data-sh-open]").forEach(function(btn){
+      btn.onclick = function(){ var item = window.__IN_SHARES[parseInt(btn.dataset.shOpen, 10)]; if(item && item.token) openShareToken(item.token, btn); };
+    });
+    log("Scanned inbox: " + arr.length + " incoming share(s)");
+  } catch(e) {
+    $("sh-in-body").innerHTML = '<tr><td colspan="6" class="err" style="padding:14px">' + esc(String(e)) + '</td></tr>';
+  } finally {
+    b.disabled = false; b.textContent = "Scan Inbox";
+  }
+};
+
 </script>
 </body>
 </html>

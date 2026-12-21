@@ -23,15 +23,25 @@ from crypto_engine import (
     zero_bytearray,
 )
 from pq_signer import PqSigner
+from encrypted_sharing import (
+    ShareGrant,
+    create_share_envelope,
+    decrypt_share_envelope,
+    decrypt_shared_container,
+    ed25519_pubkey_to_x25519,
+    try_decrypt_share_memo,
+)
 from hybrid_storage import (
     HYBRID_AUTO_THRESHOLD_BYTES,
     IrysArweaveBackend,
     StorageBackend,
     download_hybrid_file,
+    DEFAULT_CHUNK_SIZE,
     encrypt_hybrid_container,
+    unwrap_file_key,
 )
 from pricing import compress_payload, estimate_upload, resolve_storage_strategy
-from solana_transport import LAMPORTS_PER_SOL, SolanaDevnetTransport
+from solana_transport import LAMPORTS_PER_SOL, SolanaDevnetTransport, b58decode
 
 
 @dataclass
@@ -950,3 +960,151 @@ class MantisDrive:
         )
         self.last_metrics = metrics
         return metrics
+
+    def share_file(
+        self,
+        filename: str,
+        recipient_pubkey_b58: str,
+        send_on_chain: bool = False,
+        note: str = "",
+    ) -> dict[str, Any]:
+        """
+        Create a zero-trust ECDH encrypted share grant for recipient_pubkey_b58.
+        Never exposes the sender's master password or vault key.
+        """
+        if self.crypto.wiped:
+            raise PermissionError("Key was wiped from this PC")
+        clean_recip = (recipient_pubkey_b58 or "").strip()
+        try:
+            recipient_bytes = b58decode(clean_recip)
+        except Exception as exc:
+            raise ValueError(f"Invalid Solana recipient address: {exc}") from exc
+        if len(recipient_bytes) != 32:
+            raise ValueError("Invalid Solana recipient address: must decode to 32 bytes")
+        # Validate Edwards25519 point before doing any work
+        ed25519_pubkey_to_x25519(recipient_bytes)
+
+        clean_name = filename.lstrip("/")
+        active = self.list_files()
+        if clean_name not in active:
+            raise FileNotFoundError(clean_name)
+        meta = active[clean_name]
+
+        master_cipher = self.crypto._require_cipher()
+        if meta.get("storage") == "hybrid" and meta.get("cid") and meta.get("wrapped_key"):
+            fid_hex = str(meta.get("file_id") or meta["id"])
+            file_key = unwrap_file_key(master_cipher, str(meta["wrapped_key"]), bytes.fromhex(fid_hex))
+            cid = str(meta["cid"])
+            merkle_root_hex = str(meta["merkle_root"])
+            size = int(meta.get("size", 0))
+            sha256_hex = str(meta.get("sha256", ""))
+            chunk_size = int(meta.get("chunk_size", DEFAULT_CHUNK_SIZE))
+            total_chunks = int(meta.get("total_chunks", 1))
+        else:
+            # Auto-pack inline on-chain file into a fresh MNTH container with its own random FEK
+            plaintext, _m = self.read_file(clean_name)
+            container, fid_bytes, merkle_root, wrapped_key_b64, total_chunks = encrypt_hybrid_container(
+                data=plaintext,
+                master_aesgcm=master_cipher,
+            )
+            fid_hex = fid_bytes.hex()
+            file_key = unwrap_file_key(master_cipher, wrapped_key_b64, fid_bytes)
+            cid = self._get_hybrid_backend().upload_blob(container, f"{fid_hex}.mnth")
+            merkle_root_hex = merkle_root.hex()
+            size = len(plaintext)
+            sha256_hex = hashlib.sha256(plaintext).hexdigest()
+            chunk_size = DEFAULT_CHUNK_SIZE
+
+        share_token, memo_b64 = create_share_envelope(
+            recipient_pubkey_bytes=recipient_bytes,
+            sender_pubkey_b58=self.transport.keypair.pubkey_b58,
+            filename=clean_name,
+            size=size,
+            sha256=sha256_hex,
+            file_id=fid_hex,
+            cid=cid,
+            merkle_root=merkle_root_hex,
+            file_key=file_key,
+            chunk_size=chunk_size,
+            total_chunks=total_chunks,
+            note=note,
+        )
+
+        tx_sig: Optional[str] = None
+        explorer_url: Optional[str] = None
+        if send_on_chain:
+            tx_sig, _sz = self.transport.send_share_memo(recipient_bytes, memo_b64)
+            cluster = "?cluster=devnet" if self.network != "mainnet" else ""
+            explorer_url = f"https://explorer.solana.com/tx/{tx_sig}{cluster}"
+            self.session_tx_count += 1
+
+        return {
+            "ok": True,
+            "filename": clean_name,
+            "recipient": clean_recip,
+            "size": size,
+            "cid": cid,
+            "gateway_url": f"https://gateway.irys.xyz/{cid}",
+            "share_token": share_token,
+            "send_on_chain": bool(send_on_chain),
+            "tx_sig": tx_sig,
+            "explorer_url": explorer_url,
+            "note": (note or "").strip()[:140],
+        }
+
+    def decrypt_share_token(self, token: str) -> tuple[ShareGrant, bytes]:
+        """Decrypt an MNTS v1 share token addressed to this wallet, download MNTH, verify Merkle root & decrypt."""
+        if self.crypto.wiped:
+            raise PermissionError("Key was wiped from this PC")
+        kp = self.transport.keypair
+        grant = decrypt_share_envelope(token, kp.seed, kp.pubkey_bytes)
+        container = self._get_hybrid_backend().download_blob(grant.cid)
+        plaintext = decrypt_shared_container(container, grant)
+        return grant, plaintext
+
+    def scan_incoming_shares(self, limit: int = 50) -> list[dict[str, Any]]:
+        """Scan recent Solana transactions referencing this wallet for decryptable MNTS v1 share drops."""
+        if self.crypto.wiped:
+            raise PermissionError("Key was wiped from this PC")
+        kp = self.transport.keypair
+        sig_infos = self.transport.list_all_signatures(limit_total=limit)
+        to_fetch: list[str] = []
+        cached_memos: dict[str, tuple[Optional[str], int]] = {}
+        for s in sig_infos:
+            if s.get("err") is not None:
+                continue
+            sig = s["signature"]
+            if sig in self._tx_cache:
+                entry = self._tx_cache[sig]
+                cached_memos[sig] = (entry.get("m"), int(entry.get("t") or s.get("blockTime") or 0))
+            else:
+                to_fetch.append(sig)
+
+        if to_fetch:
+            rows = self.transport.fetch_memos_parallel(to_fetch)
+            bt_map = {s["signature"]: int(s.get("blockTime") or 0) for s in sig_infos}
+            for sig, memo, _fee, slot in rows:
+                bt = bt_map.get(sig, 0)
+                self._tx_cache[sig] = {"m": memo, "s": int(slot or 0), "t": bt}
+                cached_memos[sig] = (memo, bt)
+            self.save_tx_cache()
+
+        grants: list[dict[str, Any]] = []
+        for s in sig_infos:
+            sig = s["signature"]
+            pair = cached_memos.get(sig)
+            if not pair:
+                continue
+            memo, bt = pair
+            if not memo:
+                continue
+            grant = try_decrypt_share_memo(memo, kp.seed, kp.pubkey_bytes)
+            if grant is None:
+                continue
+            grant.tx_sig = sig
+            if not grant.ts and bt:
+                grant.ts = bt
+            grants.append(grant.public_dict())
+
+        grants.sort(key=lambda g: int(g.get("ts") or 0), reverse=True)
+        return grants
