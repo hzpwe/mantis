@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import parse_qs, quote, urlparse
 
+from blind_index import normalize_tags
 from mantis_drive import MantisDrive
 from pricing import fetch_sol_usd_price
 from solana_transport import LAMPORTS_PER_SOL, Keypair, SolanaDevnetTransport
@@ -372,6 +373,7 @@ class MantisPanelServer:
                 "backend": str(meta.get("backend", "solana-memo")),
                 "cid": meta.get("cid"),
                 "gateway_url": (f"https://gateway.irys.xyz/{meta['cid']}" if meta.get("cid") else None),
+                "tags": normalize_tags(meta.get("tags")),
             }
             for name, meta in sorted(active.items())
         ]
@@ -409,6 +411,7 @@ class MantisPanelServer:
             "custom_rpc_set": bool(self._settings.get("custom_rpc")),
             "dedicated_rpc": bool(getattr(self.drive.transport.tun, "has_dedicated_rpc", False)),
             "syncing": bool(self._syncing),
+            "index_integrity": dict(getattr(self.drive, "_index_integrity", {"verified": True, "status": "unanchored"})),
             "storage_mode": self.drive.storage_mode,
             "hybrid_threshold_kb": max(1, self.drive.hybrid_threshold_bytes // 1024),
             "upload_limit_bytes": (HYBRID_UPLOAD_LIMIT_BYTES if self.drive.storage_mode != "inline" else UPLOAD_LIMIT_BYTES),
@@ -479,6 +482,20 @@ class MantisPanelServer:
                     if not self._require_unlocked():
                         return
                     self._send_json({"ok": True, "time_travel_slot": panel_ref.drive.time_travel_slot, "snapshots": panel_ref.drive.list_snapshots()})
+                elif parsed.path == "/api/search":
+                    if not self._require_unlocked():
+                        return
+                    qs = parse_qs(parsed.query)
+                    q = (qs.get("q") or [""])[0]
+                    tag = (qs.get("tag") or [""])[0] or None
+                    mode = (qs.get("mode") or [""])[0] or None
+                    if mode == "all":
+                        mode = None
+                    try:
+                        res = panel_ref.drive.search_files(query=q, tag=tag, storage_mode=mode)
+                        self._send_json({"ok": True, **res})
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Blind search failed: {exc}"}, code=500)
                 elif parsed.path == "/api/shares/incoming":
                     if not self._require_unlocked():
                         return
@@ -731,6 +748,7 @@ class MantisPanelServer:
                 elif parsed.path == "/api/estimate":
                     fname = str(data.get("filename", "file.bin"))
                     smode = data.get("storage_mode")
+                    up_tags = data.get("tags")
                     if "content_b64" in data:
                         raw = base64.b64decode(data["content_b64"])
                         est = panel_ref.drive.estimate_upload(fname, raw, storage_mode=smode)
@@ -754,7 +772,7 @@ class MantisPanelServer:
                     panel_ref.drive.progress_cb = panel_ref._progress_update
                     try:
                         res = panel_ref.drive.upload_with_guard(
-                            fname, payload, confirm_heavy=confirm_heavy, override_limit=override_limit, storage_mode=smode
+                            fname, payload, confirm_heavy=confirm_heavy, override_limit=override_limit, storage_mode=smode, tags=up_tags
                         )
                     except Exception as exc:
                         with panel_ref._prog_lock:
@@ -840,6 +858,23 @@ class MantisPanelServer:
                         "sync_error": sync_err,
                         "status": st,
                     })
+                elif parsed.path == "/api/files/tags":
+                    fname = str(data.get("filename") or data.get("name") or "").strip()
+                    raw_tags = data.get("tags") if "tags" in data else []
+                    if not fname:
+                        self._send_json({"ok": False, "error": "File name is required"}, code=400)
+                        return
+                    try:
+                        res = panel_ref.drive.set_file_tags(fname, raw_tags)
+                        panel_ref.refresh_balance()
+                        res["status"] = panel_ref.build_status()
+                        self._send_json(res)
+                    except FileNotFoundError:
+                        self._send_json({"ok": False, "error": f"File not found: {fname}"}, code=404)
+                    except PermissionError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=409)
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Tag update failed: {exc}"}, code=500)
                 elif parsed.path == "/api/share":
                     fname = str(data.get("filename") or data.get("name") or "").strip()
                     recipient = str(data.get("recipient") or "").strip()

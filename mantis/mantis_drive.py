@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+from blind_index import BlindSearchIndex, normalize_tags
 from crypto_engine import (
     DEFAULT_SECTOR_SIZE,
     KIND_MANIFEST,
@@ -160,6 +161,12 @@ class MantisDrive:
         self.cache_dir: Optional[Path] = Path(cache_dir) if cache_dir is not None else None
         self._tx_cache: dict[str, dict[str, Any]] = {}
         self._history_complete: bool = False
+        self.index_tamper_rebuilt: bool = False
+        self._index_integrity: dict[str, Any] = {"verified": True, "local_hash": "", "chain_hash": None, "status": "unanchored", "rebuilt": False}
+        self.blind_index: Optional[BlindSearchIndex] = None
+        if self.cache_dir is not None and not self.crypto.wiped:
+            idx_path = self.cache_dir / f"mantis_blind_index_{self.network}_{self.transport.keypair.pubkey_b58[:12]}.db"
+            self.blind_index = BlindSearchIndex(idx_path, bytes(self.crypto.key_buf))
 
     def local_cache_bytes(self) -> int:
         return sum(len(buf) for buf in self._file_cache.values())
@@ -200,7 +207,142 @@ class MantisDrive:
             ):
                 if fk in v:
                     entry[fk] = v[fk]
+        if v.get("tags"):
+            entry["tags"] = normalize_tags(v.get("tags"))
         return entry
+
+
+    def _sync_blind_index(self, force_rebuild: bool = False) -> dict[str, Any]:
+        """Verify local SQLite blind index against Solana manifest index_sha256; rebuild on mismatch or drift."""
+        if self.blind_index is None or self.crypto.wiped:
+            return {"verified": False, "local_hash": "", "chain_hash": self._manifest.get("index_sha256"), "status": "unanchored", "rebuilt": False}
+        chain_hash = self._manifest.get("index_sha256")
+        res = self.blind_index.verify_against_chain_hash(chain_hash)
+        active_count = len(self.list_files())
+        indexed_count = len(self.blind_index.search()) if res.get("local_hash") != "corrupted" else -1
+        needs_rebuild = force_rebuild or (res["status"] == "mismatch") or (indexed_count != active_count)
+        if needs_rebuild:
+            if res["status"] == "mismatch" and not force_rebuild:
+                self.index_tamper_rebuilt = True
+            self.blind_index.rebuild_from_manifest(self._manifest)
+            res = self.blind_index.verify_against_chain_hash(chain_hash)
+        self._index_integrity = {**res, "rebuilt": self.index_tamper_rebuilt}
+        return self._index_integrity
+
+    def search_files(
+        self,
+        query: str = "",
+        tag: Optional[str] = None,
+        storage_mode: Optional[str] = None,
+        tags: Optional[list[str] | str] = None,
+    ) -> dict[str, Any]:
+        """Fast client-side blind search over encrypted SQLite index with Solana integrity verification."""
+        integrity = self._sync_blind_index()
+        if self.blind_index is None:
+            active = self.list_files()
+            files = [
+                {
+                    "name": k,
+                    "size": int(v.get("size", 0)),
+                    "sectors": int(v.get("n", len(v.get("sectors", [])))),
+                    "sha256": str(v.get("sha256", ""))[:12],
+                    "mtime": int(v.get("mtime", 0)),
+                    "storage": str(v.get("storage", "inline")),
+                    "backend": str(v.get("backend", "solana-memo")),
+                    "cid": v.get("cid"),
+                    "gateway_url": (f"https://gateway.irys.xyz/{v['cid']}" if v.get("cid") else None),
+                    "tags": normalize_tags(v.get("tags")),
+                }
+                for k, v in sorted(active.items())
+            ]
+            return {"files": files, "total": len(files), "all_tags": [], "integrity": integrity}
+        files = self.blind_index.search(query=query, tag=tag, storage_mode=storage_mode)
+        all_tags = self.blind_index.list_all_tags()
+        return {"files": files, "total": len(files), "all_tags": all_tags, "integrity": integrity}
+
+    def set_file_tags(self, filename: str, tags: list[str] | str) -> dict[str, Any]:
+        """Update tags on an existing file, recompute blind index SHA-256, and commit 1 Solana manifest tx."""
+        if self.crypto.wiped:
+            raise PermissionError("Key was wiped from this PC")
+        if self.read_only:
+            raise PermissionError("MANTIS-DISK is in read-only Time-Travel mode (EROFS)")
+        clean_name = filename.lstrip("/")
+        active = self.list_files()
+        if clean_name not in active:
+            raise FileNotFoundError(clean_name)
+
+        clean_tags = normalize_tags(tags)
+        new_files: dict[str, Any] = {}
+        for k, v in self._manifest.get("files", {}).items():
+            if v.get("deleted", False):
+                continue
+            entry = self._copy_manifest_entry(v)
+            if k == clean_name:
+                if clean_tags:
+                    entry["tags"] = clean_tags
+                else:
+                    entry.pop("tags", None)
+            new_files[k] = entry
+
+        new_manifest: dict[str, Any] = {
+            "v": 1,
+            "rev": int(self._manifest.get("rev", 0)) + 1,
+            "files": new_files,
+        }
+        if self.blind_index is not None:
+            new_manifest["index_sha256"] = self.blind_index.rebuild_from_manifest(new_manifest)
+
+        manifest_memo = self.crypto.encrypt_manifest(new_manifest)
+        extra_memos = [manifest_memo]
+        pq_digest_hex: Optional[str] = None
+        pq_wire_sig: Optional[bytes] = None
+        if self.pq_signer is not None:
+            pq_res = self.pq_signer.sign_manifest(new_manifest)
+            pq_digest_hex = pq_res.manifest_sha256.hex()
+            pq_wire_sig = pq_res.wire_sig
+            extra_memos.append(self.crypto.encrypt_pq_sig(pq_res.manifest_sha256, pq_res.wire_sig))
+
+        extra_results = self.transport.send_memos_parallel(extra_memos)
+        sig = extra_results[0][0]
+        pq_sig_tx = extra_results[1][0] if len(extra_results) > 1 else None
+        extra_sigs = [x for x, _sz in extra_results]
+        fee_rows = self.transport.fetch_memos_parallel(extra_sigs)
+        fee = sum(f for _s, _m, f, _sl in fee_rows)
+        slot = next((sl for s_id, _m, _f, sl in fee_rows if s_id == sig), 0)
+
+        now_ts = int(time.time())
+        self._manifest = new_manifest
+        self._tx_cache[sig] = {"m": manifest_memo, "s": slot, "t": now_ts}
+        if pq_sig_tx and len(extra_memos) > 1:
+            self._tx_cache[pq_sig_tx] = {"m": extra_memos[1], "s": slot, "t": now_ts}
+        self.save_tx_cache()
+        if pq_digest_hex and pq_sig_tx and pq_wire_sig:
+            self._pq_sigs_by_hash[pq_digest_hex] = (pq_sig_tx, pq_wire_sig)
+        self._snapshots.insert(
+            0,
+            SnapshotInfo(
+                rev=new_manifest["rev"],
+                slot=slot,
+                block_time=now_ts,
+                manifest_sig=sig,
+                manifest=new_manifest,
+                pq_verified=pq_sig_tx is not None,
+                pq_sig_tx=pq_sig_tx,
+            ),
+        )
+        for s_sig in extra_sigs:
+            self._seen_sigs.add(s_sig)
+        self._snapshot_sigs.add(sig)
+        self.session_spent_lamports += fee
+        self.session_tx_count += len(extra_sigs)
+        self._sync_blind_index()
+        return {
+            "ok": True,
+            "filename": clean_name,
+            "tags": clean_tags,
+            "index_sha256": new_manifest.get("index_sha256"),
+            "tx_sig": sig,
+        }
 
     def estimate_upload(
         self,
@@ -248,7 +390,7 @@ class MantisDrive:
             return {"ok": False, "status": "confirm_required", "estimate": est}
         if not isinstance(data, (bytes, bytearray)):
             raise ValueError("Actual upload requires raw bytes")
-        m = self.write_file(filename, bytes(data), storage_mode=storage_mode)
+        m = self.write_file(filename, bytes(data), storage_mode=storage_mode, tags=tags)
         return {
             "ok": True,
             "status": "uploaded",
@@ -421,6 +563,7 @@ class MantisDrive:
                 if isinstance(meta, dict):
                     items.append((sig, meta.get("m"), int(meta.get("s") or 0), int(meta.get("t") or 0)))
             self._apply_entries(items)
+            self._sync_blind_index()
             return len(items)
         except Exception:
             return 0
@@ -474,6 +617,7 @@ class MantisDrive:
         finally:
             if dirty_cache:
                 self.save_tx_cache()
+        self._sync_blind_index()
         return self._manifest
 
     def list_snapshots(self) -> list[dict[str, Any]]:
@@ -503,18 +647,20 @@ class MantisDrive:
                 self._manifest = self._snapshots[0].manifest
                 self.latest_pq_verified = self._snapshots[0].pq_verified
                 self.latest_pq_verify_ms = self._snapshots[0].pq_verify_ms
+            self._sync_blind_index(force_rebuild=True)
             return None
 
         if not self._snapshots:
             self.sync_from_chain()
         chosen = self._apply_snapshot_for_slot(int(slot))
+        self._sync_blind_index(force_rebuild=True)
         return chosen.public_dict()
 
     def list_files(self) -> dict[str, dict[str, Any]]:
         files = self._manifest.get("files", {})
         return {name: meta for name, meta in files.items() if not meta.get("deleted", False)}
 
-    def write_file(self, filename: str, data: bytes, storage_mode: Optional[str] = None) -> OpMetrics:
+    def write_file(self, filename: str, data: bytes, storage_mode: Optional[str] = None, tags: Optional[list[str] | str] = None) -> OpMetrics:
         if self.read_only:
             raise PermissionError("MANTIS-DISK is in read-only Time-Travel mode (EROFS)")
         clean_name = filename.lstrip("/")
@@ -593,13 +739,18 @@ class MantisDrive:
         for k, v in self._manifest.get("files", {}).items():
             if not v.get("deleted", False):
                 new_files[k] = self._copy_manifest_entry(v)
+        clean_tags = normalize_tags(tags) if tags is not None else normalize_tags(self._manifest.get("files", {}).get(clean_name, {}).get("tags"))
+        if clean_tags:
+            file_entry["tags"] = clean_tags
         new_files[clean_name] = file_entry
 
-        new_manifest = {
+        new_manifest: dict[str, Any] = {
             "v": 1,
             "rev": int(self._manifest.get("rev", 0)) + 1,
             "files": new_files,
         }
+        if self.blind_index is not None:
+            new_manifest["index_sha256"] = self.blind_index.rebuild_from_manifest(new_manifest)
         manifest_memo = self.crypto.encrypt_manifest(new_manifest)
 
         extra_memos = [manifest_memo]
@@ -889,11 +1040,13 @@ class MantisDrive:
                 continue
             new_files[k] = self._copy_manifest_entry(v)
 
-        new_manifest = {
+        new_manifest: dict[str, Any] = {
             "v": 1,
             "rev": int(self._manifest.get("rev", 0)) + 1,
             "files": new_files,
         }
+        if self.blind_index is not None:
+            new_manifest["index_sha256"] = self.blind_index.rebuild_from_manifest(new_manifest)
         manifest_memo = self.crypto.encrypt_manifest(new_manifest)
         extra_memos = [manifest_memo]
         pq_sign_ms = 0.0
