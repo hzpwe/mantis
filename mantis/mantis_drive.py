@@ -382,8 +382,10 @@ class MantisDrive:
         confirm_heavy: bool = False,
         override_limit: bool = False,
         sol_usd_price: Optional[float] = None,
+        storage_mode: Optional[str] = None,
+        tags: Optional[list[str] | str] = None,
     ) -> dict[str, Any]:
-        est = self.estimate_upload(filename, data, sol_usd_price=sol_usd_price)
+        est = self.estimate_upload(filename, data, sol_usd_price=sol_usd_price, storage_mode=storage_mode)
         if est["blocked"] and not override_limit:
             return {"ok": False, "status": "blocked", "estimate": est}
         if est["requires_confirmation"] and not confirm_heavy:
