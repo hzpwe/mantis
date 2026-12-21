@@ -252,9 +252,9 @@ def test_tampered_token_tampered_container_and_aad_binding() -> None:
     )
 
     # Single character tamper in token fails authentication
-    last_ch = "A" if tok[-1] != "A" else "B"
+    mid_ch = "A" if tok[-3] != "A" else "B"
     with pytest.raises(ValueError):
-        decrypt_share_envelope(tok[:-1] + last_ch, bob_kp.seed, bob_kp.pubkey_bytes)
+        decrypt_share_envelope(tok[:-3] + mid_ch + tok[-2:], bob_kp.seed, bob_kp.pubkey_bytes)
 
     # Recipient-binding AAD: even with Bob's private seed, passing Eve's pubkey as AAD fails
     with pytest.raises(ValueError):
