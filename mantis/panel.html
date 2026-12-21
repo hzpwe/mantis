@@ -810,6 +810,73 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 #tour-card.on { display: flex; animation: modalPop 0.2s var(--ease-spring); }
 .qr-scan-msg { font-family: var(--font-mono); font-size: 10px; color: var(--accent); }
 </style>
+<style id="mantis-typography">
+/* Typography: Outfit (UI/display) + JetBrains Mono (hashes, shards, ASCII). Bundled offline, SIL OFL 1.1. */
+@font-face{font-family:'Outfit';font-style:normal;font-weight:400;font-display:block;src:url('/assets/fonts/outfit-400.woff2') format('woff2');}
+@font-face{font-family:'Outfit';font-style:normal;font-weight:500;font-display:block;src:url('/assets/fonts/outfit-500.woff2') format('woff2');}
+@font-face{font-family:'Outfit';font-style:normal;font-weight:600;font-display:block;src:url('/assets/fonts/outfit-600.woff2') format('woff2');}
+@font-face{font-family:'Outfit';font-style:normal;font-weight:700;font-display:block;src:url('/assets/fonts/outfit-700.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:block;src:url('/assets/fonts/jetbrains-mono-400.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:block;src:url('/assets/fonts/jetbrains-mono-500.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:600;font-display:block;src:url('/assets/fonts/jetbrains-mono-600.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:block;src:url('/assets/fonts/jetbrains-mono-700.woff2') format('woff2');}
+:root{--font-mono:'JetBrains Mono',Consolas,monospace;--font-display:'Outfit',system-ui,sans-serif;--font-ui:'Outfit',system-ui,sans-serif;--font-sans:'Outfit',system-ui,sans-serif;}
+[data-theme="ascii"]{--font-display:var(--font-mono);--font-ui:var(--font-mono);--font-sans:var(--font-mono);}
+.topbar{height:70px;padding:0 16px;gap:10px;}
+.brand-title{font-family:var(--font-display)!important;font-size:21px;font-weight:700;letter-spacing:0.08em;line-height:1.05;}
+.brand-sub{font-family:var(--font-ui)!important;font-size:11px;font-weight:500;letter-spacing:0.03em;margin-top:3px;}
+.nav-tab{font-family:var(--font-display)!important;font-size:13.5px;font-weight:600;letter-spacing:0.02em;padding:7px 11px;}
+.th-btn{font-family:var(--font-ui)!important;font-size:10.5px;font-weight:600;letter-spacing:0.02em;padding:5px 6px;}
+.net-pill{font-family:var(--font-ui)!important;font-size:12px;font-weight:700;letter-spacing:0.03em;padding:7px 10px;}
+.unmount-btn{font-family:var(--font-display)!important;font-size:13px;font-weight:700;letter-spacing:0.03em;padding:9px 14px;}
+.oled{height:122px;grid-template-columns:1fr 336px;}
+.oled-left{padding:0 22px;grid-template-columns:295px 1fr 128px;gap:16px;}
+.oled-kicker{font-family:var(--font-ui)!important;font-size:11.5px;font-weight:700;letter-spacing:0.06em;}
+.oled-file{font-family:var(--font-display)!important;font-size:24px;font-weight:700;margin-top:4px;}
+.oled-sub{font-family:var(--font-ui)!important;font-size:12.5px;margin-top:4px;}
+.oled-ticks{font-family:var(--font-mono)!important;font-size:10px;letter-spacing:0.06em;}
+.oled-pct{font-family:var(--font-display)!important;font-size:38px;font-weight:700;line-height:1;}
+.oled-spd{font-family:var(--font-ui)!important;font-size:12px;font-weight:600;margin-top:5px;}
+.oled-right{padding:14px 20px;}
+.or-top{font-family:var(--font-ui)!important;font-size:11.5px;font-weight:600;letter-spacing:0.05em;}
+.seal-pill{font-family:var(--font-ui)!important;font-size:10.5px;font-weight:700;padding:2.5px 8px;}
+.or-mid{font-family:var(--font-display)!important;}
+.or-val{font-family:var(--font-display)!important;font-size:22px;font-weight:700;}
+.or-cap{font-family:var(--font-ui)!important;font-size:12px;}
+.or-foot{font-family:var(--font-ui)!important;font-size:12px;}
+.search-well{height:42px;padding:0 14px;}
+.search-well input{font-family:var(--font-ui)!important;font-size:14px;font-weight:500;}
+.kbd{font-family:var(--font-mono)!important;font-size:11px;padding:3px 7px;}
+.load-btn{height:42px;padding:0 18px;font-family:var(--font-display)!important;font-size:14px;font-weight:700;letter-spacing:0.01em;}
+.chip{font-family:var(--font-ui)!important;font-size:12.5px;font-weight:600;padding:4.5px 11px;}
+.blind-pill{font-family:var(--font-ui)!important;font-size:12px;font-weight:700;letter-spacing:0.02em;padding:4.5px 11px;}
+.col-hdr,.file-row{grid-template-columns:28px 54px 1fr 118px 90px 128px 164px;gap:10px;}
+.col-hdr{font-family:var(--font-ui)!important;font-size:11px;font-weight:700;letter-spacing:0.06em;}
+.file-row{min-height:70px;padding:10px 14px;}
+.col-idx{font-family:var(--font-mono)!important;font-size:12px;font-weight:600;}
+.ext-tag{font-family:var(--font-ui)!important;font-size:11.5px;font-weight:700;letter-spacing:0.04em;padding:4.5px 0;}
+.fn{font-family:var(--font-ui)!important;font-size:16px;font-weight:600;letter-spacing:-0.01em;}
+.fm{font-family:var(--font-mono)!important;font-size:12px;margin-top:3px;}
+.route-badge{font-family:var(--font-ui)!important;font-size:11.5px;font-weight:700;letter-spacing:0.04em;padding:5px 10px;}
+.col-size{font-family:var(--font-ui)!important;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;}
+.col-status{font-family:var(--font-ui)!important;font-size:12.5px;font-weight:500;}
+.kcap{height:32px;padding:0 11px;font-family:var(--font-ui)!important;font-size:13px;font-weight:600;}
+.kcap.ico{width:32px;font-size:14px;}
+.main-grid{grid-template-columns:1fr 336px;}
+.mod-hdr{font-family:var(--font-display)!important;font-size:12px;font-weight:700;letter-spacing:0.06em;}
+.drop-title{font-family:var(--font-display)!important;font-size:14px;font-weight:700;letter-spacing:0.03em;}
+.drop-sub{font-family:var(--font-ui)!important;font-size:12px;margin-top:5px;}
+.kv{height:38px;padding:0 12px;}
+.kv-k{font-family:var(--font-ui)!important;font-size:12.5px;font-weight:500;}
+.kv-v{font-family:var(--font-ui)!important;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;}
+#kv-pk{font-family:var(--font-mono)!important;font-size:12.5px;}
+.unit-serial{font-family:var(--font-mono)!important;font-size:10px;letter-spacing:0.08em;}
+.footer{height:42px;font-family:var(--font-ui)!important;font-size:12px;}
+.f-link{font-family:var(--font-ui)!important;font-size:12px;font-weight:600;}
+.brand-title{font-size:22px;letter-spacing:0.10em}.fn{font-size:16.5px;font-weight:600}.oled-file{font-size:25px}
+.card-h,.modal-h{font-family:var(--font-display);font-size:13.5px;letter-spacing:0.04em}.card-sub{font-size:13px}.lbl{font-family:var(--font-ui);font-size:11px;letter-spacing:0.06em}.auth-tab{font-family:var(--font-ui);font-size:12px}.tbl{font-family:var(--font-ui);font-size:12.5px}.tbl th{font-size:10.5px}
+.shard-code,.inp,.txa,#sh-m-tok,#sh-in-tok,.seed-cell{font-family:var(--font-mono)}.qr-scan-msg{font-family:var(--font-ui);font-size:12px}
+</style>
 </head>
 <body>
 
@@ -2391,7 +2458,7 @@ log("MANTIS Precision Studio Deck initialized");
   try {
     var st = await api("/api/auth/state");
     if(st && st.state === "unlocked") enterWorkspace();
-    else if(st && st.state === "first_run") setAuthMode("create", st);
+    else if(st && (st.state === "setup" || st.state === "first_run")) setAuthMode("create", st);
     else setAuthMode("unlock", st || {});
   } catch(e){ log("Backend connection error: " + e); }
 })();

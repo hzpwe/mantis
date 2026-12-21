@@ -47,6 +47,7 @@ PANEL_HTML_PATH = _pick_resource("panel.html", "mantis/panel.html")
 MASCOT_PNG_PATH = _pick_resource("assets/mantis-mascot.png", "mantis-mascot.png")
 BG_PNG_PATH = _pick_resource("assets/mantis-bg-amber.png", "mantis-bg-amber.png")
 JSQR_JS_PATH = _pick_resource("assets/jsQR.min.js", "jsQR.min.js")
+FONTS_DIR = _pick_resource("assets/fonts/outfit-400.woff2").parent
 UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024
 HYBRID_UPLOAD_LIMIT_BYTES = 250 * 1024 * 1024
 
@@ -447,6 +448,19 @@ class MantisPanelServer:
                     raw = PANEL_HTML_PATH.read_bytes()
                     self.send_response(200)
                     self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+                elif parsed.path.startswith("/assets/fonts/") and parsed.path.endswith(".woff2"):
+                    name = parsed.path.rsplit("/", 1)[-1]
+                    fp = FONTS_DIR / name
+                    if "/" in name or chr(92) in name or ".." in name or not fp.is_file():
+                        self.send_error(404)
+                        return
+                    raw = fp.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "font/woff2")
+                    self.send_header("Cache-Control", "max-age=86400")
                     self.send_header("Content-Length", str(len(raw)))
                     self.end_headers()
                     self.wfile.write(raw)
