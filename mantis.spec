@@ -40,6 +40,8 @@ a = Analysis(
         ("assets/mantis-bg-amber.png", "assets"),
         ("assets/mantis.ico", "assets"),
         ("assets/jsQR.min.js", "assets"),
+        ("assets/fonts/*.woff2", "assets/fonts"),
+        ("assets/fonts/OFL-FONTS-LICENSE.txt", "assets/fonts"),
     ],
     hiddenimports=hiddenimports,
     hookspath=[],
