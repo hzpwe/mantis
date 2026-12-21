@@ -447,7 +447,7 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
     </div>
     <div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:wrap">
       <span class="m" style="font-size:12px">Auto-hybrid threshold (KB):</span>
-      <input class="inp" id="hyb-thr" type="number" min="1" max="10240" value="32" style="width:90px">
+      <input class="inp" id="hyb-thr" type="number" min="1" max="10240" value="4" style="width:90px">
       <button class="btn" id="hyb-save" type="button">Save Storage</button>
       <span class="m" id="hyb-note" style="font-size:11.5px">Encrypted locally (AES-256-GCM + Merkle root) before upload; paid from your Solana wallet.</span>
     </div>
@@ -1371,7 +1371,7 @@ function syncStorageUI(){
   document.querySelectorAll("#storage-modes [data-smode]").forEach(function(b){
     b.className = "btn" + (b.dataset.smode === sm ? " pri" : "");
   });
-  if($("hyb-thr") && document.activeElement !== $("hyb-thr")) $("hyb-thr").value = ST.hybrid_threshold_kb || 32;
+  if($("hyb-thr") && document.activeElement !== $("hyb-thr")) $("hyb-thr").value = ST.hybrid_threshold_kb || 4;
 }
 document.querySelectorAll("#storage-modes [data-smode]").forEach(function(b){
   b.onclick = async function(){

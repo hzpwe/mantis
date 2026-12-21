@@ -21,7 +21,7 @@ TAG_SIZE = 16
 CONTAINER_HDR_FMT = ">4sB8sII"  # magic(4), version(1), file_id(8), chunk_size(4), total_chunks(4) = 21 bytes
 CONTAINER_HDR_SIZE = struct.calcsize(CONTAINER_HDR_FMT)
 
-HYBRID_AUTO_THRESHOLD_BYTES = 32 * 1024      # 32 KiB default auto-hybrid threshold
+HYBRID_AUTO_THRESHOLD_BYTES = 4 * 1024      # 32 KiB default auto-hybrid threshold
 HYBRID_HARD_LIMIT_BYTES = 250 * 1024 * 1024  # 250 MB cap for hybrid mode
 
 ANS104_SIG_TYPE_SOLANA = 2  # Ed25519 Solana (64-byte sig, 32-byte owner)

@@ -107,7 +107,7 @@ def _unique_download_path(downloads_dir: Path, filename: str) -> Path:
         i += 1
 
 
-DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False, "custom_rpc": "", "storage_mode": "auto", "hybrid_threshold_kb": 32}
+DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False, "custom_rpc": "", "storage_mode": "auto", "hybrid_threshold_kb": 4}
 
 
 def settings_file_path(data_dir: Optional[Path] = None) -> Path:
@@ -767,7 +767,7 @@ class MantisPanelServer:
                         self._send_json({"ok": False, "error": "storage_mode must be auto, hybrid, or inline"}, code=400)
                         return
                     try:
-                        thr_kb = int(data.get("hybrid_threshold_kb", panel_ref._settings.get("hybrid_threshold_kb", 32)))
+                        thr_kb = int(data.get("hybrid_threshold_kb", panel_ref._settings.get("hybrid_threshold_kb", 4)))
                     except (TypeError, ValueError):
                         self._send_json({"ok": False, "error": "Invalid hybrid_threshold_kb"}, code=400)
                         return
