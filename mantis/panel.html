@@ -211,6 +211,9 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
 #iso-hud.done .iso-pct{color:#fbbf24}
 .iso-meta{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
 .iso-meta b{color:var(--txt);font-weight:600}
+  .badge-ar{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:600;letter-spacing:.3px;background:rgba(217,154,54,.16);color:#eab354;border:1px solid rgba(217,154,54,.38);text-decoration:none}
+  .badge-ar:hover{background:rgba(217,154,54,.28)}
+  .badge-oc{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:600;letter-spacing:.3px;background:rgba(148,163,184,.12);color:var(--muted);border:1px solid rgba(148,163,184,.25)}
 </style>
 </head>
 <body>
@@ -391,6 +394,19 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
         <span class="m" style="font-size:12px">Devnet — free, zero risk · Mainnet — real SOL</span>
       </div>
     </div>
+    <h3>Hybrid Storage <span class="m" style="font-weight:400">(Arweave via Irys · 1 Solana tx per file)</span></h3>
+    <div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:wrap" id="storage-modes">
+      <button class="btn" type="button" data-smode="auto">Auto (&gt; threshold → Arweave)</button>
+      <button class="btn" type="button" data-smode="hybrid">Always Arweave</button>
+      <button class="btn" type="button" data-smode="inline">Pure On-Chain (Solana)</button>
+    </div>
+    <div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:wrap">
+      <span class="m" style="font-size:12px">Auto-hybrid threshold (KB):</span>
+      <input class="inp" id="hyb-thr" type="number" min="1" max="10240" value="32" style="width:90px">
+      <button class="btn" id="hyb-save" type="button">Save Storage</button>
+      <span class="m" id="hyb-note" style="font-size:11.5px">Encrypted locally (AES-256-GCM + Merkle root) before upload; paid from your Solana wallet.</span>
+    </div>
+    <div style="height:12px"></div>
     <h3>Custom RPC URL <span class="m" style="font-weight:400">(optional, for faster big uploads)</span></h3>
     <div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:wrap"><input class="inp" id="rpc-url" type="password" autocomplete="off" placeholder="https://devnet.helius-rpc.com/?api-key=…" style="flex:1 1 320px;min-width:0"><button class="btn" id="rpc-save" type="button">Save</button><button class="btn" id="rpc-clear" type="button">Use public RPC</button></div>
     <div class="m" id="rpc-note" style="font-size:11.5px;margin-bottom:18px">Free public RPC is used by default; big uploads are paced automatically to avoid rate limits.</div>
@@ -456,7 +472,7 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
 
 <script>
 var ST = null, SNAPS = [], SEL = null, PENDING = null, LOGS = [];
-var LIMIT = 25 * 1024 * 1024;
+var LIMIT = 250 * 1024 * 1024;
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
 function fmtB(n){ if(n < 1024) return n + " B"; if(n < 1048576) return (n/1024).toFixed(1) + " KB"; return (n/1048576).toFixed(2) + " MB"; }
@@ -531,7 +547,7 @@ function render(){
     $("banner-txt").textContent = "Viewing drive as of " + (a2 ? a2.v + " · " + fmtT(a2.s.block_time) : "past") + " (slot " + fmtSlot(tt) + "). Writes disabled.";
   } else b.style.display = "none";
 
-  renderFiles(); renderDisks(); renderTT(); renderTun(); renderLogs(); renderSettings();
+  renderFiles(); renderDisks(); syncStorageUI(); renderTT(); renderTun(); renderLogs(); renderSettings();
   $("btn-upload").disabled = !PENDING || st.read_only || st.wiped || (PENDING.est && PENDING.est.tier === "over_limit");
 }
 function activeSnapSlot(){
@@ -548,7 +564,12 @@ function renderFiles(){
   $("files-body").innerHTML = files.length === 0
     ? '<tr><td colspan="7" class="m" style="padding:18px;text-align:center">' + (q ? "No matching files" : "No files on this drive yet") + "</td></tr>"
     : files.map(function(f){
-        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + f.sectors + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td class="' + (ST.read_only ? "warn" : "ok") + '">' + (ST.read_only ? "Snapshot" : "● On-chain") + '</td><td><div class="acts"><button class="btn sm" data-dl="' + esc(f.name) + '"' + disDl + '>Download</button><button class="btn sm danger" data-del="' + esc(f.name) + '"' + disDel + '>Delete</button></div></td></tr>';
+        var isAr = f.storage === "hybrid";
+        var stBadge = isAr
+          ? (f.gateway_url ? '<a class="badge-ar" href="' + esc(f.gateway_url) + '" target="_blank" rel="noopener" title="Encrypted MNTH container on Arweave/Irys: ' + esc(f.cid || "") + '" onclick="event.stopPropagation()">ARWEAVE ↗</a>' : '<span class="badge-ar">ARWEAVE</span>')
+          : '<span class="badge-oc">' + (ST.read_only ? 'SNAPSHOT' : 'ON-CHAIN') + '</span>';
+        var secCol = isAr ? '<span class="m" title="1 Solana manifest tx">1 tx</span>' : String(f.sectors);
+        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + secCol + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td>' + stBadge + '</td><td><div class="acts"><button class="btn sm" data-dl="' + esc(f.name) + '"' + disDl + '>Download</button><button class="btn sm danger" data-del="' + esc(f.name) + '"' + disDel + '>Delete</button></div></td></tr>';
       }).join("");
   document.querySelectorAll("#files-body tr[data-n]").forEach(function(r){ r.onclick = function(){ SEL = r.dataset.n; renderFiles(); }; });
   document.querySelectorAll("#files-body button[data-dl]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); downloadFile(b.dataset.dl, ST.time_travel_slot, b); }; });
@@ -565,7 +586,7 @@ function renderDisks(){
     ["On-chain sectors", st.total_sectors],
     ["Local cache", fmtB(st.local_cache_bytes)],
     ["Session spent", st.session_spent_sol.toFixed(6) + " SOL · " + st.session_tx_count + " txs"],
-    ["Max file size", "25 MB (warning above 5 MB)"]
+    ["Max file size", (st.storage_mode === "inline" ? "25 MB (On-Chain)" : "250 MB (Hybrid Arweave/Irys)")]
   ]);
 }
 function kv(rows){ return rows.map(function(r){ return "<div>" + r[0] + "</div><div>" + r[1] + "</div>"; }).join(""); }
@@ -751,12 +772,28 @@ drop.addEventListener("drop", function(e){ var f = e.dataTransfer.files[0]; if(f
 $("btn-upload").onclick = async function(){
   if(!PENDING || !PENDING.b64) return;
   var heavy = PENDING.est && PENDING.est.tier === "warning";
-  if(heavy && !confirm("File is over 5 MB. Upload will cost " + PENDING.est.total_sol.toFixed(6) + " SOL. Continue?")) return;
+  var warnMb = (PENDING.est && PENDING.est.warn_threshold_mb) || 5;
+  if(heavy && !confirm("File is over " + warnMb + " MB. Upload will cost " + PENDING.est.total_sol.toFixed(6) + " SOL. Continue?")) return;
   $("btn-upload").disabled = true; $("up-state").textContent = "";
   startIsoHud(PENDING.file.name);
-  var r; try { r = await api("/api/upload", {filename: PENDING.file.name, content_b64: PENDING.b64, confirm_heavy: heavy}); } finally { await stopIsoHud(); }
-  if(r.ok){ $("up-state").innerHTML = '<span class="ok">Uploaded ✓</span>'; log("Uploaded: " + PENDING.file.name); clearFile(); $("up-state").innerHTML = '<span class="ok">Uploaded ✓</span>'; }
-  else { $("up-state").innerHTML = '<span class="err">Upload failed: ' + esc(r.status) + "</span>"; }
+  var r = null;
+  try {
+    r = await api("/api/upload", {filename: PENDING.file.name, content_b64: PENDING.b64, confirm_heavy: heavy});
+  } catch (err) {
+    r = {ok: false, status: "network_error", error: String(err)};
+  } finally {
+    await stopIsoHud();
+  }
+  if(r && r.ok){
+    var via = (r.actual && r.actual.storage === "hybrid") ? " (Arweave/Irys)" : "";
+    log("Uploaded: " + PENDING.file.name + via);
+    clearFile();
+    $("up-state").innerHTML = '<span class="ok">Uploaded ✓' + via + '</span>';
+  } else {
+    var emsg = (r && (r.error || r.message || r.status)) || "Unknown error";
+    $("up-state").innerHTML = '<span class="err">Upload failed: ' + esc(emsg) + '</span>';
+    $("btn-upload").disabled = false;
+  }
   await refresh();
 };
 async function liveRefresh(){
@@ -1227,6 +1264,30 @@ window.__tourState = function(){ return {idx: TOUR_IDX, total: TOUR_STEPS.length
 
 $("rpc-save").onclick = async function(){ var u = $("rpc-url").value.trim(); if(!u) return; $("rpc-note").textContent = "Checking RPC…";
   var r = await api("/api/custom-rpc", {url: u}); $("rpc-note").textContent = r.ok ? "Custom RPC saved ✓ — uploads use full speed." : (r.error || "Failed to save RPC"); $("rpc-url").value = ""; if(r.ok){ log("Custom RPC saved"); refresh(); } };
+function syncStorageUI(){
+  if(!ST) return;
+  if(ST.upload_limit_bytes) LIMIT = ST.upload_limit_bytes;
+  var sm = ST.storage_mode || "auto";
+  document.querySelectorAll("#storage-modes [data-smode]").forEach(function(b){
+    b.className = "btn" + (b.dataset.smode === sm ? " pri" : "");
+  });
+  if($("hyb-thr") && document.activeElement !== $("hyb-thr")) $("hyb-thr").value = ST.hybrid_threshold_kb || 32;
+}
+document.querySelectorAll("#storage-modes [data-smode]").forEach(function(b){
+  b.onclick = async function(){
+    var thr = parseInt(($("hyb-thr") && $("hyb-thr").value) || "32", 10) || 32;
+    var r = await api("/api/storage-settings", {storage_mode: b.dataset.smode, hybrid_threshold_kb: thr});
+    if(r.ok){ ST = r.status; syncStorageUI(); $("hyb-note").textContent = "Storage mode saved: " + b.dataset.smode + " ✓"; log("Storage mode: " + b.dataset.smode); render(); }
+    else { $("hyb-note").textContent = r.error || "Failed to save storage mode"; }
+  };
+});
+if($("hyb-save")) $("hyb-save").onclick = async function(){
+  var thr = parseInt(($("hyb-thr") && $("hyb-thr").value) || "32", 10) || 32;
+  var sm = (ST && ST.storage_mode) || "auto";
+  var r = await api("/api/storage-settings", {storage_mode: sm, hybrid_threshold_kb: thr});
+  if(r.ok){ ST = r.status; syncStorageUI(); $("hyb-note").textContent = "Auto-hybrid threshold saved: " + r.hybrid_threshold_kb + " KB ✓"; log("Hybrid threshold: " + r.hybrid_threshold_kb + " KB"); render(); }
+  else { $("hyb-note").textContent = r.error || "Failed to save threshold"; }
+};
 $("rpc-clear").onclick = async function(){ var r = await api("/api/custom-rpc", {url: ""}); $("rpc-note").textContent = r.ok ? "Using free public RPC (uploads are paced automatically)." : (r.error || "Failed"); if(r.ok) refresh(); };
 
 // === Burnished Amber-Gold 6x6 Isometric 3D Rising Block Cube HUD ===

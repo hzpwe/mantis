@@ -43,6 +43,7 @@ PANEL_HTML_PATH = _pick_resource("panel.html", "mantis/panel.html")
 MASCOT_PNG_PATH = _pick_resource("assets/mantis-mascot.png", "mantis-mascot.png")
 BG_PNG_PATH = _pick_resource("assets/mantis-bg-amber.png", "mantis-bg-amber.png")
 UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024
+HYBRID_UPLOAD_LIMIT_BYTES = 250 * 1024 * 1024
 
 
 def _content_disposition(filename: str) -> str:
@@ -102,7 +103,7 @@ def _unique_download_path(downloads_dir: Path, filename: str) -> Path:
         i += 1
 
 
-DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False, "custom_rpc": ""}
+DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False, "custom_rpc": "", "storage_mode": "auto", "hybrid_threshold_kb": 32}
 
 
 def settings_file_path(data_dir: Optional[Path] = None) -> Path:
@@ -309,7 +310,7 @@ class MantisPanelServer:
                 except Exception as exc:
                     sync_error = str(exc)
                 transport = SolanaDevnetTransport(kp, tun=tun)
-                new_drive = MantisDrive(transport, "", pq_signer=old.pq_signer, crypto=old.crypto, cache_dir=self.data_dir, network=target_network)
+                new_drive = MantisDrive(transport, "", pq_signer=old.pq_signer, crypto=old.crypto, cache_dir=self.data_dir, network=target_network, storage_mode=old.storage_mode, hybrid_threshold_bytes=old.hybrid_threshold_bytes)
                 try:
                     new_drive.load_tx_cache()
                 except Exception:
@@ -364,6 +365,10 @@ class MantisPanelServer:
                 "sectors": int(meta.get("n", len(meta.get("sectors", [])))),
                 "sha256": str(meta.get("sha256", ""))[:12],
                 "mtime": int(meta.get("mtime", 0)),
+                "storage": str(meta.get("storage", "inline")),
+                "backend": str(meta.get("backend", "solana-memo")),
+                "cid": meta.get("cid"),
+                "gateway_url": (f"https://gateway.irys.xyz/{meta['cid']}" if meta.get("cid") else None),
             }
             for name, meta in sorted(active.items())
         ]
@@ -401,7 +406,9 @@ class MantisPanelServer:
             "custom_rpc_set": bool(self._settings.get("custom_rpc")),
             "dedicated_rpc": bool(getattr(self.drive.transport.tun, "has_dedicated_rpc", False)),
             "syncing": bool(self._syncing),
-            "upload_limit_bytes": UPLOAD_LIMIT_BYTES,
+            "storage_mode": self.drive.storage_mode,
+            "hybrid_threshold_kb": max(1, self.drive.hybrid_threshold_bytes // 1024),
+            "upload_limit_bytes": (HYBRID_UPLOAD_LIMIT_BYTES if self.drive.storage_mode != "inline" else UPLOAD_LIMIT_BYTES),
             "latest_pq_sig_tx": next((sn.get("pq_sig_tx") for sn in self.drive.list_snapshots() if sn.get("pq_sig_tx")), None),
             "latest_manifest_sig": next((sn.get("manifest_sig") for sn in self.drive.list_snapshots()), None),
         }
@@ -600,18 +607,35 @@ class MantisPanelServer:
                     slot = data.get("slot")
                     snap = panel_ref.drive.set_time_travel(int(slot) if slot is not None else None)
                     self._send_json({"ok": True, "snapshot": snap, "read_only": panel_ref.drive.read_only})
+                elif parsed.path == "/api/storage-settings":
+                    mode = str(data.get("storage_mode", panel_ref.drive.storage_mode)).strip().lower()
+                    if mode not in ("auto", "hybrid", "inline"):
+                        self._send_json({"ok": False, "error": "storage_mode must be auto, hybrid, or inline"}, code=400)
+                        return
+                    try:
+                        thr_kb = int(data.get("hybrid_threshold_kb", panel_ref._settings.get("hybrid_threshold_kb", 32)))
+                    except (TypeError, ValueError):
+                        self._send_json({"ok": False, "error": "Invalid hybrid_threshold_kb"}, code=400)
+                        return
+                    thr_kb = max(1, min(10240, thr_kb))
+                    panel_ref._settings = save_settings(panel_ref.data_dir, {"storage_mode": mode, "hybrid_threshold_kb": thr_kb})
+                    panel_ref.drive.storage_mode = mode
+                    panel_ref.drive.hybrid_threshold_bytes = thr_kb * 1024
+                    self._send_json({"ok": True, "storage_mode": mode, "hybrid_threshold_kb": thr_kb, "status": panel_ref.build_status()})
                 elif parsed.path == "/api/estimate":
                     fname = str(data.get("filename", "file.bin"))
+                    smode = data.get("storage_mode")
                     if "content_b64" in data:
                         raw = base64.b64decode(data["content_b64"])
-                        est = panel_ref.drive.estimate_upload(fname, raw)
+                        est = panel_ref.drive.estimate_upload(fname, raw, storage_mode=smode)
                     else:
-                        est = panel_ref.drive.estimate_upload(fname, int(data.get("size_bytes", 0)))
+                        est = panel_ref.drive.estimate_upload(fname, int(data.get("size_bytes", 0)), storage_mode=smode)
                     self._send_json({"ok": True, "estimate": est})
                 elif parsed.path == "/api/upload":
                     fname = str(data.get("filename", "file.bin"))
                     confirm_heavy = bool(data.get("confirm_heavy", False))
                     override_limit = bool(data.get("override_limit", False))
+                    smode = data.get("storage_mode")
                     if "content_b64" in data:
                         payload: bytes | int = base64.b64decode(data["content_b64"])
                     else:
@@ -624,12 +648,13 @@ class MantisPanelServer:
                     panel_ref.drive.progress_cb = panel_ref._progress_update
                     try:
                         res = panel_ref.drive.upload_with_guard(
-                            fname, payload, confirm_heavy=confirm_heavy, override_limit=override_limit
+                            fname, payload, confirm_heavy=confirm_heavy, override_limit=override_limit, storage_mode=smode
                         )
                     except Exception as exc:
                         with panel_ref._prog_lock:
                             panel_ref.upload_progress.update({"active": False, "stage": "error", "error": str(exc)})
-                        raise
+                        self._send_json({"ok": False, "status": "error", "error": str(exc), "message": str(exc)}, code=500)
+                        return
                     finally:
                         panel_ref.drive.progress_cb = None
                     with panel_ref._prog_lock:
