@@ -19,6 +19,7 @@ from crypto_engine import (
     KIND_PQ_SIG,
     KIND_SECTOR,
     CryptoEngine,
+    DecryptedManifestChunk,
     DecryptedPqSig,
     DecryptedSector,
     zero_bytearray,
@@ -140,6 +141,7 @@ class MantisDrive:
         self._file_cache: dict[str, bytearray] = {}
         self._seen_sigs: set[str] = set()
         self._snapshot_sigs: set[str] = set()
+        self._manifest_chunks: dict[str, dict[int, tuple[bytes, str, int, int, int]]] = {}
 
         self.time_travel_slot: Optional[int] = None
         self.read_only: bool = False
@@ -292,8 +294,9 @@ class MantisDrive:
         if self.blind_index is not None:
             new_manifest["index_sha256"] = self.blind_index.rebuild_from_manifest(new_manifest)
 
-        manifest_memo = self.crypto.encrypt_manifest(new_manifest)
-        extra_memos = [manifest_memo]
+        manifest_memos = self.crypto.encrypt_manifest_chunks(new_manifest)
+        n_man = len(manifest_memos)
+        extra_memos = list(manifest_memos)
         pq_digest_hex: Optional[str] = None
         pq_wire_sig: Optional[bytes] = None
         if self.pq_signer is not None:
@@ -304,7 +307,7 @@ class MantisDrive:
 
         extra_results = self.transport.send_memos_parallel(extra_memos)
         sig = extra_results[0][0]
-        pq_sig_tx = extra_results[1][0] if len(extra_results) > 1 else None
+        pq_sig_tx = extra_results[n_man][0] if len(extra_results) > n_man else None
         extra_sigs = [x for x, _sz in extra_results]
         fee_rows = self.transport.fetch_memos_parallel(extra_sigs)
         fee = sum(f for _s, _m, f, _sl in fee_rows)
@@ -312,9 +315,8 @@ class MantisDrive:
 
         now_ts = int(time.time())
         self._manifest = new_manifest
-        self._tx_cache[sig] = {"m": manifest_memo, "s": slot, "t": now_ts}
-        if pq_sig_tx and len(extra_memos) > 1:
-            self._tx_cache[pq_sig_tx] = {"m": extra_memos[1], "s": slot, "t": now_ts}
+        for (e_sig, _e_sz), e_memo in zip(extra_results, extra_memos):
+            self._tx_cache[e_sig] = {"m": e_memo, "s": slot, "t": now_ts}
         self.save_tx_cache()
         if pq_digest_hex and pq_sig_tx and pq_wire_sig:
             self._pq_sigs_by_hash[pq_digest_hex] = (pq_sig_tx, pq_wire_sig)
@@ -422,6 +424,7 @@ class MantisDrive:
         self._sector_sigs.clear()
         self._snapshots.clear()
         self._pq_sigs_by_hash.clear()
+        self._manifest_chunks.clear()
         self._manifest = {"v": 1, "rev": 0, "files": {}}
 
     def wipe_zero_trace(self, mountpoint: Optional[str | Path] = None) -> dict[str, Any]:
@@ -433,6 +436,7 @@ class MantisDrive:
         self._sector_sigs.clear()
         self._snapshots.clear()
         self._pq_sigs_by_hash.clear()
+        self._manifest_chunks.clear()
         self._manifest = {"v": 1, "rev": 0, "files": {}}
 
         key_zeroed = self.crypto.wipe_key()
@@ -500,7 +504,31 @@ class MantisDrive:
             if decoded is None:
                 continue
             kind, payload = decoded
-            if kind == KIND_MANIFEST and isinstance(payload, dict):
+            if kind == KIND_MANIFEST and isinstance(payload, DecryptedManifestChunk):
+                mid_hex = payload.manifest_id.hex()
+                bucket = self._manifest_chunks.setdefault(mid_hex, {})
+                bucket[payload.chunk_idx] = (payload.data, sig, int(slot or 0), int(block_time or 0), payload.total_chunks)
+                if len(bucket) == payload.total_chunks:
+                    try:
+                        assembled = b"".join(bucket[i][0] for i in range(payload.total_chunks))
+                        man_obj = json.loads(zlib.decompress(assembled).decode("utf-8"))
+                        rep_sig = bucket[0][1]
+                        rep_slot = max(bucket[i][2] for i in range(payload.total_chunks))
+                        rep_bt = max(bucket[i][3] for i in range(payload.total_chunks))
+                        if rep_sig not in snapshot_sigs:
+                            snapshot_sigs.add(rep_sig)
+                            snapshots.append(
+                                SnapshotInfo(
+                                    rev=int(man_obj.get("rev", 0)),
+                                    slot=rep_slot,
+                                    block_time=rep_bt,
+                                    manifest_sig=rep_sig,
+                                    manifest=man_obj,
+                                )
+                            )
+                    except Exception:
+                        pass
+            elif kind == KIND_MANIFEST and isinstance(payload, dict):
                 if sig not in snapshot_sigs:
                     snapshot_sigs.add(sig)
                     snapshots.append(
@@ -753,9 +781,10 @@ class MantisDrive:
         }
         if self.blind_index is not None:
             new_manifest["index_sha256"] = self.blind_index.rebuild_from_manifest(new_manifest)
-        manifest_memo = self.crypto.encrypt_manifest(new_manifest)
+        manifest_memos = self.crypto.encrypt_manifest_chunks(new_manifest)
+        n_man = len(manifest_memos)
 
-        extra_memos = [manifest_memo]
+        extra_memos = list(manifest_memos)
         pq_sign_ms = 0.0
         pq_digest_hex: Optional[str] = None
         pq_wire_sig: Optional[bytes] = None
@@ -770,7 +799,7 @@ class MantisDrive:
         _p("confirming", n_sec, n_sec)
         extra_results = self.transport.send_memos_parallel(extra_memos)
         manifest_sig, _manifest_tx_size = extra_results[0]
-        pq_sig_tx = extra_results[1][0] if len(extra_results) > 1 else None
+        pq_sig_tx = extra_results[n_man][0] if len(extra_results) > n_man else None
         extra_tx_sizes = [sz for _s, sz in extra_results]
 
         elapsed = time.perf_counter() - t0
@@ -789,9 +818,8 @@ class MantisDrive:
         now_ts = int(time.time())
         for _sig, _memo in zip(sector_sigs, sector_memos):
             self._tx_cache[_sig] = {"m": _memo, "s": manifest_slot, "t": now_ts}
-        self._tx_cache[manifest_sig] = {"m": manifest_memo, "s": manifest_slot, "t": now_ts}
-        if pq_sig_tx and len(extra_memos) > 1:
-            self._tx_cache[pq_sig_tx] = {"m": extra_memos[1], "s": manifest_slot, "t": now_ts}
+        for (e_sig, _e_sz), e_memo in zip(extra_results, extra_memos):
+            self._tx_cache[e_sig] = {"m": e_memo, "s": manifest_slot, "t": now_ts}
         self.save_tx_cache()
 
         self._manifest = new_manifest
@@ -1049,8 +1077,9 @@ class MantisDrive:
         }
         if self.blind_index is not None:
             new_manifest["index_sha256"] = self.blind_index.rebuild_from_manifest(new_manifest)
-        manifest_memo = self.crypto.encrypt_manifest(new_manifest)
-        extra_memos = [manifest_memo]
+        manifest_memos = self.crypto.encrypt_manifest_chunks(new_manifest)
+        n_man = len(manifest_memos)
+        extra_memos = list(manifest_memos)
         pq_sign_ms = 0.0
         pq_digest_hex: Optional[str] = None
         pq_wire_sig: Optional[bytes] = None
@@ -1063,7 +1092,7 @@ class MantisDrive:
 
         extra_results = self.transport.send_memos_parallel(extra_memos)
         sig = extra_results[0][0]
-        pq_sig_tx = extra_results[1][0] if len(extra_results) > 1 else None
+        pq_sig_tx = extra_results[n_man][0] if len(extra_results) > n_man else None
         extra_sigs = [s for s, _sz in extra_results]
         extra_sizes = [sz for _s, sz in extra_results]
         elapsed = time.perf_counter() - t0

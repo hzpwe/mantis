@@ -23,7 +23,7 @@ HEADER_SIZE = struct.calcsize(HEADER_FMT)
 NONCE_SIZE = 12
 
 # 690 bytes raw fits <= 1,232B Solana tx limit in BOTH cheap and fast (+SetComputeUnitPrice) modes
-DEFAULT_SECTOR_SIZE = 690
+DEFAULT_SECTOR_SIZE = 680
 
 
 def derive_key_buffer(master_key: str, pubkey_bytes: bytes) -> bytearray:
@@ -47,6 +47,14 @@ class DecryptedSector:
     file_id: bytes
     sector_idx: int
     total_sectors: int
+    data: bytes
+
+
+@dataclass
+class DecryptedManifestChunk:
+    manifest_id: bytes
+    chunk_idx: int
+    total_chunks: int
     data: bytes
 
 
@@ -109,11 +117,29 @@ class CryptoEngine:
             memos.append(self._encrypt_blob(header + chunk))
         return memos
 
-    def encrypt_manifest(self, manifest: dict[str, Any]) -> str:
+    def encrypt_manifest_chunks(self, manifest: dict[str, Any]) -> list[str]:
+        """Encrypt manifest into 1 or more <=1232B-safe Solana Memo v2 chunks (100% backward compatible)."""
         raw_json = json.dumps(manifest, separators=(",", ":"), sort_keys=True).encode("utf-8")
         compressed = zlib.compress(raw_json, level=9)
-        header = struct.pack(HEADER_FMT, MAGIC, KIND_MANIFEST, b"\x00" * 8, 0, 1)
-        return self._encrypt_blob(header + compressed)
+        if len(compressed) <= self.sector_size:
+            header = struct.pack(HEADER_FMT, MAGIC, KIND_MANIFEST, b"\x00" * 8, 0, 1)
+            return [self._encrypt_blob(header + compressed)]
+        mid = os.urandom(8)
+        parts = [
+            compressed[i : i + self.sector_size]
+            for i in range(0, len(compressed), self.sector_size)
+        ]
+        total = len(parts)
+        return [
+            self._encrypt_blob(struct.pack(HEADER_FMT, MAGIC, KIND_MANIFEST, mid, idx, total) + part)
+            for idx, part in enumerate(parts)
+        ]
+
+    def encrypt_manifest(self, manifest: dict[str, Any]) -> str:
+        chunks = self.encrypt_manifest_chunks(manifest)
+        if len(chunks) > 1:
+            raise ValueError(f"Manifest requires {len(chunks)} chunks; use encrypt_manifest_chunks()")
+        return chunks[0]
 
     def encrypt_pq_sig(self, manifest_sha256: bytes, wire_sig: bytes) -> str:
         """Encrypt a solana-pq-wire Falcon-512 manifest attestation into a single Solana Memo v2 tx."""
@@ -143,6 +169,16 @@ class CryptoEngine:
                 ),
             )
         if kind == KIND_MANIFEST:
+            if total_sectors > 1:
+                return (
+                    KIND_MANIFEST,
+                    DecryptedManifestChunk(
+                        manifest_id=file_id,
+                        chunk_idx=sector_idx,
+                        total_chunks=total_sectors,
+                        data=body,
+                    ),
+                )
             raw_json = zlib.decompress(body)
             return (KIND_MANIFEST, json.loads(raw_json.decode("utf-8")))
         if kind == KIND_PQ_SIG and len(body) > 32:

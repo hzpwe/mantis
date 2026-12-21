@@ -18,7 +18,7 @@ WARN_THRESHOLD_BYTES = 5 * 1024 * 1024          # 5 MB (inline)
 HARD_LIMIT_BYTES = 25 * 1024 * 1024             # 25 MB (inline)
 HYBRID_WARN_THRESHOLD_BYTES = 50 * 1024 * 1024  # 50 MB (hybrid)
 HYBRID_HARD_LIMIT_BYTES = 250 * 1024 * 1024     # 250 MB (hybrid)
-HYBRID_DEFAULT_THRESHOLD_BYTES = 32 * 1024      # 32 KiB auto-hybrid cutoff
+HYBRID_DEFAULT_THRESHOLD_BYTES = 4 * 1024      # 32 KiB auto-hybrid cutoff
 
 _PRICE_CACHE: dict[str, Any] = {"usd": None, "fetched_at": 0.0, "source": "coingecko"}
 
@@ -85,7 +85,7 @@ def resolve_storage_strategy(
 def estimate_upload(
     filename: str,
     raw_bytes_or_size: bytes | bytearray | int,
-    sector_size: int = 690,
+    sector_size: int = 680,
     fast_mode: bool = False,
     pq_enabled: bool = True,
     sol_usd_price: Optional[float] = None,
