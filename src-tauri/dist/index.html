@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MANTIS — Booting</title>
+<style>
+  html, body {
+    margin: 0; width: 100%; height: 100%; background: #111311; color: #F1F3EE;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .boot { text-align: center; letter-spacing: 0.14em; }
+  .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: #7A9B57; box-shadow: 0 0 10px #7A9B57; margin-right: 8px;
+    animation: p 1.1s ease-in-out infinite;
+  }
+  @keyframes p { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  h1 { font-size: 16px; margin: 0 0 8px; }
+  p { font-size: 10px; color: #8E9588; margin: 0; }
+</style>
+</head>
+<body>
+  <div class="boot">
+    <h1><span class="dot"></span>MANTIS</h1>
+    <p>INITIALIZING ZERO-TRACE VAULT BACKEND…</p>
+  </div>
+</body>
+</html>
