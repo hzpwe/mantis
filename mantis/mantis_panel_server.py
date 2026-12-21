@@ -18,8 +18,11 @@ from mantis_drive import MantisDrive
 from pricing import fetch_sol_usd_price
 from solana_transport import LAMPORTS_PER_SOL, Keypair, SolanaDevnetTransport
 from mantis_tun import MantisTun
+from shamir_recovery import parse_shard, recover_vault_from_shards, split_vault_recovery
 from vault_auth import (
     decrypt_vault,
+    decrypt_vault_full,
+    keypair_from_seed32,
     default_data_dir,
     find_legacy_keypair,
     generate_mnemonic_12,
@@ -553,7 +556,7 @@ class MantisPanelServer:
                     with panel_ref._auth_lock:
                         words = generate_mnemonic_12()
                         kp = mnemonic_to_keypair(words)
-                        save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network)
+                        save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network, drive_master_key=pw, mnemonic=" ".join(words))
                         panel_ref._activate_drive(kp, pw)
                     self._send_json({"ok": True, "pubkey": kp.pubkey_b58, "mnemonic": words})
                     return
@@ -573,7 +576,7 @@ class MantisPanelServer:
                         self._send_json({"ok": False, "error": str(exc)}, code=400)
                         return
                     with panel_ref._auth_lock:
-                        save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network)
+                        save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network, drive_master_key=pw, mnemonic=str(mn))
                         panel_ref._activate_drive(kp, pw)
                     self._send_json({"ok": True, "pubkey": kp.pubkey_b58})
                     return
@@ -585,15 +588,16 @@ class MantisPanelServer:
                     try:
                         with panel_ref._auth_lock:
                             if panel_ref.vault_path.is_file():
-                                kp = decrypt_vault(panel_ref.vault_path, pw)
+                                kp, drive_mk, _mn = decrypt_vault_full(panel_ref.vault_path, pw)
                             else:
                                 legacy = find_legacy_keypair(panel_ref.network, panel_ref.data_dir)
                                 if legacy is None:
                                     self._send_json({"ok": False, "error": "Vault has not been created yet"}, code=404)
                                     return
                                 kp = Keypair.load_or_create(legacy)
-                                save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network)
-                            panel_ref._activate_drive(kp, pw)
+                                drive_mk = pw
+                                save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network, drive_master_key=drive_mk)
+                            panel_ref._activate_drive(kp, drive_mk)
                     except ValueError as exc:
                         self._send_json({"ok": False, "error": str(exc)}, code=401)
                         return
@@ -605,6 +609,98 @@ class MantisPanelServer:
                 elif parsed.path == "/api/auth/lock":
                     panel_ref.lock_vault()
                     self._send_json(panel_ref.auth_state_dict())
+                    return
+                elif parsed.path == "/api/recovery/verify":
+                    raw_shards = data.get("shards") or []
+                    if isinstance(raw_shards, str):
+                        raw_shards = [ln.strip() for ln in raw_shards.splitlines() if ln.strip()]
+                    try:
+                        meta0 = parse_shard(raw_shards[0]) if raw_shards else {}
+                        bundle = recover_vault_from_shards(list(raw_shards))
+                        if bundle.get("mnemonic"):
+                            kp = mnemonic_to_keypair(bundle["mnemonic"])
+                        elif bundle.get("seed_b64"):
+                            kp = keypair_from_seed32(base64.b64decode(bundle["seed_b64"]))
+                        else:
+                            raise ValueError("Recovered bundle contains neither mnemonic nor keypair seed")
+                        self._send_json({
+                            "ok": True,
+                            "valid": True,
+                            "threshold": meta0.get("threshold"),
+                            "total": meta0.get("total"),
+                            "group_id": meta0.get("group_id"),
+                            "pubkey": kp.pubkey_b58,
+                        })
+                    except Exception as exc:
+                        self._send_json({"ok": False, "valid": False, "error": str(exc)}, code=400)
+                    return
+                elif parsed.path == "/api/recovery/recover":
+                    raw_shards = data.get("shards") or []
+                    if isinstance(raw_shards, str):
+                        raw_shards = [ln.strip() for ln in raw_shards.splitlines() if ln.strip()]
+                    new_pw = str(data.get("new_password") or data.get("password") or "")
+                    if len(new_pw) < 6:
+                        self._send_json({"ok": False, "error": "New master password must be at least 6 characters"}, code=400)
+                        return
+                    try:
+                        bundle = recover_vault_from_shards(list(raw_shards))
+                        if bundle.get("mnemonic"):
+                            kp = mnemonic_to_keypair(bundle["mnemonic"])
+                        elif bundle.get("seed_b64"):
+                            kp = keypair_from_seed32(base64.b64decode(bundle["seed_b64"]))
+                        else:
+                            raise ValueError("Recovered bundle contains neither mnemonic nor keypair seed")
+                        drive_mk = str(bundle["master_key"])
+                        with panel_ref._auth_lock:
+                            save_encrypted_vault(
+                                kp,
+                                new_pw,
+                                panel_ref.vault_path,
+                                network=panel_ref.network,
+                                drive_master_key=drive_mk,
+                                mnemonic=bundle.get("mnemonic") or None,
+                            )
+                            panel_ref._activate_drive(kp, drive_mk)
+                        self._send_json({"ok": True, "pubkey": kp.pubkey_b58})
+                    except ValueError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=400)
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Recovery failed: {exc}"}, code=500)
+                    return
+                elif parsed.path == "/api/recovery/split":
+                    if not self._require_unlocked():
+                        return
+                    pw = str(data.get("password") or "")
+                    try:
+                        threshold = int(data.get("threshold", 3))
+                        total = int(data.get("total", 5))
+                    except (TypeError, ValueError):
+                        self._send_json({"ok": False, "error": "Invalid threshold/total values"}, code=400)
+                        return
+                    if not pw:
+                        self._send_json({"ok": False, "error": "Enter your current master password"}, code=400)
+                        return
+                    try:
+                        kp, drive_mk, mn = decrypt_vault_full(panel_ref.vault_path, pw)
+                        shards = split_vault_recovery(
+                            mn,
+                            drive_mk,
+                            threshold=threshold,
+                            total=total,
+                            seed_bytes=kp.seed,
+                        )
+                        self._send_json({
+                            "ok": True,
+                            "threshold": threshold,
+                            "total": total,
+                            "group_id": shards[0]["group_id"] if shards else "",
+                            "pubkey": kp.pubkey_b58,
+                            "shards": shards,
+                        })
+                    except ValueError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=400)
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Failed to generate recovery shards: {exc}"}, code=500)
                     return
 
                 if not self._require_unlocked():

@@ -232,7 +232,8 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
     <div id="auth-setup" style="display:none">
       <div class="auth-tabs">
         <button class="btn pri" id="tab-create" type="button">Create new drive</button>
-        <button class="btn" id="tab-restore" type="button">Restore from 12 words</button>
+        <button class="btn" id="tab-restore" type="button">12 words</button>
+        <button class="btn" id="tab-shamir" type="button">Shamir shards</button>
       </div>
       <form id="form-create" autocomplete="off">
         <div class="fld"><label for="cr-pw">Master password (min. 6 characters)</label><div class="pw-wrap"><input class="inp" id="cr-pw" type="password" placeholder="Create a master password"><button class="pw-eye" type="button" data-eye="cr-pw" title="Show / hide">👁</button></div></div>
@@ -246,6 +247,13 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
         <div class="fld"><label for="rs-pw2">Confirm master password</label><div class="pw-wrap"><input class="inp" id="rs-pw2" type="password" placeholder="Repeat password"><button class="pw-eye" type="button" data-eye="rs-pw2" title="Show / hide">👁</button></div></div>
         <div class="auth-err" id="rs-err"></div>
         <button class="btn pri" id="rs-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Restore drive</button>
+      </form>
+      <form id="form-shamir" style="display:none" autocomplete="off">
+        <div class="fld"><label for="sh-rec-shards">Paste K recovery shards (one MANTIS-SHARD-V1:… per line)</label><textarea class="inp auth-ta mono" id="sh-rec-shards" style="font-size:11px;min-height:86px" placeholder="MANTIS-SHARD-V1:3-5-1-…&#10;MANTIS-SHARD-V1:3-5-2-…&#10;MANTIS-SHARD-V1:3-5-3-…"></textarea></div>
+        <div class="fld"><label for="sh-rec-pw">New master password for this PC (min. 6 characters)</label><div class="pw-wrap"><input class="inp" id="sh-rec-pw" type="password" placeholder="New password"><button class="pw-eye" type="button" data-eye="sh-rec-pw" title="Show / hide">👁</button></div></div>
+        <div class="fld"><label for="sh-rec-pw2">Confirm new master password</label><div class="pw-wrap"><input class="inp" id="sh-rec-pw2" type="password" placeholder="Repeat password"><button class="pw-eye" type="button" data-eye="sh-rec-pw2" title="Show / hide">👁</button></div></div>
+        <div class="auth-err" id="sh-rec-err"></div>
+        <button class="btn pri" id="sh-rec-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Recover vault from shards</button>
       </form>
     </div>
 
@@ -266,6 +274,7 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
         <div class="fld"><label for="ul-pw">Master password</label><div class="pw-wrap"><input class="inp" id="ul-pw" type="password" placeholder="Enter master password"><button class="pw-eye" type="button" data-eye="ul-pw" title="Show / hide">👁</button></div></div>
         <div class="auth-err" id="ul-err"></div>
         <button class="btn pri" id="ul-submit" type="submit" style="width:100%;margin-top:10px;padding:8px">Unlock drive</button>
+        <div style="text-align:center;margin-top:10px"><button class="btn sm" id="ul-to-shamir" type="button">Forgot password? Recover from Shamir shards</button></div>
       </form>
     </div>
   </div>
@@ -433,6 +442,28 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
     <div class="m" id="rpc-note" style="font-size:11.5px;margin-bottom:18px">Free public RPC is used by default; big uploads are paced automatically to avoid rate limits.</div>
     <h3>Wallet & Price Feed</h3>
     <div class="kv" id="set-kv" style="margin-bottom:18px"></div>
+    <h3>Emergency Recovery <span class="m" style="font-weight:400">(Shamir's Secret Sharing · Offline QR Kit)</span></h3>
+    <div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:wrap">
+      <span class="m" style="font-size:12px">Threshold K:</span>
+      <input class="inp" id="sss-k" type="number" min="2" max="10" value="3" style="width:64px">
+      <span class="m" style="font-size:12px">of Total N:</span>
+      <input class="inp" id="sss-n" type="number" min="2" max="15" value="5" style="width:64px">
+      <input class="inp" id="sss-pw" type="password" autocomplete="off" placeholder="Current master password" style="flex:1 1 200px;min-width:0">
+      <button class="btn pri" id="sss-gen" type="button">Generate Recovery Shards</button>
+    </div>
+    <div class="m" id="sss-msg" style="font-size:11.5px;margin-bottom:10px">Splits your recovery secret into K-of-N shards 100% offline. Store printed QR cards in separate safe places.</div>
+    <div id="sss-out" style="display:none;margin-bottom:14px">
+      <div class="row" style="gap:8px;margin-bottom:8px">
+        <span class="m mono" id="sss-meta" style="font-size:11.5px"></span>
+        <button class="btn pri" id="sss-print" type="button" style="margin-left:auto">Print / Save QR Recovery Kit</button>
+      </div>
+      <div id="sss-list" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div class="row" style="gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:flex-start">
+      <textarea class="inp mono" id="sss-ver-in" rows="2" style="flex:1 1 320px;min-width:0;font-size:11px" placeholder="Optional dry-run verifier: paste K shards here (one per line) to verify before storing…"></textarea>
+      <button class="btn" id="sss-ver-btn" type="button">Verify Shards</button>
+      <div class="m" id="sss-ver-msg" style="width:100%;font-size:11.5px"></div>
+    </div>
     <h3>Security</h3>
     <div class="row" style="gap:8px"><button class="btn danger" id="btn-wipe2">Wipe key & local cache from this PC</button><span class="m">Your encrypted files stay on-chain; unlock again with your recovery phrase.</span></div>
   </div></div>
@@ -1600,6 +1631,119 @@ $("sh-scan-btn").onclick = async function(){
     $("sh-in-body").innerHTML = '<tr><td colspan="6" class="err" style="padding:14px">' + esc(String(e)) + '</td></tr>';
   } finally {
     b.disabled = false; b.textContent = "Scan Inbox";
+  }
+};
+
+
+// --- Emergency Recovery (Shamir's Secret Sharing) ---
+function showShamirAuthTab(){
+  $("auth-unlock").style.display = "none";
+  $("auth-setup").style.display = "block";
+  $("form-create").style.display = "none";
+  $("form-restore").style.display = "none";
+  $("form-shamir").style.display = "block";
+  $("tab-create").className = "btn";
+  $("tab-restore").className = "btn";
+  $("tab-shamir").className = "btn pri";
+  $("sh-rec-err").textContent = "";
+}
+if($("tab-shamir")) $("tab-shamir").onclick = showShamirAuthTab;
+if($("ul-to-shamir")) $("ul-to-shamir").onclick = showShamirAuthTab;
+if($("tab-create")) $("tab-create").addEventListener("click", function(){ if($("form-shamir")) $("form-shamir").style.display = "none"; if($("tab-shamir")) $("tab-shamir").className = "btn"; });
+if($("tab-restore")) $("tab-restore").addEventListener("click", function(){ if($("form-shamir")) $("form-shamir").style.display = "none"; if($("tab-shamir")) $("tab-shamir").className = "btn"; });
+
+if($("form-shamir")) $("form-shamir").onsubmit = async function(e){
+  e.preventDefault();
+  var lines = $("sh-rec-shards").value.split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+  var pw = $("sh-rec-pw").value, pw2 = $("sh-rec-pw2").value;
+  if(lines.length < 2){ $("sh-rec-err").textContent = "Paste at least 2 recovery shards (one per line)."; return; }
+  if(pw.length < 6){ $("sh-rec-err").textContent = "New master password must be at least 6 characters."; return; }
+  if(pw !== pw2){ $("sh-rec-err").textContent = "Passwords do not match."; return; }
+  $("sh-rec-err").textContent = "";
+  $("sh-rec-submit").disabled = true;
+  $("sh-rec-submit").textContent = "Recovering vault…";
+  try {
+    var r = await api("/api/recovery/recover", {shards: lines, new_password: pw});
+    if(r && r.ok){
+      $("auth-overlay").style.display = "none";
+      log("Vault recovered from Shamir shards ✓");
+      await refresh();
+    } else {
+      $("sh-rec-err").textContent = (r && r.error) || "Shard recovery failed";
+    }
+  } catch(err) {
+    $("sh-rec-err").textContent = String(err);
+  } finally {
+    $("sh-rec-submit").disabled = false;
+    $("sh-rec-submit").textContent = "Recover vault from shards";
+  }
+};
+
+var LAST_SSS_KIT = null;
+if($("sss-gen")) $("sss-gen").onclick = async function(){
+  var k = parseInt($("sss-k").value, 10) || 3;
+  var n = parseInt($("sss-n").value, 10) || 5;
+  var pw = $("sss-pw").value;
+  if(!pw){ $("sss-msg").innerHTML = '<span class="err">Enter your current master password to authorize shard generation.</span>'; return; }
+  $("sss-gen").disabled = true;
+  $("sss-msg").textContent = "Generating " + k + "-of-" + n + " Shamir shards offline…";
+  try {
+    var r = await api("/api/recovery/split", {password: pw, threshold: k, total: n});
+    $("sss-pw").value = "";
+    if(!r || !r.ok){ $("sss-msg").innerHTML = '<span class="err">' + esc((r && r.error) || "Generation failed") + '</span>'; return; }
+    LAST_SSS_KIT = r;
+    $("sss-out").style.display = "block";
+    $("sss-meta").textContent = "Group " + r.group_id + " · Requires any " + r.threshold + " of " + r.total + " shards · Wallet " + short(r.pubkey);
+    $("sss-list").innerHTML = (r.shards || []).map(function(s){
+      return '<div class="row" style="gap:6px"><span class="m mono" style="width:68px">Shard ' + s.index + '/' + s.total + '</span><input class="inp mono" type="text" readonly value="' + esc(s.shard) + '" style="flex:1;min-width:0;font-size:10.5px"><button class="btn sm" type="button" data-cp-sh="' + s.index + '">Copy</button></div>';
+    }).join("");
+    document.querySelectorAll("#sss-list [data-cp-sh]").forEach(function(btn){
+      btn.onclick = async function(){
+        var idx = parseInt(btn.dataset.cpSh, 10);
+        var item = (LAST_SSS_KIT.shards || []).find(function(x){ return x.index === idx; });
+        if(!item) return;
+        var ok = false;
+        try { if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(item.shard); ok = true; } } catch(e) {}
+        if(!ok) ok = copyFallback(item.shard);
+        btn.textContent = ok ? "Copied ✓" : "Failed";
+        setTimeout(function(){ btn.textContent = "Copy"; }, 1400);
+      };
+    });
+    $("sss-msg").innerHTML = '<span class="ok">Generated ' + r.total + ' offline recovery shards (any ' + r.threshold + ' restore your full vault).</span>';
+    log("Generated " + r.threshold + "-of-" + r.total + " Shamir recovery shards (group " + r.group_id + ")");
+  } catch(err) {
+    $("sss-msg").innerHTML = '<span class="err">' + esc(String(err)) + '</span>';
+  } finally {
+    $("sss-gen").disabled = false;
+  }
+};
+
+if($("sss-print")) $("sss-print").onclick = function(){
+  if(!LAST_SSS_KIT || !LAST_SSS_KIT.shards) return;
+  var kit = LAST_SSS_KIT;
+  var cards = kit.shards.map(function(s){
+    return '<div class="card"><div class="ch"><b>MANTIS Emergency Recovery Shard ' + s.index + ' / ' + s.total + '</b><span>Threshold: ' + kit.threshold + ' of ' + kit.total + ' · Group ' + esc(kit.group_id) + '</span></div><div class="qr">' + s.qr_svg + '</div><div class="code">' + esc(s.shard) + '</div><div class="ft">Wallet: ' + esc(kit.pubkey) + ' · Store each shard in a separate physical location.</div></div>';
+  }).join("");
+  var docHtml = '<!doctype html><html><head><meta charset="utf-8"><title>MANTIS Offline QR Recovery Kit (' + esc(kit.group_id) + ')</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#111;margin:20px}h1{font-size:18px;margin:0 0 6px}p{font-size:12px;color:#444;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.card{border:1.5px solid #222;border-radius:8px;padding:12px;page-break-inside:avoid}.ch{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;border-bottom:1px solid #ddd;padding-bottom:6px}.qr{width:190px;height:190px;margin:8px auto}.qr svg{width:100%;height:100%;display:block}.code{font-family:monospace;font-size:9px;word-break:break-all;background:#f5f5f5;padding:6px;border-radius:4px;margin-top:6px}.ft{font-size:10px;color:#555;margin-top:6px}@media print{.noprint{display:none}}</style></head><body><div class="noprint" style="margin-bottom:12px"><button onclick="window.print()">Print / Save as PDF</button></div><h1>MANTIS Offline QR Recovery Kit</h1><p>100% offline Shamir Secret Sharing kit. Any <b>' + kit.threshold + ' of ' + kit.total + '</b> shards reconstruct your Solana wallet and drive encryption key. Never store all shards together.</p><div class="grid">' + cards + '</div></body></html>';
+  var w = window.open("", "_blank");
+  if(w){ w.document.open(); w.document.write(docHtml); w.document.close(); }
+};
+
+if($("sss-ver-btn")) $("sss-ver-btn").onclick = async function(){
+  var lines = $("sss-ver-in").value.split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+  if(lines.length < 2){ $("sss-ver-msg").innerHTML = '<span class="err">Paste at least 2 shards (one per line) to verify.</span>'; return; }
+  $("sss-ver-btn").disabled = true;
+  try {
+    var r = await api("/api/recovery/verify", {shards: lines});
+    if(r && r.ok && r.valid){
+      $("sss-ver-msg").innerHTML = '<span class="ok">Shards verified ✓ · Group ' + esc(r.group_id) + ' (' + r.threshold + '-of-' + r.total + ') · Wallet ' + esc(short(r.pubkey)) + '</span>';
+    } else {
+      $("sss-ver-msg").innerHTML = '<span class="err">' + esc((r && r.error) || "Verification failed") + '</span>';
+    }
+  } catch(err) {
+    $("sss-ver-msg").innerHTML = '<span class="err">' + esc(String(err)) + '</span>';
+  } finally {
+    $("sss-ver-btn").disabled = false;
   }
 };
 
