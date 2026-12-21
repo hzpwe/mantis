@@ -6,9 +6,29 @@
 
 ---
 
+## Download (Windows x64)
+
+**[⬇ Latest release](https://github.com/hzpwe/mantis/releases/latest)**
+
+| File | What it is |
+|---|---|
+| `MANTIS_0.2.0_x64-setup.exe` | Installer (recommended) |
+| `MANTIS_0.2.0_x64_en-US.msi` | MSI package (for managed installs) |
+| `SHA256SUMS.txt` | SHA-256 checksums |
+
+Verify before running. The output must match `SHA256SUMS.txt`:
+
+```bat
+certutil -hashfile MANTIS_0.2.0_x64-setup.exe SHA256
+```
+
+The installers are built by GitHub Actions from this repo and are not code-signed yet. Windows SmartScreen may show *Unknown publisher*. After checking the hash, click **More info → Run anyway**.
+
+---
+
 ## What it is
 
-MANTIS encrypts your files on your own PC, then stores them on Solana (small files, directly on-chain) or on Arweave via Irys (larger files). Every change to your file list is signed with a **Falcon-512 post-quantum signature**. The drive shows up as a normal drive letter on Windows (`M:\`).
+MANTIS encrypts your files on your own PC, then stores them on Solana (small files, directly on-chain) or on Arweave via Irys (larger files). Every change to your file list is signed with a **Falcon-512 post-quantum signature**. The desktop app is a self-contained encrypted file manager. Downloaded files are decrypted into `Downloads\MANTIS`, and **no WinFsp is required**.
 
 It runs on **Solana Devnet by default** (free test SOL, no real money).
 
@@ -35,9 +55,9 @@ It runs on **Solana Devnet by default** (free test SOL, no real money).
 | **Recovery** | 3-of-5 Shamir QR Recovery Kit: any 3 of 5 shards restore your vault. **Scan QR Image** reads a shard from a photo fully offline (bundled `jsQR`, no webcam, no internet). A dry-run verifier checks shards without touching your vault. |
 | **Sharing** | Encrypted wallet-to-wallet file sharing (Ed25519 → X25519 key agreement). Only the recipient's key can open a share. |
 | **History** | Time Machine: every write creates an on-chain snapshot you can browse and download from. |
-| **Virtual drive** | Mounts as a drive letter through WinFsp (`mfusepy`). |
+| **Drive letter (optional)** | Advanced users can mount the drive as `M:\` through WinFsp + `mfusepy` with the CLI: `python mantis/mantis_cli.py mount`. Not needed for the desktop app. |
 | **Resilience** | MANTIS-TUN multi-RPC failover, Devnet/Mainnet switch with an explicit confirmation for Mainnet, zero-trace lock and wipe. |
-| **Native shell** | Tauri v2 desktop wrapper in `src-tauri/` (work in progress). |
+| **Native app** | Tauri v2 native Windows desktop app (`src-tauri/`), shipped as `.exe` and `.msi` installers. |
 
 ## Platform support
 
@@ -45,9 +65,9 @@ It runs on **Solana Devnet by default** (free test SOL, no real money).
 
 ## Build from source
 
-No prebuilt release has been published yet. Build it yourself. Every line is in this repo.
+Prefer to build it yourself? Every line is in this repo.
 
-**Requirements:** Windows, [Python 3.12](https://www.python.org/), [WinFsp](https://winfsp.dev/) for the drive letter.
+**Requirements:** Windows and [Python 3.12](https://www.python.org/). [WinFsp](https://winfsp.dev/) is only needed for the optional CLI drive-letter mount.
 
 ```bat
 git clone https://github.com/hzpwe/mantis.git
@@ -64,7 +84,7 @@ pip install -r requirements-windows.txt
 python mantis\mantis_desktop.py
 ```
 
-**Native Tauri build (optional):** needs Rust (`cargo`) as well. Run:
+**Native Tauri build (optional):** also needs Rust (`cargo`, from [rustup.rs](https://rustup.rs/)) and **Visual Studio C++ Build Tools** ("Desktop development with C++"). Run:
 
 ```bat
 build-tauri-windows.bat
@@ -75,11 +95,12 @@ build-tauri-windows.bat
 ```bat
 cd pq-helper
 cargo build --release
+copy /Y target\release\mantis-pq.exe ..\mantis\bin\mantis-pq.exe
 ```
 
 ### CI
 
-`docs/build-tauri-windows.yml` is a ready-to-use GitHub Actions workflow. It runs the tests, builds `pq-helper` from source, builds the backend and produces the Tauri NSIS/MSI installers with SHA-256 checksums. To enable it, copy it to `.github/workflows/`.
+[`.github/workflows/build-tauri-windows.yml`](.github/workflows/build-tauri-windows.yml) runs on GitHub Actions. It runs the tests, builds `pq-helper` from source, builds the backend, and produces the Tauri NSIS/MSI installers with SHA-256 checksums. Version tags (`v*`) attach the installers to a GitHub Release automatically.
 
 ## Tests
 

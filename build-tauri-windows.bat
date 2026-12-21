@@ -11,7 +11,7 @@ if errorlevel 1 (
 )
 
 echo [1/3] Building MANTIS Python backend sidecar (PyInstaller)...
-call build-windows.bat
+call build-windows.bat --no-pause
 if errorlevel 1 (
   echo [ERROR] Backend build failed.
   exit /b 1
