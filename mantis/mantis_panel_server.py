@@ -779,7 +779,6 @@ class MantisPanelServer:
                 elif parsed.path == "/api/estimate":
                     fname = str(data.get("filename", "file.bin"))
                     smode = data.get("storage_mode")
-                    up_tags = data.get("tags")
                     if "content_b64" in data:
                         raw = base64.b64decode(data["content_b64"])
                         est = panel_ref.drive.estimate_upload(fname, raw, storage_mode=smode)
@@ -791,6 +790,7 @@ class MantisPanelServer:
                     confirm_heavy = bool(data.get("confirm_heavy", False))
                     override_limit = bool(data.get("override_limit", False))
                     smode = data.get("storage_mode")
+                    up_tags = data.get("tags")
                     if "content_b64" in data:
                         payload: bytes | int = base64.b64decode(data["content_b64"])
                     else:
