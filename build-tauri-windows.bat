@@ -17,8 +17,12 @@ if errorlevel 1 (
   exit /b 1
 )
 
+if not exist src-tauri\binaries mkdir src-tauri\binaries
 if exist dist\MANTIS.exe (
-  copy /Y dist\MANTIS.exe src-tauri\mantis-backend.exe >nul
+  copy /Y dist\MANTIS.exe src-tauri\binaries\mantis-backend-x86_64-pc-windows-msvc.exe >nul
+) else (
+  echo [ERROR] dist\MANTIS.exe was not produced.
+  exit /b 1
 )
 
 echo [2/3] Checking Tauri CLI...
