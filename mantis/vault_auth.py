@@ -130,14 +130,21 @@ def save_encrypted_vault(
     password: str,
     vault_path: Path,
     network: str = "devnet",
+    drive_master_key: Optional[str] = None,
+    mnemonic: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Encrypt Solana Ed25519 seed with scrypt + AES-256-GCM. Never writes mnemonic or plaintext key."""
+    """Encrypt Solana Ed25519 seed (and optional drive_master_key/mnemonic) with scrypt + AES-256-GCM."""
     if len(password) < 6:
         raise ValueError("Master password must be at least 6 characters")
     salt = os.urandom(16)
     nonce = os.urandom(12)
     key = _derive_vault_key(password, salt)
-    payload = json.dumps({"v": 1, "seed_b64": base64.b64encode(kp.seed).decode("ascii")}).encode("utf-8")
+    inner_obj: dict[str, Any] = {"v": 1, "seed_b64": base64.b64encode(kp.seed).decode("ascii")}
+    if drive_master_key:
+        inner_obj["drive_master_key"] = str(drive_master_key)
+    if mnemonic:
+        inner_obj["mnemonic"] = str(mnemonic).strip()
+    payload = json.dumps(inner_obj).encode("utf-8")
     ct = AESGCM(key).encrypt(nonce, payload, VAULT_AAD)
 
     doc = {
@@ -199,3 +206,30 @@ def decrypt_vault(vault_path: Path, password: str) -> Keypair:
     inner = json.loads(pt.decode("utf-8"))
     seed32 = base64.b64decode(inner["seed_b64"])
     return keypair_from_seed32(seed32)
+
+
+def decrypt_vault_full(vault_path: Path, password: str) -> tuple[Keypair, str, str]:
+    """Decrypt vault.enc.json and return (Keypair, drive_master_key, mnemonic_opt)."""
+    if not vault_path.is_file():
+        raise FileNotFoundError("Vault file not found")
+    doc = json.loads(vault_path.read_text("utf-8"))
+    salt = base64.b64decode(doc["salt_b64"])
+    nonce = base64.b64decode(doc["nonce_b64"])
+    ct = base64.b64decode(doc["ciphertext_b64"])
+    key = _derive_vault_key(
+        password,
+        salt,
+        n=int(doc.get("n", SCRYPT_N)),
+        r=int(doc.get("r", SCRYPT_R)),
+        p=int(doc.get("p", SCRYPT_P)),
+    )
+    try:
+        pt = AESGCM(key).decrypt(nonce, ct, VAULT_AAD)
+    except InvalidTag:
+        raise ValueError("Incorrect master password")
+    inner = json.loads(pt.decode("utf-8"))
+    seed32 = base64.b64decode(inner["seed_b64"])
+    kp = keypair_from_seed32(seed32)
+    drive_master_key = str(inner.get("drive_master_key") or password)
+    mnemonic = str(inner.get("mnemonic") or "")
+    return kp, drive_master_key, mnemonic
