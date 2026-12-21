@@ -150,6 +150,59 @@ def build_memo_transaction(
     return tx
 
 
+
+
+def build_share_memo_transaction(
+    kp: Keypair,
+    recipient_pubkey_bytes: bytes,
+    blockhash_b58: str,
+    memo_text: str,
+    cu_limit: int = 600_000,
+    priority_micro_lamports: int = 0,
+) -> bytes:
+    """
+    Build and sign a legacy Solana SPL Memo v2 tx that includes recipient_pubkey_bytes
+    as a non-signer read-only account so getSignaturesForAddress(recipient) discovers the share drop.
+    """
+    if len(recipient_pubkey_bytes) != 32:
+        raise ValueError("recipient_pubkey_bytes must be exactly 32 bytes")
+    memo_bytes = memo_text.encode("utf-8")
+    memo_prog_bytes = b58decode(MEMO_PROGRAM_ID)
+    cb_prog_bytes = b58decode(COMPUTE_BUDGET_PROGRAM_ID)
+    blockhash_bytes = b58decode(blockhash_b58)
+
+    if recipient_pubkey_bytes == kp.pubkey_bytes:
+        return build_memo_transaction(kp, blockhash_b58, memo_text, cu_limit=cu_limit, priority_micro_lamports=priority_micro_lamports)
+
+    # Account keys: [0]=sender(signer,w), [1]=recipient(ro), [2]=MemoProg(ro), [3]=ComputeBudget(ro)
+    header = bytes([1, 0, 3])
+    account_keys = encode_shortvec(4) + kp.pubkey_bytes + recipient_pubkey_bytes + memo_prog_bytes + cb_prog_bytes
+
+    ixs: list[bytes] = []
+    cb_limit_data = struct.pack("<BI", 2, cu_limit)
+    ixs.append(bytes([3]) + encode_shortvec(0) + encode_shortvec(len(cb_limit_data)) + cb_limit_data)
+    if priority_micro_lamports > 0:
+        cb_price_data = struct.pack("<BQ", 3, priority_micro_lamports)
+        ixs.append(bytes([3]) + encode_shortvec(0) + encode_shortvec(len(cb_price_data)) + cb_price_data)
+
+    # SPL Memo v2: program_id_index=2, signer account=[0]
+    ixs.append(
+        bytes([2])
+        + encode_shortvec(1)
+        + bytes([0])
+        + encode_shortvec(len(memo_bytes))
+        + memo_bytes
+    )
+
+    instructions = encode_shortvec(len(ixs)) + b"".join(ixs)
+    message = header + account_keys + blockhash_bytes + instructions
+    sig = kp.sign(message)
+    tx = encode_shortvec(1) + sig + message
+    if len(tx) > 1232:
+        raise ValueError(f"Share transaction size {len(tx)} exceeds Solana 1232-byte limit")
+    return tx
+
+
 def build_transfer_transaction(
     kp: Keypair,
     to_pubkey_b58: str,
@@ -210,6 +263,25 @@ class SolanaDevnetTransport:
     def get_latest_blockhash(self) -> str:
         res = self._rpc("getLatestBlockhash", [{"commitment": "confirmed"}])
         return res["value"]["blockhash"]
+
+    def send_share_memo(self, recipient_pubkey_bytes: bytes, memo_text: str) -> tuple[str, int]:
+        """Send an on-chain SPL Memo v2 share drop referencing recipient_pubkey_bytes."""
+        bh = self.get_latest_blockhash()
+        prio = 50_000 if self.tun.fee_mode == "fast" else 0
+        tx_bytes = build_share_memo_transaction(
+            self.keypair,
+            recipient_pubkey_bytes,
+            bh,
+            memo_text,
+            priority_micro_lamports=prio,
+        )
+        tx_b64 = base64.b64encode(tx_bytes).decode("ascii")
+        sig = self._rpc(
+            "sendTransaction",
+            [tx_b64, {"encoding": "base64", "preflightCommitment": "confirmed", "maxRetries": 3}],
+        )
+        self.confirm_signatures([sig], timeout_s=45.0, raise_on_timeout=True)
+        return sig, len(tx_bytes)
 
     def transfer_sol(self, to_pubkey_b58: str, lamports: int) -> str:
         """Send a SystemProgram::Transfer transaction and wait for confirmation."""
