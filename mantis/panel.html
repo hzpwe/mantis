@@ -214,6 +214,13 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
   .badge-ar{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:600;letter-spacing:.3px;background:rgba(217,154,54,.16);color:#eab354;border:1px solid rgba(217,154,54,.38);text-decoration:none}
   .badge-ar:hover{background:rgba(217,154,54,.28)}
   .badge-oc{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:600;letter-spacing:.3px;background:rgba(148,163,184,.12);color:var(--muted);border:1px solid rgba(148,163,184,.25)}
+  .bs-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
+  .bs-pill{padding:2px 8px;border-radius:10px;font-size:11px;border:1px solid var(--bdr);background:var(--bg2);color:var(--sub);cursor:pointer}
+  .bs-pill.on{background:rgba(217,154,54,.18);color:#eab354;border-color:rgba(217,154,54,.45);font-weight:600}
+  .tag-chip{display:inline-block;padding:1px 6px;margin-left:5px;border-radius:9px;font-size:10px;background:rgba(148,163,184,.14);color:var(--sub);border:1px solid rgba(148,163,184,.25);cursor:pointer}
+  .tag-chip:hover{border-color:#eab354;color:#eab354}
+  .idx-badge{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid rgba(34,197,94,.3);color:#4ade80;background:rgba(34,197,94,.08)}
+  .idx-badge.warn{border-color:rgba(217,154,54,.45);color:#eab354;background:rgba(217,154,54,.12)}
 </style>
 </head>
 <body>
@@ -316,7 +323,14 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
     <div class="row toolbar">
       <button class="btn pri" id="btn-add">+ Upload file</button>
       <button class="btn" id="btn-refresh">Refresh</button>
-      <input class="inp" id="search" placeholder="⌕  Search" style="margin-left:auto;width:240px">
+      <input class="inp" id="search" placeholder="⌕  Search files, extensions, or #tags…" style="margin-left:auto;width:280px">
+    </div>
+    <div class="bs-bar" id="bs-bar">
+      <button class="bs-pill on" type="button" data-bs-mode="all">All</button>
+      <button class="bs-pill" type="button" data-bs-mode="hybrid">Arweave</button>
+      <button class="bs-pill" type="button" data-bs-mode="inline">On-Chain</button>
+      <span id="bs-tags" style="display:inline-flex;gap:5px;flex-wrap:wrap"></span>
+      <span class="idx-badge" id="bs-integrity" title="Local encrypted SQLite blind index verified against Solana manifest SHA-256">Blind Index Verified ✓</span>
     </div>
     <div class="tablebox"><table><thead><tr><th>File name</th><th>Size</th><th>Sectors</th><th>Security</th><th>Modified</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead><tbody id="files-body"></tbody></table></div>
     <div class="group"><span class="cap">Upload panel</span>
@@ -336,6 +350,7 @@ html,body{max-width:100vw;overflow-x:hidden;box-sizing:border-box}
           <div class="m" style="font-size:11.5px" id="est-name">Estimated cost before upload:</div>
           <div style="font-size:16px;font-weight:600;margin:4px 0 2px" id="est-price">—</div>
           <div class="m" style="font-size:11.5px;min-height:16px" id="est-note">Select a file — exact cost is calculated before sending</div>
+          <input class="inp" id="up-tags" type="text" placeholder="Optional tags (e.g. taxes, invoice, design)" style="width:100%;margin-top:6px;font-size:11.5px">
           <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri" id="btn-upload" disabled>Upload to drive</button><button class="btn" id="btn-cancel" style="display:none">Cancel</button><span id="up-state" class="m"></span></div>
         </div>
       </div>
@@ -628,7 +643,7 @@ function render(){
     $("banner-txt").textContent = "Viewing drive as of " + (a2 ? a2.v + " · " + fmtT(a2.s.block_time) : "past") + " (slot " + fmtSlot(tt) + "). Writes disabled.";
   } else b.style.display = "none";
 
-  renderFiles(); renderDisks(); syncStorageUI(); renderTT(); renderTun(); renderLogs(); renderSettings();
+  renderFiles(); renderDisks(); syncStorageUI(); if(ST && ST.index_integrity) updateIntegrityBadge(ST.index_integrity); renderTT(); renderTun(); renderLogs(); renderSettings();
   $("btn-upload").disabled = !PENDING || st.read_only || st.wiped || (PENDING.est && PENDING.est.tier === "over_limit");
 }
 function activeSnapSlot(){
@@ -639,7 +654,7 @@ function activeSnapSlot(){
 
 function renderFiles(){
   var q = $("search").value.trim().toLowerCase();
-  var files = (ST.files || []).filter(function(f){ return !q || f.name.toLowerCase().indexOf(q) >= 0; });
+  var files = (BS_RESULTS !== null) ? BS_RESULTS : (ST.files || []).filter(function(f){ return !q || f.name.toLowerCase().indexOf(q) >= 0; });
   var disDel = (ST.read_only || ST.wiped) ? ' disabled title="' + (ST.read_only ? "Cannot delete in Time Machine mode" : "Key wiped") + '"' : "";
   var disDl = ST.wiped ? ' disabled title="Key wiped"' : "";
   $("files-body").innerHTML = files.length === 0
@@ -650,12 +665,14 @@ function renderFiles(){
           ? (f.gateway_url ? '<a class="badge-ar" href="' + esc(f.gateway_url) + '" target="_blank" rel="noopener" title="Encrypted MNTH container on Arweave/Irys: ' + esc(f.cid || "") + '" onclick="event.stopPropagation()">ARWEAVE ↗</a>' : '<span class="badge-ar">ARWEAVE</span>')
           : '<span class="badge-oc">' + (ST.read_only ? 'SNAPSHOT' : 'ON-CHAIN') + '</span>';
         var secCol = isAr ? '<span class="m" title="1 Solana manifest tx">1 tx</span>' : String(f.sectors);
-        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + secCol + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td>' + stBadge + '</td><td><div class="acts"><button class="btn sm" data-dl="' + esc(f.name) + '"' + disDl + '>Download</button><button class="btn sm" data-sh="' + esc(f.name) + '"' + disDl + '>Share</button><button class="btn sm danger" data-del="' + esc(f.name) + '"' + disDel + '>Delete</button></div></td></tr>';
+        return '<tr class="' + (SEL === f.name ? "selr" : "") + '" data-n="' + esc(f.name) + '"><td>' + esc(f.name) + ((f.tags && f.tags.length) ? f.tags.map(function(tg){ return '<span class="tag-chip" data-pick-tag="' + esc(tg) + '">#' + esc(tg) + '</span>'; }).join('') : '') + '</td><td class="m">' + fmtB(f.size) + '</td><td class="m mono">' + secCol + '</td><td class="' + (ST.pq_verified ? "ok" : "m") + '">' + (ST.pq_verified ? "Falcon-512 ✓" : "AES-256") + '</td><td class="m">' + fmtT(f.mtime) + '</td><td>' + stBadge + '</td><td><div class="acts"><button class="btn sm" data-dl="' + esc(f.name) + '"' + disDl + '>Download</button><button class="btn sm" data-tag="' + esc(f.name) + '"' + disDel + '>+ Tag</button><button class="btn sm" data-sh="' + esc(f.name) + '"' + disDl + '>Share</button><button class="btn sm danger" data-del="' + esc(f.name) + '"' + disDel + '>Delete</button></div></td></tr>';
       }).join("");
   document.querySelectorAll("#files-body tr[data-n]").forEach(function(r){ r.onclick = function(){ SEL = r.dataset.n; renderFiles(); }; });
   document.querySelectorAll("#files-body button[data-dl]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); downloadFile(b.dataset.dl, ST.time_travel_slot, b); }; });
   document.querySelectorAll("#files-body button[data-del]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); openDeleteModal(b.dataset.del); }; });
   document.querySelectorAll("#files-body button[data-sh]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); openShareModal(b.dataset.sh); }; });
+  document.querySelectorAll("#files-body button[data-tag]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); editFileTags(b.dataset.tag); }; });
+  document.querySelectorAll("#files-body [data-pick-tag]").forEach(function(sp){ sp.onclick = function(e){ e.stopPropagation(); toggleBlindTag(sp.dataset.pickTag); }; });
 }
 $("search").oninput = renderFiles;
 
@@ -860,7 +877,7 @@ $("btn-upload").onclick = async function(){
   startIsoHud(PENDING.file.name);
   var r = null;
   try {
-    r = await api("/api/upload", {filename: PENDING.file.name, content_b64: PENDING.b64, confirm_heavy: heavy});
+    r = await api("/api/upload", {filename: PENDING.file.name, content_b64: PENDING.b64, confirm_heavy: heavy, tags: ($("up-tags") ? $("up-tags").value.trim() : "")});
   } catch (err) {
     r = {ok: false, status: "network_error", error: String(err)};
   } finally {
@@ -870,6 +887,7 @@ $("btn-upload").onclick = async function(){
     var via = (r.actual && r.actual.storage === "hybrid") ? " (Arweave/Irys)" : "";
     log("Uploaded: " + PENDING.file.name + via);
     clearFile();
+    if($("up-tags")) $("up-tags").value = "";
     $("up-state").innerHTML = '<span class="ok">Uploaded ✓' + via + '</span>';
   } else {
     var emsg = (r && (r.error || r.message || r.status)) || "Unknown error";
@@ -1746,6 +1764,74 @@ if($("sss-ver-btn")) $("sss-ver-btn").onclick = async function(){
     $("sss-ver-btn").disabled = false;
   }
 };
+
+
+// --- Local Encrypted Blind Search Index ---
+var BS_MODE = "all", BS_TAG = null, BS_RESULTS = null, BS_TIMER = null;
+function updateIntegrityBadge(ig){
+  var el = $("bs-integrity"); if(!el || !ig) return;
+  if(ig.rebuilt){ el.textContent = "Rebuilt from Solana ✓"; el.className = "idx-badge warn"; }
+  else if(ig.status === "verified"){ el.textContent = "Blind Index Verified ✓"; el.className = "idx-badge"; }
+  else if(ig.status === "mismatch"){ el.textContent = "Index Mismatch"; el.className = "idx-badge warn"; }
+  else { el.textContent = "Blind Index Ready"; el.className = "idx-badge"; }
+}
+function renderBlindTags(tags){
+  var box = $("bs-tags"); if(!box) return;
+  box.innerHTML = (tags || []).map(function(t){
+    var on = BS_TAG === t.tag ? " on" : "";
+    return '<button class="bs-pill' + on + '" type="button" data-bs-tag="' + esc(t.tag) + '">#' + esc(t.tag) + ' (' + t.count + ')</button>';
+  }).join("");
+  box.querySelectorAll("[data-bs-tag]").forEach(function(b){
+    b.onclick = function(){ toggleBlindTag(b.dataset.bsTag); };
+  });
+}
+function toggleBlindTag(tag){
+  BS_TAG = (BS_TAG === tag) ? null : tag;
+  runBlindSearch();
+}
+async function runBlindSearch(){
+  if(!ST) return;
+  var q = ($("search") && $("search").value.trim()) || "";
+  var params = [];
+  if(q) params.push("q=" + encodeURIComponent(q));
+  if(BS_TAG) params.push("tag=" + encodeURIComponent(BS_TAG));
+  if(BS_MODE && BS_MODE !== "all") params.push("mode=" + encodeURIComponent(BS_MODE));
+  try {
+    var r = await api("/api/search" + (params.length ? "?" + params.join("&") : ""));
+    if(r && r.ok){
+      BS_RESULTS = (q || BS_TAG || BS_MODE !== "all") ? (r.files || []) : null;
+      renderBlindTags(r.all_tags || []);
+      updateIntegrityBadge(r.integrity);
+      renderFiles();
+    }
+  } catch(e) {}
+}
+document.querySelectorAll("#bs-bar [data-bs-mode]").forEach(function(b){
+  b.onclick = function(){
+    BS_MODE = b.dataset.bsMode;
+    document.querySelectorAll("#bs-bar [data-bs-mode]").forEach(function(x){ x.classList.toggle("on", x.dataset.bsMode === BS_MODE); });
+    runBlindSearch();
+  };
+});
+$("search").oninput = function(){
+  clearTimeout(BS_TIMER);
+  BS_TIMER = setTimeout(runBlindSearch, 120);
+};
+async function editFileTags(name){
+  var cur = ((ST && ST.files) || []).find(function(f){ return f.name === name; });
+  var existing = (cur && cur.tags) ? cur.tags.join(", ") : "";
+  var raw = prompt("Tags for " + name + " (comma or space separated):", existing);
+  if(raw === null) return;
+  var r = await api("/api/files/tags", {filename: name, tags: raw});
+  if(r && r.ok){
+    if(r.status) ST = r.status;
+    log("Updated tags on " + name + ": " + ((r.tags && r.tags.length) ? r.tags.map(function(x){ return "#" + x; }).join(" ") : "(none)"));
+    await runBlindSearch();
+    render();
+  } else {
+    alert((r && r.error) || "Failed to update tags");
+  }
+}
 
 </script>
 </body>
