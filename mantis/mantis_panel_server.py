@@ -46,6 +46,7 @@ def _pick_resource(*rel_paths: str) -> Path:
 PANEL_HTML_PATH = _pick_resource("panel.html", "mantis/panel.html")
 MASCOT_PNG_PATH = _pick_resource("assets/mantis-mascot.png", "mantis-mascot.png")
 BG_PNG_PATH = _pick_resource("assets/mantis-bg-amber.png", "mantis-bg-amber.png")
+JSQR_JS_PATH = _pick_resource("assets/jsQR.min.js", "jsQR.min.js")
 UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024
 HYBRID_UPLOAD_LIMIT_BYTES = 250 * 1024 * 1024
 
@@ -446,6 +447,13 @@ class MantisPanelServer:
                     raw = PANEL_HTML_PATH.read_bytes()
                     self.send_response(200)
                     self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+                elif parsed.path == "/assets/jsQR.min.js":
+                    raw = JSQR_JS_PATH.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/javascript; charset=utf-8")
                     self.send_header("Content-Length", str(len(raw)))
                     self.end_headers()
                     self.wfile.write(raw)

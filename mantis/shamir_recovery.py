@@ -107,7 +107,7 @@ def split_secret(secret: bytes, threshold: int, total: int) -> list[str]:
     shards: list[str] = []
     for idx in range(total):
         b64u = base64.urlsafe_b64encode(bytes(share_bufs[idx])).rstrip(b"=").decode("ascii")
-        body = f"{SHARD_PREFIX}:{threshold}-{total}-{idx + 1}-{group_id}-{b64u}"
+        body = f"{SHARD_PREFIX} {threshold}-{total}-{idx + 1}-{group_id}-{b64u}"
         crc = _shard_crc32(body)
         shards.append(f"{body}-{crc}")
     return shards
@@ -116,15 +116,20 @@ def split_secret(secret: bytes, threshold: int, total: int) -> list[str]:
 def parse_shard(shard_str: str) -> dict[str, Any]:
     """Parse and validate a single MANTIS-SHARD-V1 string including CRC32 typo check."""
     s = (shard_str or "").strip()
-    if not s.startswith(f"{SHARD_PREFIX}:"):
-        raise ValueError("Invalid shard prefix (expected MANTIS-SHARD-V1:...)")
-    rest = s[len(SHARD_PREFIX) + 1 :]
+    if s.startswith(f"{SHARD_PREFIX} "):
+        sep = " "
+        rest = s[len(SHARD_PREFIX) + 1 :].strip()
+    elif s.startswith(f"{SHARD_PREFIX}:"):
+        sep = ":"
+        rest = s[len(SHARD_PREFIX) + 1 :].strip()
+    else:
+        raise ValueError("Invalid shard prefix (expected MANTIS-SHARD-V1 ...)")
     head_parts = rest.split("-", 4)
     if len(head_parts) != 5 or "-" not in head_parts[4]:
         raise ValueError("Malformed shard format")
     thr_s, tot_s, idx_s, group_id, tail = head_parts
     b64u, crc_hex = tail.rsplit("-", 1)
-    body = f"{SHARD_PREFIX}:{thr_s}-{tot_s}-{idx_s}-{group_id}-{b64u}"
+    body = f"{SHARD_PREFIX}{sep}{thr_s}-{tot_s}-{idx_s}-{group_id}-{b64u}"
     expected_crc = _shard_crc32(body)
     if crc_hex.lower() != expected_crc:
         raise ValueError(f"Shard #{idx_s} CRC32 checksum failed — check for typos")

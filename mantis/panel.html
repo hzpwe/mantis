@@ -808,6 +808,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   display: none; flex-direction: column; gap: 10px; box-shadow: 0 18px 50px rgba(0,0,0,0.65);
 }
 #tour-card.on { display: flex; animation: modalPop 0.2s var(--ease-spring); }
+.qr-scan-msg { font-family: var(--font-mono); font-size: 10px; color: var(--accent); }
 </style>
 </head>
 <body>
@@ -1061,6 +1062,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
           <div class="card">
             <div class="card-h"><span>DRY-RUN SHARD VERIFIER</span></div>
             <textarea class="txa" id="sss-ver-in" placeholder="Paste K shards here (one per line) to verify reconstruction without modifying your vault..."></textarea>
+            <div class="fld-row qr-scan-row"><button class="kcap" type="button" data-qr-img="sss-ver-in">Scan QR Image</button><span class="qr-scan-msg" id="qrmsg-sss-ver-in"></span></div>
             <div class="fld-row" style="justify-content:space-between">
               <span id="sss-ver-msg" style="font-family:var(--font-mono);font-size:10.5px"></span>
               <button class="kcap" id="sss-ver-btn" type="button">Verify Shards</button>
@@ -1268,7 +1270,8 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
     <form id="form-shamir" style="display:none;flex-direction:column;gap:10px">
       <div>
         <label class="lbl">Shamir Recovery Shards (K lines)</label>
-        <textarea class="txa" id="sr-shards" placeholder="MANTIS-SHARD-V1:3-5-1-..."></textarea>
+        <textarea class="txa" id="sr-shards" placeholder="MANTIS-SHARD-V1 3-5-1-..."></textarea>
+        <div class="fld-row qr-scan-row"><button class="kcap" type="button" data-qr-img="sr-shards">Scan QR Image</button><span class="qr-scan-msg" id="qrmsg-sr-shards"></span></div>
       </div>
       <div>
         <label class="lbl">New Master Password</label>
@@ -1404,6 +1407,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   </div>
 </div>
 
+<script src="/assets/jsQR.min.js"></script>
 <script>
 (function(){
 "use strict";
@@ -2121,6 +2125,74 @@ $("sss-ver-btn").onclick = async function(){
     ? '<span class="ok-txt">Valid ✓ · Reconstructs wallet ' + esc(short(r.pubkey)) + '</span>'
     : '<span class="err-txt">' + esc((r && r.error) || "Verification failed") + '</span>';
 };
+
+
+/* ==========================================================================
+   OFFLINE QR SHARD SCANNER (IMAGE FILES) — bundled jsQR, zero CDN
+   ========================================================================== */
+var SHARD_RE = /MANTIS-SHARD-V1[ :][0-9]+-[0-9]+-[0-9]+-[0-9a-fA-F]{8}-[A-Za-z0-9_\-]+/;
+function shardThreshold(t){ var m = /MANTIS-SHARD-V1[ :]([0-9]+)-/.exec(t || ""); return m ? parseInt(m[1], 10) : 3; }
+function addShard(taId, text){
+  var m = SHARD_RE.exec(String(text || "").trim()); if(!m) return false;
+  var shard = m[0];
+  var ta = $(taId);
+  var lines = ta.value.split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+  var key = function(x){ return x.replace("MANTIS-SHARD-V1:", "MANTIS-SHARD-V1 "); };
+  if(lines.some(function(x){ return key(x) === key(shard); })) return false;
+  lines.push(shard); ta.value = lines.join("\n");
+  return true;
+}
+function countShards(taId){ return $(taId).value.split(/\r?\n/).filter(function(x){ return SHARD_RE.test(x); }).length; }
+function decodeCanvas(ctx, w, h){
+  if(typeof window.jsQR !== "function") return null;
+  var img = ctx.getImageData(0, 0, w, h);
+  var r = window.jsQR(img.data, w, h, { inversionAttempts: "attemptBoth" });
+  return r ? r.data : null;
+}
+function decodeImageFile(file){
+  return new Promise(function(resolve){
+    var url = URL.createObjectURL(file);
+    var im = new Image();
+    im.onload = function(){
+      var scale = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+      var w = Math.max(1, Math.round(im.naturalWidth * scale)), h = Math.max(1, Math.round(im.naturalHeight * scale));
+      var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      var ctx = cv.getContext("2d", { willReadFrequently: true });
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(im, 0, 0, w, h);
+      URL.revokeObjectURL(url); resolve(decodeCanvas(ctx, w, h));
+    };
+    im.onerror = function(){ URL.revokeObjectURL(url); resolve(null); };
+    im.src = url;
+  });
+}
+var QR_PICK = document.createElement("input");
+QR_PICK.type = "file"; QR_PICK.accept = "image/*"; QR_PICK.multiple = true; QR_PICK.style.display = "none"; QR_PICK.id = "qr-img-in";
+document.body.appendChild(QR_PICK);
+var QR_TARGET = null;
+document.querySelectorAll("[data-qr-img]").forEach(function(b){
+  b.onclick = function(){ QR_TARGET = b.dataset.qrImg; QR_PICK.value = ""; QR_PICK.click(); };
+});
+async function scanFiles(t, files){
+  var msg = $("qrmsg-" + t), added = 0, bad = 0;
+  msg.textContent = "Decoding " + files.length + " image(s)…";
+  for(var i = 0; i < files.length; i++){
+    var data = await decodeImageFile(files[i]);
+    if(data && addShard(t, data)) added++; else if(!data || !SHARD_RE.test(data)) bad++;
+  }
+  msg.innerHTML = added
+    ? '<span class="ok-txt">Decoded ' + added + ' shard' + (added === 1 ? '' : 's') + ' from images ✓</span>' + (bad ? ' <span class="err-txt">(' + bad + ' unreadable)</span>' : '')
+    : '<span class="err-txt">No MANTIS recovery QR found in ' + (files.length === 1 ? 'image' : 'images') + '</span>';
+  log("QR image scan: " + added + " shard(s) added");
+}
+QR_PICK.onchange = function(){ if(QR_TARGET) scanFiles(QR_TARGET, Array.prototype.slice.call(QR_PICK.files || [])); };
+["sr-shards","sss-ver-in"].forEach(function(id){
+  var ta = $(id);
+  ta.addEventListener("dragover", function(e){ e.preventDefault(); });
+  ta.addEventListener("drop", function(e){
+    var fs = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []).filter(function(f){ return /^image\//.test(f.type); });
+    if(fs.length){ e.preventDefault(); scanFiles(id, fs); }
+  });
+});
 
 /* ==========================================================================
    SETTINGS, NETWORK SWITCHER, RPC TUNNEL & UNMOUNT/WIPE

@@ -240,3 +240,46 @@ def test_end_to_end_vault_recovery_with_new_password_decrypts_existing_files(tmp
     drv2.sync_from_chain()
     assert drv2.read_file("secret.txt", bypass_cache=True)[0] == inline_bytes
     assert drv2.read_file("photo.bin", bypass_cache=True)[0] == hybrid_bytes
+
+
+def test_qr_format_bits_both_copies_match_iso18004() -> None:
+    from qr_svg import _format_bits_l, make_qr_matrix
+
+    mat = make_qr_matrix("MANTIS-SHARD-V1 3-5-1-a1b2c3d4-TESTPAYLOAD-01234567")
+    size = len(mat)
+    fb = _format_bits_l(0)
+    # Copy 1 (top-left): bits 14..9 at (8,0..5), bit 8 at (8,7)
+    for i in range(6):
+        assert mat[8][i] == bool((fb >> (14 - i)) & 1)
+    assert mat[8][7] == bool((fb >> 8) & 1)
+    # Copy 2 (bottom-left): bit 14 at (size-1, 8) upward to bit 8 at (size-7, 8)
+    for i in range(7):
+        assert mat[size - 1 - i][8] == bool((fb >> (14 - i)) & 1)
+    # Copy 2 (top-right): bit 0 at (8, size-1) leftward to bit 7 at (8, size-8)
+    for i in range(8):
+        assert mat[8][size - 1 - i] == bool((fb >> i) & 1)
+
+
+def test_shard_format_is_ios_camera_safe_and_legacy_compatible() -> None:
+    import zlib
+    from shamir_recovery import SHARD_PREFIX, combine_shards, parse_shard, split_secret
+
+    secret = b"mantis-ios-safe-recovery-secret"
+    shards = split_secret(secret, threshold=3, total=5)
+    # No colon in new shards so iOS Camera never treats them as an unregistered URI scheme
+    for sh in shards:
+        assert sh.startswith(f"{SHARD_PREFIX} ")
+        assert ":" not in sh
+    assert combine_shards(shards[:3]) == secret
+
+    # Legacy colon-delimited shards must still parse and combine cleanly
+    legacy = []
+    for sh in shards[:3]:
+        rest = sh[len(SHARD_PREFIX) + 1 :]
+        body_no_crc, _old_crc = rest.rsplit("-", 1)
+        legacy_body = f"{SHARD_PREFIX}:{body_no_crc}"
+        crc = f"{zlib.crc32(legacy_body.encode('ascii')) & 0xFFFFFFFF:08x}"
+        legacy.append(f"{legacy_body}-{crc}")
+    for lsh in legacy:
+        assert parse_shard(lsh)["threshold"] == 3
+    assert combine_shards(legacy) == secret
