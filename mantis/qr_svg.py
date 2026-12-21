@@ -283,7 +283,7 @@ def make_qr_matrix(text: str) -> List[List[bool]]:
     for i in range(8):
         mat[8][size - 1 - i] = bool((fb >> i) & 1)
     for i in range(7):
-        mat[size - 7 + i][8] = bool((fb >> (14 - i)) & 1)
+        mat[size - 1 - i][8] = bool((fb >> (14 - i)) & 1)
 
     return mat
 
@@ -292,7 +292,7 @@ def qr_to_svg(
     text: str,
     *,
     border: int = 4,
-    dark_color: str = "#111111",
+    dark_color: str = "#000000",
     light_color: str = "#ffffff",
 ) -> str:
     """Render a 100% offline, self-contained SVG QR code string."""

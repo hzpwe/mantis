@@ -39,6 +39,7 @@ a = Analysis(
         ("assets/mantis-mascot.png", "assets"),
         ("assets/mantis-bg-amber.png", "assets"),
         ("assets/mantis.ico", "assets"),
+        ("assets/jsQR.min.js", "assets"),
     ],
     hiddenimports=hiddenimports,
     hookspath=[],
