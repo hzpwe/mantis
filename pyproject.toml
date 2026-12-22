@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mantis-drive"
+version = "0.3.0"
+description = "Zero-trace post-quantum encrypted personal drive on Solana + Arweave"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "cryptography>=42",
+    "requests>=2.31",
+    "PySocks>=1.7.1",
+]
+
+[project.optional-dependencies]
+fuse = ["mfusepy>=3.0"]
+desktop = [
+    "pywebview>=5.0; platform_system != 'Linux'",
+    "pystray>=0.19",
+    "Pillow>=10",
+]
+dev = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://mantis-drive.vercel.app"
+Repository = "https://github.com/hzpwe/mantis"
+
+[project.scripts]
+mantis = "mantis.cli:main"
+
+[tool.setuptools]
+include-package-data = false
+packages = ["mantis", "mantis.assets", "mantis.assets.fonts"]
+
+[tool.setuptools.package-dir]
+"mantis" = "mantis"
+"mantis.assets" = "assets"
+"mantis.assets.fonts" = "assets/fonts"
+
+[tool.setuptools.package-data]
+"mantis" = ["panel.html"]
+"mantis.assets" = ["*.png", "*.ico", "*.js", "*.txt"]
+"mantis.assets.fonts" = ["*.woff2", "*.txt"]
