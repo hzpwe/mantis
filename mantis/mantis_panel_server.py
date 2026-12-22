@@ -270,6 +270,7 @@ class MantisPanelServer:
         self._prog_lock = threading.Lock()
         self._sync_lock = threading.Lock()
         self._syncing: bool = False
+        self._sync_gen: int = 0
         self.upload_progress: dict[str, Any] = self._idle_progress()
         self._server: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
@@ -395,33 +396,34 @@ class MantisPanelServer:
         }
 
     def _start_bg_sync(self, drv: MantisDrive) -> None:
+        self._sync_gen += 1
+        my_gen = self._sync_gen
+        self._syncing = True
+
         def _run() -> None:
-            if not self._sync_lock.acquire(blocking=False):
-                return
-            self._syncing = True
-            try:
-                if self.drive is not drv or drv.crypto.wiped:
-                    return
+            with self._sync_lock:
                 try:
-                    drv.transport.tun.probe_all(select_best=True)
-                except Exception:
-                    pass
-                try:
-                    self._cached_balance_sol = drv.transport.get_balance() / LAMPORTS_PER_SOL
-                except Exception:
-                    pass
-                try:
-                    drv.sync_from_chain()
-                except Exception:
-                    pass
-                try:
-                    if self.drive is drv and not drv.crypto.wiped:
+                    if self._sync_gen != my_gen or self.drive is not drv or drv.crypto.wiped:
+                        return
+                    try:
+                        drv.transport.tun.probe_all(select_best=True)
+                    except Exception:
+                        pass
+                    if self._sync_gen != my_gen or self.drive is not drv or drv.crypto.wiped:
+                        return
+                    try:
                         self._cached_balance_sol = drv.transport.get_balance() / LAMPORTS_PER_SOL
-                except Exception:
-                    pass
-            finally:
-                self._syncing = False
-                self._sync_lock.release()
+                    except Exception:
+                        pass
+                    if self._sync_gen != my_gen or self.drive is not drv or drv.crypto.wiped:
+                        return
+                    try:
+                        drv.sync_from_chain()
+                    except Exception:
+                        pass
+                finally:
+                    if self._sync_gen == my_gen:
+                        self._syncing = False
         threading.Thread(target=_run, daemon=True).start()
 
     def _activate_drive(self, kp: Keypair, master_key: str, pq_key_blob: Optional[bytes] = None) -> None:
@@ -434,6 +436,8 @@ class MantisPanelServer:
 
     def lock_vault(self) -> None:
         with self._auth_lock:
+            self._sync_gen += 1
+            self._syncing = False
             if self.drive is not None:
                 try:
                     self.drive.wipe_local_cache()
@@ -446,43 +450,33 @@ class MantisPanelServer:
     def switch_network(self, target_network: str) -> dict[str, Any]:
         if target_network not in ("devnet", "mainnet"):
             raise ValueError("Network must be devnet or mainnet")
+        new_drive: Optional[MantisDrive] = None
         with self._auth_lock:
             self._settings = save_settings(self.data_dir, {"network": target_network})
             self.network = target_network
             os.environ["MANTIS_NETWORK"] = target_network
-            sync_error: Optional[str] = None
             if self.drive is not None and not self.drive.crypto.wiped:
                 old = self.drive
                 kp = old.transport.keypair
                 fee_mode = old.transport.tun.fee_mode
                 tun = MantisTun(fee_mode=fee_mode, timeout=15.0, network=target_network, custom_rpc_url=self._settings.get("custom_rpc") or None)
-                try:
-                    tun.probe_all(select_best=True)
-                except Exception as exc:
-                    sync_error = str(exc)
                 transport = SolanaDevnetTransport(kp, tun=tun)
                 new_drive = MantisDrive(transport, "", pq_signer=old.pq_signer, crypto=old.crypto, cache_dir=self.data_dir, network=target_network, storage_mode=old.storage_mode, hybrid_threshold_bytes=old.hybrid_threshold_bytes)
                 try:
                     new_drive.load_tx_cache()
                 except Exception:
                     pass
-                try:
-                    new_drive.sync_from_chain()
-                except Exception as exc:
-                    sync_error = str(exc)
                 self.drive = new_drive
                 self._cached_balance_sol = 0.0
-                try:
-                    self._cached_balance_sol = new_drive.transport.get_balance() / LAMPORTS_PER_SOL
-                except Exception as exc:
-                    if not sync_error:
-                        sync_error = str(exc)
-            return {
-                "ok": True,
-                "network": self.network,
-                "balance_sol": self._cached_balance_sol,
-                "sync_error": sync_error,
-            }
+        if new_drive is not None:
+            self._start_bg_sync(new_drive)
+        return {
+            "ok": True,
+            "network": self.network,
+            "balance_sol": self._cached_balance_sol,
+            "syncing": bool(new_drive is not None),
+            "sync_error": None,
+        }
 
     def refresh_balance(self) -> float:
         if self.drive is None:

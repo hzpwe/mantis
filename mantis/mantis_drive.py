@@ -49,7 +49,7 @@ from hybrid_storage import (
     unwrap_file_key,
 )
 from pricing import compress_payload, estimate_upload, resolve_storage_strategy
-from solana_transport import LAMPORTS_PER_SOL, SolanaDevnetTransport, b58decode
+from solana_transport import LAMPORTS_PER_SOL, SolanaDevnetTransport, extract_inline_memo, b58decode
 
 
 @dataclass
@@ -705,6 +705,32 @@ class MantisDrive:
         found: list[dict[str, Any]] = []
         consecutive_empty = 0
         epoch = 0
+
+        # Fast path: single JSON-RPC batch per wave of gap_limit stealth addresses (1 HTTP POST, zero 429 burst!)
+        if hasattr(self.transport, "list_signatures_batch"):
+            wave_size = max(1, min(int(gap_limit), 8))
+            while consecutive_empty < gap_limit:
+                wave = list(range(epoch, epoch + wave_size))
+                addrs = [self.stealth_chain.derive_keypair(ep).pubkey_b58 for ep in wave]  # type: ignore[union-attr]
+                try:
+                    by_addr = self.transport.list_signatures_batch(addrs, limit_total=limit)
+                except Exception:
+                    break
+                for ep, addr in zip(wave, addrs):
+                    ep_sigs = by_addr.get(addr) or []
+                    if ep_sigs:
+                        self.stealth_chain.note_used_epoch(ep)
+                        found.extend(ep_sigs)
+                        consecutive_empty = 0
+                    else:
+                        consecutive_empty += 1
+                        if consecutive_empty >= gap_limit:
+                            break
+                if consecutive_empty >= gap_limit:
+                    break
+                epoch += wave_size
+            return found
+
         batch_size = max(1, min(int(gap_limit), 4))
 
         def _probe(ep: int) -> tuple[int, list[dict[str, Any]], bool]:
@@ -736,51 +762,74 @@ class MantisDrive:
                 epoch += batch_size
         return found
 
-    def sync_from_chain(self, limit: Optional[int] = None, scan_stealth: bool = True, gap_limit: int = DEFAULT_GAP_LIMIT) -> dict[str, Any]:
-        # Only stop early when we know our local cache already reached the bottom of history
-        stop_set = self._seen_sigs if (limit is None and self._history_complete and len(self._seen_sigs) > 0) else None
-        sig_infos = list(self.transport.list_all_signatures(
-            limit_total=limit,
-            stop_before=stop_set,
-        ))
-        if scan_stealth:
-            sig_infos.extend(self._discover_stealth_signatures(limit=limit, gap_limit=gap_limit))
+    def _sync_sig_infos(self, sig_infos: list[dict[str, Any]]) -> bool:
+        """Process getSignaturesForAddress entries using inline memos first, falling back to getTransaction only when needed."""
+        if not sig_infos:
+            return False
         sig_block_times = {s["signature"]: int(s.get("blockTime") or 0) for s in sig_infos}
-        valid_sigs: list[str] = []
+        inline_items: list[tuple[str, Optional[str], int, int]] = []
+        need_fetch_sigs: list[str] = []
         dirty_cache = False
+
         for s in sig_infos:
             sig = s["signature"]
             if sig in self._seen_sigs:
                 continue
+            slot = int(s.get("slot") or 0)
+            bt = int(s.get("blockTime") or 0)
             if s.get("err") is not None:
                 # Failed on-chain tx: mark as seen in cache so we never waste RPC calls on it again
                 self._seen_sigs.add(sig)
-                self._tx_cache[sig] = {"m": None, "s": int(s.get("slot") or 0), "t": int(s.get("blockTime") or 0)}
+                self._tx_cache[sig] = {"m": None, "s": slot, "t": bt}
                 dirty_cache = True
                 continue
-            valid_sigs.append(sig)
-
-        if not valid_sigs:
-            if limit is None:
-                self._history_complete = True
+            resolved, inline_memo = extract_inline_memo(s)
+            if resolved:
+                self._tx_cache[sig] = {"m": inline_memo, "s": slot, "t": bt}
+                inline_items.append((sig, inline_memo, slot, bt))
                 dirty_cache = True
-            if dirty_cache:
+            else:
+                need_fetch_sigs.append(sig)
+
+        if inline_items:
+            self._apply_entries(inline_items)
+            self._sync_blind_index()
+
+        if need_fetch_sigs:
+            def _on_batch(batch_items: list[tuple[str, Optional[str], int, int]]) -> None:
+                nonlocal dirty_cache
+                parsed: list[tuple[str, Optional[str], int, int]] = []
+                for sig, memo, _fee, slot in batch_items:
+                    bt = sig_block_times.get(sig, 0)
+                    self._tx_cache[sig] = {"m": memo, "s": int(slot or 0), "t": bt}
+                    parsed.append((sig, memo, int(slot or 0), bt))
+                self._apply_entries(parsed)
+                dirty_cache = True
                 self.save_tx_cache()
-            return self._manifest
 
-        def _on_batch(batch_items: list[tuple[str, Optional[str], int, int]]) -> None:
-            nonlocal dirty_cache
-            parsed: list[tuple[str, Optional[str], int, int]] = []
-            for sig, memo, _fee, slot in batch_items:
-                bt = sig_block_times.get(sig, 0)
-                self._tx_cache[sig] = {"m": memo, "s": int(slot or 0), "t": bt}
-                parsed.append((sig, memo, int(slot or 0), bt))
-            self._apply_entries(parsed)
-            dirty_cache = True
-            self.save_tx_cache()
+            self.transport.fetch_memos_parallel(need_fetch_sigs, on_batch_cb=_on_batch)
+            self._sync_blind_index()
 
+        return dirty_cache
+
+    def sync_from_chain(self, limit: Optional[int] = None, scan_stealth: bool = True, gap_limit: int = DEFAULT_GAP_LIMIT) -> dict[str, Any]:
+        # Only stop early when we know our local cache already reached the bottom of history
+        stop_set = self._seen_sigs if (limit is None and self._history_complete and len(self._seen_sigs) > 0) else None
+        dirty_cache = False
         try:
-            self.transport.fetch_memos_parallel(valid_sigs, on_batch_cb=_on_batch)
+            # Phase 1: Primary wallet FIRST — populates self._manifest & file list in ~1 RPC call!
+            primary_sigs = list(self.transport.list_all_signatures(
+                limit_total=limit,
+                stop_before=stop_set,
+            ))
+            dirty_cache = self._sync_sig_infos(primary_sigs) or dirty_cache
+
+            # Phase 2: Stealth HD manifest chain (single JSON-RPC batch wave + inline memos)
+            if scan_stealth:
+                stealth_sigs = self._discover_stealth_signatures(limit=limit, gap_limit=gap_limit)
+                if stealth_sigs:
+                    dirty_cache = self._sync_sig_infos(stealth_sigs) or dirty_cache
+
             if limit is None:
                 self._history_complete = True
                 dirty_cache = True

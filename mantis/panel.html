@@ -534,8 +534,8 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 [data-theme="ascii"] .file-bay { overflow: visible; }
 .wm-clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; border-radius: var(--rad-lg); }
 .watermark {
-  position: absolute; left: 50%; top: 55%; transform: translate(-50%,-50%);
-  width: 430px; height: 430px; pointer-events: none;
+  position: absolute; left: 50%; top: 52%; transform: translate(-50%,-50%);
+  width: min(92%, 78vmin); height: min(92%, 78vmin); pointer-events: none;
   opacity: var(--wm-op); mix-blend-mode: var(--wm-blend); filter: var(--wm-filter);
   object-fit: contain; transition: opacity 0.3s ease, filter 0.3s ease;
 }
@@ -836,8 +836,8 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 }
 #auth-overlay.on { display: flex; }
 #auth-overlay .auth-watermark {
-  position: absolute; left: 50%; top: 50%; width: min(78vmin, 760px); height: auto;
-  transform: translate(-50%, -50%); opacity: .07; pointer-events: none; user-select: none;
+  position: absolute; left: 50%; top: 50%; width: 86vmin; height: 86vmin; object-fit: contain;
+  transform: translate(-50%, -50%); opacity: .065; pointer-events: none; user-select: none;
   z-index: 0; filter: grayscale(.2);
 }
 #auth-overlay .auth-card { position: relative; z-index: 1; }
@@ -870,6 +870,80 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 }
 #saved-toast.on { display: flex; animation: modalPop 0.22s var(--ease-spring); }
 
+
+/* ===== Variant A: Security tab, Shield card, TOR pill, tactile switches, big watermark ===== */
+.ws-watermark { position: fixed; left: 50%; top: 50%; width: 84vmin; height: 84vmin; object-fit: contain;
+  transform: translate(-50%,-50%); opacity: .055; pointer-events: none; user-select: none; z-index: 0;
+  mix-blend-mode: var(--wm-blend, normal); filter: var(--wm-filter, none); }
+[data-theme="ascii"] .ws-watermark { opacity: .035; filter: grayscale(1); }
+.chassis > *:not(.ws-watermark) { position: relative; z-index: 1; }
+.tor-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px;
+  background: var(--surf-well); border: 1px solid var(--border-bar); color: var(--text-muted);
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; cursor: pointer;
+  transition: color .18s, border-color .18s, box-shadow .25s var(--ease-spring), transform .12s; }
+.tor-pill:hover { color: var(--text); border-color: var(--accent-border); }
+.tor-pill:active { transform: scale(.96); }
+.tor-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); transition: background .2s, box-shadow .2s; }
+.tor-pill.on { color: var(--accent-hi); border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tor-pill.on .tor-pill-dot { background: var(--accent-hi); box-shadow: 0 0 8px var(--accent); }
+.top-lock-btn { height: 28px; padding: 0 12px; border-radius: var(--rad-sm); background: var(--surf-well); border: 1px solid var(--border-bar);
+  color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; cursor: pointer; transition: color .15s, border-color .15s, transform .12s; }
+.top-lock-btn:hover { color: var(--text); border-color: var(--accent-border); }
+.top-lock-btn:active { transform: scale(.96); }
+.shield-sum { font-family: var(--font-mono); font-size: 11px; color: var(--accent); line-height: 1.5; padding: 2px 0 4px; }
+.shield-cfg { align-self: flex-start; }
+.sec-intro { font-size: 12px; color: var(--text-muted); margin: 2px 2px 12px; }
+.sec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+.sec-card { display: flex; flex-direction: column; gap: 10px; }
+.sec-tag { color: var(--accent); font-size: 9.5px; }
+.sec-sub-h { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .1em; color: var(--text-dim); margin-top: 6px; }
+.sec-route .priv-lz { background: var(--surf-well); border: 1px solid var(--border); border-radius: var(--rad-md); padding: 12px; }
+#privacy-popover .priv-rz { display: flex; flex-direction: column; gap: 4px; padding: 0; }
+#privacy-popover .priv-row { padding: 10px 4px; border-top: 1px solid var(--border); }
+#privacy-popover .priv-row:first-child { border-top: none; }
+/* Precision hardware switches */
+.priv-tg { width: 44px !important; height: 24px !important; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(0,0,0,.18), rgba(255,255,255,.02)), var(--surf-well) !important;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.35), 0 1px 0 var(--inset-hi);
+  transition: background .25s ease, border-color .25s ease, box-shadow .3s ease !important; }
+.priv-tg i { top: 3px !important; left: 3px !important; width: 16px !important; height: 16px !important;
+  background: linear-gradient(180deg, var(--text-muted), var(--text-dim)) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.45) !important; transition: left .32s cubic-bezier(.34,1.56,.64,1), background .2s, box-shadow .25s !important; }
+.priv-tg:active i { width: 19px !important; }
+.priv-tg.on { background: var(--accent-soft) !important; border-color: var(--accent-border) !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.25), 0 0 12px var(--accent-soft); }
+.priv-tg.on i { left: 23px !important; background: var(--accent-hi) !important; box-shadow: 0 0 10px var(--accent), 0 1px 2px rgba(0,0,0,.4) !important; }
+.priv-tg.on:active i { left: 20px !important; }
+.panel.on { animation: panelIn .22s var(--ease-spring, ease); }
+@keyframes panelIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1360px) { .nav-tab { padding: 7px 8px; font-size: 9.2px; letter-spacing: .06em; } }
+@media (max-width: 1180px) { .nav-tab { padding: 6px 6px; font-size: 8.8px; letter-spacing: .04em; } .theme-strip .th-btn { padding-left: 5px; padding-right: 5px; } }
+/* Onboarding modal */
+#onboard-modal { position: fixed; inset: 0; z-index: 140; display: none; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(0,0,0,.62); backdrop-filter: blur(3px); }
+#onboard-modal.on { display: flex; animation: fadeIn .2s ease; }
+.ob-card { width: 100%; max-width: 520px; background: var(--surf); border: 1px solid var(--border-bar); border-radius: var(--rad-lg);
+  padding: 24px 26px 20px; display: flex; flex-direction: column; gap: 14px; color: var(--text); font-family: var(--font-ui);
+  box-shadow: inset 0 1px 0 var(--inset-hi), 0 24px 70px rgba(0,0,0,.55); animation: modalPop .22s var(--ease-spring); }
+.ob-head { display: flex; align-items: center; gap: 12px; }
+.ob-head img { width: 40px; height: 40px; object-fit: contain; }
+.ob-kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; color: var(--accent); }
+.ob-title { font-size: 19px; font-weight: 700; letter-spacing: .01em; }
+.ob-step { display: none; flex-direction: column; gap: 10px; }
+.ob-step.on { display: flex; animation: panelIn .22s var(--ease-spring, ease); }
+.ob-step p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--text-muted); }
+.ob-step p b { color: var(--text); }
+.ob-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-hi); }
+.ob-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.ob-dots { display: flex; gap: 6px; align-items: center; font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); }
+.ob-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-bar); transition: background .2s, width .25s var(--ease-spring); }
+.ob-dot.on { width: 18px; border-radius: 999px; background: var(--accent); }
+.ob-acts { display: flex; gap: 8px; }
+.guide-btn { position: fixed; right: 18px; bottom: 16px; z-index: 125; height: 30px; padding: 0 13px; border-radius: 999px;
+  background: var(--surf); border: 1px solid var(--border-bar); color: var(--text-muted); font-family: var(--font-mono);
+  font-size: 10px; font-weight: 700; letter-spacing: .1em; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.guide-btn:hover { color: var(--accent-hi); border-color: var(--accent-border); }
+#tour-spot { transition: left .3s var(--ease-spring, ease), top .3s var(--ease-spring, ease), width .3s var(--ease-spring, ease), height .3s var(--ease-spring, ease); }
 /* Guided Tour Spotlight */
 #tour-shield { position: fixed; inset: 0; z-index: 130; background: rgba(0,0,0,0.68); display: none; }
 #tour-shield.on { display: block; }
@@ -1040,6 +1114,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 <body>
 
 <div class="chassis" id="chassis">
+  <img class="ws-watermark" src="/assets/mantis-mascot.png" alt="" aria-hidden="true" draggable="false">
   <span class="fastener f-tl"></span><span class="fastener f-tr"></span>
   <span class="fastener f-bl"></span><span class="fastener f-br"></span>
 
@@ -1057,10 +1132,11 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
     <nav class="nav-well" id="nav-well">
       <div class="nav-pill" id="nav-pill"></div>
       <button class="nav-tab active" data-t="files" type="button">FILES</button>
-      <button class="nav-tab" data-t="tt" type="button">TIME MACHINE</button>
-      <button class="nav-tab" data-t="shared" type="button">SHARE</button>
-      <button class="nav-tab" data-t="qr" type="button">3-OF-5 QR</button>
-      <button class="nav-tab" data-t="settings" type="button">SETTINGS</button>
+      <button class="nav-tab" data-t="tt" type="button" title="Browse and restore earlier on-chain snapshots of your drive">TIME MACHINE</button>
+      <button class="nav-tab" data-t="shared" type="button" title="Receive and decrypt files other wallets shared with you">SHARE</button>
+      <button class="nav-tab" data-t="qr" type="button" title="Print 5 offline QR backup shards; any 3 restore your drive">3-OF-5 QR</button>
+      <button class="nav-tab" data-t="security" id="tab-security" type="button" title="Tor, burner wallets, padding, metadata scrub, auto-wipe and duress password">SECURITY</button>
+      <button class="nav-tab" data-t="settings" type="button" title="Storage routing, RPC nodes, fees, logs and the guided tour">SETTINGS</button>
     </nav>
 
     <div class="theme-strip" id="theme-strip" title="Switch hardware theme">
@@ -1077,13 +1153,15 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
       <button class="shield-btn" id="btn-shield" type="button" title="Privacy &amp; Tor Routing" aria-expanded="false" aria-controls="privacy-popover">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 9.8-4.6-1.2-8-5-8-9.8V5.5z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></svg>
       </button>
+      <button class="tor-pill" id="btn-tor-pill" type="button" title="Tor status. Click to open the Security tab"><span class="tor-pill-dot"></span>TOR</button>
       <div class="net-seg" id="net-toggle" role="group" aria-label="Solana Network">
         <button class="net-seg-btn on" id="net-btn-devnet" data-net="devnet" type="button" title="Switch to Solana Devnet"><span class="net-seg-dot"></span>DEVNET</button>
         <button class="net-seg-btn" id="net-btn-mainnet" data-net="mainnet" type="button" title="Switch to Solana Mainnet"><span class="net-seg-dot"></span>MAINNET</button>
       </div>
-      <button class="unmount-btn" id="btn-wipe" type="button">
+      <button class="unmount-btn" id="btn-wipe" type="button" title="Erase your encryption key and cache from this PC now. Files stay safe on-chain">
         <span class="unmount-dot"></span><span id="unm-label">UNMOUNT &amp; WIPE</span>
       </button>
+      <button class="top-lock-btn" id="btn-top-lock" type="button" title="Lock the vault. Your master password is needed to open it again">Lock</button>
     </div>
   </header>
 
@@ -1301,6 +1379,104 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
         </div>
       </div>
 
+
+      <!-- TAB: SECURITY (all privacy & anonymity controls) -->
+      <div class="panel" id="p-security">
+        <div class="sec-scroll">
+          <div class="sec-intro">Optional protections. MANTIS is already encrypted end-to-end. These switches add extra anonymity on top.</div>
+          <div class="sec-grid" id="privacy-popover" role="region" aria-label="Privacy &amp; Tor Controls">
+            <div class="card sec-card" id="sec-net">
+              <div class="card-h"><span>NETWORK &amp; ANONYMITY</span><span class="sec-tag">TOR · BURNER</span></div>
+              <div class="sec-route">
+                <div class="priv-lz">
+    <h4>LIVE ROUTE</h4>
+    <div class="priv-nd">Your PC<span class="pmono" id="priv-pc-tag">DIRECT IP</span></div>
+    <div class="priv-ln off" id="priv-ln-1"></div>
+    <div class="priv-nd hop off" id="priv-hop-1">Tor guard<span class="pmono" id="priv-hop-1-tag">OFF</span></div>
+    <div class="priv-ln off" id="priv-ln-2"></div>
+    <div class="priv-nd hop off" id="priv-hop-2">Tor relay<span class="pmono" id="priv-hop-2-tag">OFF</span></div>
+    <div class="priv-ln off" id="priv-ln-3"></div>
+    <div class="priv-nd hop off" id="priv-hop-3">Tor exit<span class="pmono" id="priv-hop-3-tag">OFF</span></div>
+    <div class="priv-ln off" id="priv-ln-4"></div>
+    <div class="priv-nd">Solana RPC<span class="pmono" id="priv-rpc-net">DEVNET</span></div>
+    <div class="priv-foot">
+      <div class="priv-st"><span class="priv-led off" id="priv-led"></span><span id="priv-st-txt">DIRECT MODE</span></div>
+      <div class="priv-err" id="priv-err"></div>
+      <button class="priv-test-btn" id="btn-test-tor" type="button">Test Tor</button>
+    </div>
+  </div>
+              </div>
+              <div class="priv-rz">
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">Anonymous Mode (Tor)</div>
+        <div class="priv-dsc">Routes all Solana RPC &amp; Arweave traffic through Tor to hide your IP.</div>
+      </div>
+      <button class="priv-tg" id="tg-tor" type="button" title="Hide your IP: send all network traffic through the built-in Tor" role="switch" aria-checked="false" data-key="tor_enabled"><i></i></button>
+    </div>
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2"/><path d="M3 9h18"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">One-Time Upload Wallets</div>
+        <div class="priv-dsc">Fresh burner address per upload; its key is wiped after confirmation.</div>
+      </div>
+      <button class="priv-tg" id="tg-burner" type="button" title="Upload from a fresh one-time wallet so uploads are not linked to you" role="switch" aria-checked="false" data-key="burner_wallets_enabled"><i></i></button>
+    </div>
+              </div>
+            </div>
+            <div class="card sec-card" id="sec-file">
+              <div class="card-h"><span>FILE PROTECTION</span><span class="sec-tag">PADDING · SCRUB</span></div>
+              <div class="priv-rz">
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">File-Size Padding</div>
+        <div class="priv-dsc">Pads files to fixed block sizes so on-chain size reveals nothing.</div>
+      </div>
+      <button class="priv-tg" id="tg-padding" type="button" title="Pad files to fixed sizes so nobody can guess them by size" role="switch" aria-checked="false" data-key="padding_enabled"><i></i></button>
+    </div>
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">Strip File Metadata</div>
+        <div class="priv-dsc">Removes EXIF, GPS, Office (DOCX/XLSX/PPTX), and PDF author tags in RAM before encryption.</div>
+      </div>
+      <button class="priv-tg on" id="tg-meta" type="button" title="Remove GPS, camera, author and other hidden data before upload" role="switch" aria-checked="true" data-key="strip_metadata"><i></i></button>
+    </div>
+              </div>
+              <div class="sec-sub-h">CRYPTO ENGINE</div>
+              <div class="kv-list">
+          <div class="kv"><span class="kv-k">Post-Quantum Sig</span><span class="kv-v acc" id="kv-pq">Falcon-512 ✓</span></div>
+          <div class="kv"><span class="kv-k">Stream Cipher</span><span class="kv-v">AES-256-GCM</span></div>
+          <div class="kv click" id="kv-qr-jump" title="Open 3-of-5 QR Recovery"><span class="kv-k">Emergency Kit</span><span class="kv-v">3-of-5 Shamir QR</span></div>
+        </div>
+      </div>
+            </div>
+            <div class="card sec-card" id="sec-vault">
+              <div class="card-h"><span>EMERGENCY &amp; VAULT</span><span class="sec-tag">WIPE · DURESS</span></div>
+              <div class="priv-rz">
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">Auto-Wipe on Exit</div>
+        <div class="priv-dsc">Clears in-memory keys, temp cache and logs automatically on close.</div>
+      </div>
+      <button class="priv-tg on" id="tg-wipe" type="button" title="Erase keys, cache and logs from memory when MANTIS closes" role="switch" aria-checked="true" data-key="auto_wipe_on_exit"><i></i></button>
+    </div>
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">Duress Vault</div>
+        <div class="priv-dsc">Second decoy password opens a separate plausible-deniability drive.</div>
+      </div>
+      <button class="kcap" id="btn-duress-open" type="button" title="Set a second decoy password that opens a harmless fake drive" style="padding:5px 10px;font-size:11px;white-space:nowrap">Configure</button>
+    </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
       <!-- TAB 5: SETTINGS (Storage, Network, RPC Tunnel, Logs, Tour, Lock) -->
       <div class="panel" id="p-settings">
         <div class="sec-scroll">
@@ -1354,6 +1530,26 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 
     <!-- RIGHT HARDWARE MODULES COLUMN -->
     <aside class="side-col">
+      <div class="mod" id="tour-wallet">
+        <span class="ascii-tag">[ LIVE_COST ]</span>
+        <div class="mod-hdr"><span>WALLET</span><span class="mod-tag" id="kv-mode-tag">HYBRID</span></div>
+        <div class="kv-list">
+          <div class="kv"><span class="kv-k">Balance / Fee</span><span class="kv-v acc" style="display:inline-flex;align-items:center"><span id="kv-bal">0.0000 SOL</span><button class="bal-ref-btn" id="btn-bal-refresh" type="button" title="Refresh your SOL balance from the network now">↻</button></span></div>
+          <div class="kv click" id="kv-copy-pk" title="Click to copy Solana wallet address">
+            <span class="kv-k">Solana Wallet</span><span class="kv-v" id="kv-pk">—</span>
+          </div>
+          <div class="kv"><span class="kv-k">Zero-Trace RAM</span><span class="kv-v" id="kv-ram">Locked · No Disk Swap</span></div>
+        </div>
+        <div id="airdrop-wrap" class="airdrop-row">
+          <button class="airdrop-btn" id="btn-airdrop" type="button" title="Request 1 free Solana Devnet SOL">Get Free SOL</button>
+          <span class="kv-k" style="font-size:11px">Devnet faucet (+1 SOL)</span>
+        </div>
+        <div class="airdrop-msg" id="airdrop-msg"></div>
+        <div class="speaker-bay">
+          <div class="unit-serial" id="unit-serial">MNT-06 OLIVE<br>MANTIS SIGNATURE</div>
+          <div class="sp-grid" id="sp-grid"></div>
+        </div>
+      </div>
       <div class="mod" id="tour-ingest">
         <span class="ascii-tag">[ INGEST_SLOT ]</span>
         <div class="mod-hdr"><span>INGEST BAY</span><span class="mod-tag">AUTO-ROUTE</span></div>
@@ -1377,35 +1573,11 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
         </div>
       </div>
 
-      <div class="mod">
-        <span class="ascii-tag">[ CRYPTO_ENGINE ]</span>
-        <div class="mod-hdr"><span>CRYPTO ENGINE</span><span class="mod-tag">ACTIVE</span></div>
-        <div class="kv-list">
-          <div class="kv"><span class="kv-k">Post-Quantum Sig</span><span class="kv-v acc" id="kv-pq">Falcon-512 ✓</span></div>
-          <div class="kv"><span class="kv-k">Stream Cipher</span><span class="kv-v">AES-256-GCM</span></div>
-          <div class="kv click" id="kv-qr-jump" title="Open 3-of-5 QR Recovery"><span class="kv-k">Emergency Kit</span><span class="kv-v">3-of-5 Shamir QR</span></div>
-        </div>
-      </div>
-
-      <div class="mod grow">
-        <span class="ascii-tag">[ LIVE_COST ]</span>
-        <div class="mod-hdr"><span>LIVE COST &amp; WALLET</span><span class="mod-tag" id="kv-mode-tag">HYBRID</span></div>
-        <div class="kv-list">
-          <div class="kv"><span class="kv-k">Balance / Fee</span><span class="kv-v acc" style="display:inline-flex;align-items:center"><span id="kv-bal">0.0000 SOL</span><button class="bal-ref-btn" id="btn-bal-refresh" type="button" title="Refresh SOL balance from RPC">↻</button></span></div>
-          <div class="kv click" id="kv-copy-pk" title="Click to copy Solana wallet address">
-            <span class="kv-k">Solana Wallet</span><span class="kv-v" id="kv-pk">—</span>
-          </div>
-          <div class="kv"><span class="kv-k">Zero-Trace RAM</span><span class="kv-v" id="kv-ram">Locked · No Disk Swap</span></div>
-        </div>
-        <div id="airdrop-wrap" class="airdrop-row">
-          <button class="airdrop-btn" id="btn-airdrop" type="button" title="Request 1 free Solana Devnet SOL">Get Free SOL</button>
-          <span class="kv-k" style="font-size:11px">Devnet faucet (+1 SOL)</span>
-        </div>
-        <div class="airdrop-msg" id="airdrop-msg"></div>
-        <div class="speaker-bay">
-          <div class="unit-serial" id="unit-serial">MNT-06 OLIVE<br>MANTIS SIGNATURE</div>
-          <div class="sp-grid" id="sp-grid"></div>
-        </div>
+      <div class="mod" id="tour-shield-card">
+        <span class="ascii-tag">[ PRIVACY_SHIELD ]</span>
+        <div class="mod-hdr"><span>PRIVACY SHIELD</span><span class="mod-tag" id="shield-count">—</span></div>
+        <div class="shield-sum" id="shield-sum">Encrypted · AES-256-GCM</div>
+        <button class="kcap shield-cfg" id="btn-shield-configure" type="button" title="Open the Security tab to change privacy settings">Configure →</button>
       </div>
     </aside>
   </main>
@@ -1644,6 +1816,40 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 </div>
 
 <!-- 7-STEP SPOTLIGHT GUIDED TOUR -->
+<div id="onboard-modal" role="dialog" aria-modal="true" aria-label="Welcome to MANTIS">
+  <div class="ob-card">
+    <div class="ob-head"><img src="/assets/mantis-mascot.png" alt="MANTIS"><div><div class="ob-kicker" id="ob-count">QUICK GUIDE · 1 / 4</div><div class="ob-title" id="ob-title">What is MANTIS?</div></div></div>
+    <div class="ob-step on" data-step="0" data-title="What is MANTIS?">
+      <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+      <p>Your <b>private encrypted drive</b> on Solana + Arweave.</p>
+      <p>Files are encrypted locally on your computer (<b>AES-256-GCM</b>) before anything leaves your device. No accounts, no emails, no cloud servers.</p>
+    </div>
+    <div class="ob-step" data-step="1" data-title="Your Vault &amp; 12 Recovery Words">
+      <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+      <p>Click <b>Create Drive</b> and pick a Master Password.</p>
+      <p>MANTIS generates <b>12 secret recovery words</b> offline on your PC. They are your only backup key. Write them down and never share them.</p>
+    </div>
+    <div class="ob-step" data-step="2" data-title="Free Devnet vs Mainnet">
+      <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="8" cy="12" r="2.5"/></svg></div>
+      <p>You start on <b>DEVNET</b> (free test network). Click <b>Get Free SOL</b> to grab free test coins and try uploading risk-free.</p>
+      <p>Switch to <b>MAINNET</b> at the top bar whenever you want permanent storage.</p>
+    </div>
+    <div class="ob-step" data-step="3" data-title="Upload &amp; View Safely">
+      <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></div>
+      <p>Drop any file into the <b>Ingest Bay</b> (or click <b>+ Load File</b>) to encrypt &amp; upload.</p>
+      <p>Click the <b>eye icon</b> to open files <b>directly in RAM</b> without leaving traces on your disk.</p>
+    </div>
+    <div class="ob-foot">
+      <div class="ob-dots"><span class="ob-dot on"></span><span class="ob-dot"></span><span class="ob-dot"></span><span class="ob-dot"></span></div>
+      <div class="ob-acts">
+        <button class="kcap" id="ob-skip" type="button">Skip</button>
+        <button class="kcap" id="ob-back" type="button">Back</button>
+        <button class="kcap pri" id="ob-next" type="button">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+<button class="guide-btn" id="btn-quick-guide" type="button" title="Open the 4-step quick guide">? Quick Guide</button>
 <div id="tour-shield"></div>
 <div id="tour-spot"></div>
 <div id="tour-card">
@@ -1773,78 +1979,6 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
     </div>
   </div>
 </div>
-
-<!-- PRIVACY SHIELD: STUDIO CONSOLE PANEL (VARIANT 4) -->
-<div class="priv-pop" id="privacy-popover" role="dialog" aria-label="Privacy &amp; Tor Controls">
-  <div class="priv-lz">
-    <h4>LIVE ROUTE</h4>
-    <div class="priv-nd">Your PC<span class="pmono" id="priv-pc-tag">DIRECT IP</span></div>
-    <div class="priv-ln off" id="priv-ln-1"></div>
-    <div class="priv-nd hop off" id="priv-hop-1">Tor guard<span class="pmono" id="priv-hop-1-tag">OFF</span></div>
-    <div class="priv-ln off" id="priv-ln-2"></div>
-    <div class="priv-nd hop off" id="priv-hop-2">Tor relay<span class="pmono" id="priv-hop-2-tag">OFF</span></div>
-    <div class="priv-ln off" id="priv-ln-3"></div>
-    <div class="priv-nd hop off" id="priv-hop-3">Tor exit<span class="pmono" id="priv-hop-3-tag">OFF</span></div>
-    <div class="priv-ln off" id="priv-ln-4"></div>
-    <div class="priv-nd">Solana RPC<span class="pmono" id="priv-rpc-net">DEVNET</span></div>
-    <div class="priv-foot">
-      <div class="priv-st"><span class="priv-led off" id="priv-led"></span><span id="priv-st-txt">DIRECT MODE</span></div>
-      <div class="priv-err" id="priv-err"></div>
-      <button class="priv-test-btn" id="btn-test-tor" type="button">Test Tor</button>
-    </div>
-  </div>
-  <div class="priv-rz">
-    <div class="priv-row">
-      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/></svg></span>
-      <div style="flex:1;min-width:0">
-        <div class="priv-ttl">Anonymous Mode (Tor)</div>
-        <div class="priv-dsc">Routes all Solana RPC &amp; Arweave traffic through Tor to hide your IP.</div>
-      </div>
-      <button class="priv-tg" id="tg-tor" type="button" role="switch" aria-checked="false" data-key="tor_enabled"><i></i></button>
-    </div>
-    <div class="priv-row">
-      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2"/><path d="M3 9h18"/></svg></span>
-      <div style="flex:1;min-width:0">
-        <div class="priv-ttl">One-Time Upload Wallets</div>
-        <div class="priv-dsc">Fresh burner address per upload; its key is wiped after confirmation.</div>
-      </div>
-      <button class="priv-tg" id="tg-burner" type="button" role="switch" aria-checked="false" data-key="burner_wallets_enabled"><i></i></button>
-    </div>
-    <div class="priv-row">
-      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
-      <div style="flex:1;min-width:0">
-        <div class="priv-ttl">File-Size Padding</div>
-        <div class="priv-dsc">Pads files to fixed block sizes so on-chain size reveals nothing.</div>
-      </div>
-      <button class="priv-tg" id="tg-padding" type="button" role="switch" aria-checked="false" data-key="padding_enabled"><i></i></button>
-    </div>
-    <div class="priv-row">
-      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span>
-      <div style="flex:1;min-width:0">
-        <div class="priv-ttl">Auto-Wipe on Exit</div>
-        <div class="priv-dsc">Clears in-memory keys, temp cache and logs automatically on close.</div>
-      </div>
-      <button class="priv-tg on" id="tg-wipe" type="button" role="switch" aria-checked="true" data-key="auto_wipe_on_exit"><i></i></button>
-    </div>
-    <div class="priv-row">
-      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
-      <div style="flex:1;min-width:0">
-        <div class="priv-ttl">Strip File Metadata</div>
-        <div class="priv-dsc">Removes EXIF, GPS, Office (DOCX/XLSX/PPTX), and PDF author tags in RAM before encryption.</div>
-      </div>
-      <button class="priv-tg on" id="tg-meta" type="button" role="switch" aria-checked="true" data-key="strip_metadata"><i></i></button>
-    </div>
-    <div class="priv-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px">
-      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-      <div style="flex:1;min-width:0">
-        <div class="priv-ttl">Duress Vault</div>
-        <div class="priv-dsc">Second decoy password opens a separate plausible-deniability drive.</div>
-      </div>
-      <button class="kcap" id="btn-duress-open" type="button" style="padding:5px 10px;font-size:11px;white-space:nowrap">Configure</button>
-    </div>
-  </div>
-</div>
-
 
 <script>
 (function(){
@@ -1997,6 +2131,7 @@ function showTab(t){
     tt: "[ TIME_MACHINE :: ON-CHAIN SNAPSHOTS ]",
     shared: "[ WALLET_SHARE :: ECDH ENVELOPE ]",
     qr: "[ SHAMIR_SSS :: 3-OF-5 OFFLINE QR ]",
+    security: "[ PRIVACY_SHIELD :: TOR · BURNER · DURESS ]",
     settings: "[ HARDWARE_CONFIG :: RPC & TUNNEL ]"
   };
   $("bay-ascii-tag").textContent = tagMap[t] || "[ M:\\ ]";
@@ -2129,6 +2264,14 @@ async function withBtnLoading(btn, label, asyncFn){
   }
 }
 
+var SYNC_POLL_TIMER = null;
+function _syncFastPoll(){
+  if(SYNC_POLL_TIMER){ clearTimeout(SYNC_POLL_TIMER); SYNC_POLL_TIMER = null; }
+  if(AUTH_UNLOCKED && ST && ST.syncing){
+    SYNC_POLL_TIMER = setTimeout(function(){ SYNC_POLL_TIMER = null; if(AUTH_UNLOCKED) refresh(); }, 700);
+  }
+}
+
 async function refresh(){
   try {
     var [st, sn] = await Promise.all([api("/api/status"), api("/api/snapshots")]);
@@ -2136,6 +2279,7 @@ async function refresh(){
     if(sn && Array.isArray(sn.snapshots)) SNAPS = sn.snapshots;
     renderStatus();
     await runBlindSearch();
+    _syncFastPoll();
   } catch(e){ log("Server sync error: " + e); }
 }
 
@@ -2156,7 +2300,7 @@ function renderStatus(){
   $("or-seg").style.width = Math.max(2, pct).toFixed(1) + "%";
   var blocks = Math.max(1, Math.min(20, Math.round(pct / 5)));
   $("or-ascii-bar").innerHTML = "█".repeat(blocks) + "<span>" + "░".repeat(20 - blocks) + "</span>";
-  $("or-count").textContent = (st.files ? st.files.length : 0) + " encrypted objects";
+  $("or-count").textContent = (st.files ? st.files.length : 0) + " encrypted objects" + (st.syncing ? " · syncing…" : "");
   var usd = st.sol_usd_price ? (" · $" + (st.balance_sol * st.sol_usd_price).toFixed(2)) : "";
   $("or-fee").textContent = "Bal " + (st.balance_sol || 0).toFixed(4) + " SOL";
 
@@ -2188,6 +2332,7 @@ function renderStatus(){
   renderOledMatrix(LIVE_PROG);
   if(ACTIVE_TAB === "tt") renderTT();
   if(ACTIVE_TAB === "settings") renderSettings();
+  if(ACTIVE_TAB === "security" && typeof loadPrivacyStatus === "function") loadPrivacyStatus();
 }
 
 async function runBlindSearch(){
@@ -3066,7 +3211,7 @@ async function enterWorkspace(){
     FILES_LOADING = false;
     renderFiles();
   }
-  if(ST && ST.tour_seen === false) startTour(0);
+  maybeAutoTour();
 }
 async function lockVault(){
   AUTH_UNLOCKED = false;
@@ -3127,16 +3272,17 @@ $("form-shamir").onsubmit = async function(e){
    ========================================================================== */
 var TOUR_IDX = 0;
 var TOUR_STEPS = [
-  { el: "#oled", title: "Dual-Zone 2D OLED Matrix", body: "Watch encrypted sectors stream live to Solana & Arweave in real time, alongside your Drive M:\\ capacity and Falcon-512 post-quantum seal." },
-  { el: "#tour-ingest", title: "Zero-Trace Ingest Bay", body: "Drop any file here or click + Load File. Small files go straight on-chain; larger files route automatically to Arweave/Irys with exact SOL + USD cost preview." },
-  { el: "#tour-search", title: "Encrypted Blind Search (⌘K)", body: "Search filenames, extensions, and #tags instantly using a local HMAC-SHA256 blind index verified against your on-chain manifest." },
-  { el: "#nav-well", title: "Time Machine, Wallet Share & 3-of-5 QR", body: "Scrub immutable on-chain snapshots, send ECDH-encrypted files wallet-to-wallet, or print a 100% offline 3-of-5 Shamir QR recovery kit." },
-  { el: "#theme-strip", title: "7 Hardware Chassis Themes", body: "Switch instantaneously between Mantis Olive, Monochrome Obsidian, Bone Braun, Champagne Titanium, Desert Sand, Deep Oxblood, and ASCII Deck." },
-  { el: "#net-toggle", title: "Devnet / Mainnet Switch", body: "Test freely on Solana Devnet with free SOL, then switch to Mainnet with a confirmation guard whenever you are ready." },
-  { el: "#btn-wipe", title: "Guarded Unmount & Wipe", body: "Instantly erase your local encryption key and cache from RAM while keeping your encrypted files permanently safe on-chain." }
+  { el: "#tour-ingest", tab: "files", title: "1 · Ingest Bay", body: "Drop your first file here, or click + Load File. MANTIS encrypts it on your PC, then uploads it. You see the exact cost before you confirm." },
+  { el: "#tour-wallet", tab: "files", title: "2 · Wallet", body: "Your SOL balance pays for uploads. Press ↻ to refresh it. On Devnet, Get Free SOL gives you free test coins." },
+  { el: "#net-toggle", tab: "files", title: "3 · DEVNET | MAINNET", body: "One click switches between the free test network and permanent Mainnet storage." },
+  { el: "#file-rows", tab: "files", title: "4 · Your Encrypted Files", body: "Each row has: Share (encrypted link to a wallet), # (tags), eye (view in RAM, no disk trace), ↓ (download) and × (delete)." },
+  { el: "#tour-shield-card", tab: "files", title: "5 · Privacy Shield", body: "Shows which extra protections are on. Configure → opens the Security tab: 1-click bundled Tor, burner wallets, metadata scrub and a duress password." },
+  { el: "#nav-well", tab: "files", title: "6 · Top Tabs", body: "TIME MACHINE restores past snapshots. SHARE receives files sent to you. 3-OF-5 QR prints backup shards. SECURITY and SETTINGS hold every option." },
+  { el: "#btn-wipe", tab: "files", title: "7 · Unmount & Wipe", body: "In an emergency this erases your key from this PC instantly. Your files stay safe on-chain and come back with your password or 12 words." }
 ];
 function startTour(i){
   TOUR_IDX = i || 0; showTab("files");
+  if($("onboard-modal")) $("onboard-modal").classList.remove("on");
   $("tour-shield").classList.add("on"); $("tour-spot").classList.add("on"); $("tour-card").classList.add("on");
   renderTourStep();
 }
@@ -3146,8 +3292,10 @@ function renderTourStep(){
   $("tour-title").textContent = s.title; $("tour-body").textContent = s.body;
   $("tour-prev").style.visibility = TOUR_IDX === 0 ? "hidden" : "visible";
   $("tour-next").textContent = TOUR_IDX === TOUR_STEPS.length - 1 ? "Finish" : "Next";
+  if(s.tab && ACTIVE_TAB !== s.tab) showTab(s.tab);
   var target = document.querySelector(s.el);
   if(target){
+    try { target.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch(e){}
     var rc = target.getBoundingClientRect();
     var sp = $("tour-spot");
     sp.style.left = (rc.left - 4) + "px"; sp.style.top = (rc.top - 4) + "px";
@@ -3160,12 +3308,75 @@ function renderTourStep(){
 }
 function closeTour(){
   $("tour-shield").classList.remove("on"); $("tour-spot").classList.remove("on"); $("tour-card").classList.remove("on");
+  try { localStorage.setItem("mantis_tour_done_v1", "1"); } catch(e){}
   api("/api/tour-seen", { seen: true }).catch(function(){});
 }
 $("tour-skip").onclick = closeTour;
 $("tour-prev").onclick = function(){ if(TOUR_IDX > 0){ TOUR_IDX--; renderTourStep(); } };
 $("tour-next").onclick = function(){ if(TOUR_IDX < TOUR_STEPS.length - 1){ TOUR_IDX++; renderTourStep(); } else closeTour(); };
 $("btn-start-tour").onclick = $("ft-tour").onclick = function(){ startTour(0); };
+function tourIsOpen(){ return $("tour-card").classList.contains("on"); }
+document.addEventListener("keydown", function(ev){
+  if(tourIsOpen()){
+    if(ev.key === "Escape") closeTour();
+    else if(ev.key === "ArrowRight") $("tour-next").click();
+    else if(ev.key === "ArrowLeft") $("tour-prev").click();
+  } else if($("onboard-modal").classList.contains("on") && ev.key === "Escape"){ finishOnboarding(); }
+});
+window.addEventListener("resize", function(){ if(tourIsOpen()) renderTourStep(); });
+
+/* ===== First-run 4-step onboarding ===== */
+var OB_IDX = 0;
+function renderOnboarding(){
+  var steps = document.querySelectorAll("#onboard-modal .ob-step");
+  var dots = document.querySelectorAll("#onboard-modal .ob-dot");
+  steps.forEach(function(st, k){ st.classList.toggle("on", k === OB_IDX); });
+  dots.forEach(function(d, k){ d.classList.toggle("on", k === OB_IDX); });
+  $("ob-count").textContent = "QUICK GUIDE · " + (OB_IDX + 1) + " / " + steps.length;
+  $("ob-title").textContent = steps[OB_IDX].getAttribute("data-title");
+  $("ob-back").style.visibility = OB_IDX === 0 ? "hidden" : "visible";
+  $("ob-next").textContent = OB_IDX === steps.length - 1 ? (AUTH_UNLOCKED ? "Start Interactive Tour" : "Get Started") : "Next";
+}
+function openOnboarding(){ OB_IDX = 0; renderOnboarding(); $("onboard-modal").classList.add("on"); }
+function finishOnboarding(startTourAfter){
+  try { localStorage.setItem("mantis_onboarded_v1", "1"); } catch(e){}
+  $("onboard-modal").classList.remove("on");
+  if(startTourAfter && AUTH_UNLOCKED) setTimeout(function(){ startTour(0); }, 220);
+}
+$("ob-skip").onclick = function(){ finishOnboarding(false); };
+$("ob-back").onclick = function(){ if(OB_IDX > 0){ OB_IDX--; renderOnboarding(); } };
+$("ob-next").onclick = function(){
+  var n = document.querySelectorAll("#onboard-modal .ob-step").length;
+  if(OB_IDX < n - 1){ OB_IDX++; renderOnboarding(); } else finishOnboarding(true);
+};
+$("btn-quick-guide").onclick = openOnboarding;
+function maybeAutoTour(){
+  var done = false, ob = false;
+  try { done = !!localStorage.getItem("mantis_tour_done_v1"); ob = !!localStorage.getItem("mantis_onboarded_v1"); } catch(e){ done = true; }
+  if(!done && ob && !$("onboard-modal").classList.contains("on")) setTimeout(function(){ startTour(0); }, 400);
+}
+(function(){
+  var seen = true;
+  try { seen = !!localStorage.getItem("mantis_onboarded_v1"); } catch(e){}
+  if(!seen) setTimeout(openOnboarding, 350);
+})();
+
+/* ===== Privacy Shield summary card + TOR pill ===== */
+function updateShieldSummary(){
+  var map = [["tg-tor","Tor"],["tg-burner","Burner"],["tg-padding","Padding"],["tg-meta","Scrub"],["tg-wipe","Auto-Wipe"]];
+  var on = map.filter(function(m){ var el = $(m[0]); return el && el.classList.contains("on"); }).map(function(m){ return m[1]; });
+  if($("shield-sum")) $("shield-sum").textContent = on.length ? on.join(" · ") : "Encryption only · extras off";
+  if($("shield-count")) $("shield-count").textContent = on.length + " ACTIVE";
+  if($("btn-tor-pill")) $("btn-tor-pill").classList.toggle("on", !!($("tg-tor") && $("tg-tor").classList.contains("on")));
+}
+try {
+  var shObs = new MutationObserver(updateShieldSummary);
+  document.querySelectorAll("#privacy-popover .priv-tg").forEach(function(tg){ shObs.observe(tg, { attributes: true, attributeFilter: ["class"] }); });
+} catch(e){}
+updateShieldSummary();
+$("btn-shield-configure").onclick = function(){ showTab("security"); };
+$("btn-tor-pill").onclick = function(){ showTab("security"); };
+$("btn-top-lock").onclick = function(){ lockVault(); };
 
 /* ==========================================================================
    BOOT
@@ -3312,6 +3523,7 @@ var PRIV_ST = {
   tor_detected: false, detected_port: null, last_tor_rtt_ms: null, last_tor_exit_ok: null, last_tor_error: null
 };
 function positionPrivacyPopover(){
+  var _pp = $("privacy-popover"); if(!_pp || !_pp.classList.contains("priv-pop")) return;
   var btn = $("btn-shield"), pop = $("privacy-popover");
   if(!btn || !pop || !pop.classList.contains("open")) return;
   var r = btn.getBoundingClientRect();
@@ -3406,7 +3618,7 @@ async function loadPrivacyStatus(){
 }
 if($("btn-shield") && $("privacy-popover")){
   $("btn-shield").onclick = function(ev){
-    ev.stopPropagation();
+    ev.stopPropagation(); showTab("security"); loadPrivacyStatus(); return;
     var pop = $("privacy-popover"), btn = $("btn-shield");
     var willOpen = !pop.classList.contains("open");
     pop.classList.toggle("open", willOpen);
