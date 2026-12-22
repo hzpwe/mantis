@@ -13,10 +13,7 @@ import pytest
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mantis"))
-
-from crypto_engine import CryptoEngine
 from hybrid_storage import (
-    CONTAINER_HDR_FMT,
     CONTAINER_HDR_SIZE,
     IrysArweaveBackend,
     build_ans104_data_item,

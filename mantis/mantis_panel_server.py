@@ -27,7 +27,6 @@ from solana_transport import LAMPORTS_PER_SOL, Keypair, SolanaDevnetTransport, b
 from mantis_tun import MantisTun
 from shamir_recovery import parse_shard, recover_vault_from_shards, split_vault_recovery
 from vault_auth import (
-    decrypt_vault,
     decrypt_vault_bundle,
     decrypt_vault_full,
     derive_drive_master_key,

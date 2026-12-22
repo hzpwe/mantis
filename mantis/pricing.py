@@ -7,9 +7,6 @@ import os
 import time
 import zlib
 from typing import Any, Optional
-
-import requests
-
 from privacy import get_active_privacy
 
 LAMPORTS_PER_SOL = 1_000_000_000

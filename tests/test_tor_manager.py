@@ -1,8 +1,6 @@
 """Tests for MANTIS Bundled Tor Lifecycle Manager (Part A)."""
 
 from __future__ import annotations
-
-import io
 import sys
 import time
 from pathlib import Path

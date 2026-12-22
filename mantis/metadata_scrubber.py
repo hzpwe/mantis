@@ -7,7 +7,6 @@ import re
 import struct
 import xml.etree.ElementTree as ET
 import zipfile
-import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
