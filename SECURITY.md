@@ -1,6 +1,6 @@
 # Security Policy — MANTIS v0.3.0
 
-> **Status: Experimental / Open-Source Beta.** Internally audited and tested (77 automated tests). **Not yet audited by a third-party security firm.** Do not store anything whose loss or exposure would be catastrophic.
+> **Status: Experimental / Open-Source Beta.** Internally audited and tested (110+ automated tests). **Not yet audited by a third-party security firm.** Do not store anything whose loss or exposure would be catastrophic.
 
 ## Reporting a vulnerability
 
@@ -18,7 +18,7 @@ Do not open public issues for security bugs. Never send seed phrases, passwords 
 | Linking uploads to your main wallet | RAM-only one-time upload wallets, zeroed after use |
 | Linking manifest updates over time | Stealth chain: each epoch uses a new address derived with HMAC-SHA256 from the seed (gap limit 3 on restore) |
 | Size fingerprinting | Padding to fixed buckets (64 KiB–256 MiB) |
-| Leaking EXIF/GPS/author metadata | Lossless in-RAM scrubber (JPEG/PNG/WebP, PDF info fields) before encryption |
+| Leaking EXIF/GPS/author metadata | Lossless in-RAM scrubber (JPEG/PNG/WebP, Office DOCX/XLSX/PPTX, PDF info fields) before encryption |
 | Plaintext left on disk after viewing | Zero-Disk RAM Viewer (`no-store`, HTML/SVG/JS served as text/plain) |
 | Coercion to reveal the password | Duress Vault: `vault.enc.json` always has 2 equal-size slots (4096-byte padded plaintext each, random order, noise slot when unused). The decoy password opens a working decoy drive; the duress flag lives only in RAM and the decoy session reports no duress configured |
 | Other local websites/processes calling the local API | Random 256-bit `X-Mantis-Token`, strict `Host`/`Origin` checks, 127.0.0.1 only |
