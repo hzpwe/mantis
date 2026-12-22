@@ -1,0 +1,64 @@
+# MANTIS User Guide
+
+Welcome to **MANTIS** — your private, encrypted drive backed by Solana and Arweave. Everything is encrypted on your own computer before it ever leaves your device.
+
+---
+
+## 1. Windows SmartScreen Warning ("Windows protected your PC")
+
+When you run `MANTIS_0.3.0_x64-setup.exe` for the first time, Windows may show a blue popup saying **"Windows protected your PC"**.
+
+**Why this happens:** MANTIS is free, open-source software and is not yet signed with a paid Microsoft EV code-signing certificate. Windows shows this warning by default for every new unsigned installer until it builds reputation.
+
+**How to install safely:**
+1. First, verify the installer's SHA-256 checksum using the steps in Section 2 below so you know the file has not been tampered with.
+2. Double-click `MANTIS_0.3.0_x64-setup.exe`.
+3. On the blue **"Windows protected your PC"** window, click **"More info"** (the underlined link under the warning text).
+4. A new button appears at the bottom — click **"Run anyway"** to launch the MANTIS installer.
+
+---
+
+## 2. How to Verify Your Download (SHA-256 Checksum)
+
+Every official release on GitHub includes a `SHA256SUMS.txt` file containing the exact cryptographic fingerprint of each installer. Checking this takes 10 seconds and proves your download is authentic.
+
+Download `SHA256SUMS.txt` from the [GitHub Release page](https://github.com/hzpwe/mantis/releases), then run the command for your system:
+
+**Windows (PowerShell):**
+```powershell
+Get-FileHash "$env:USERPROFILE\Downloads\MANTIS_0.3.0_x64-setup.exe" -Algorithm SHA256
+```
+
+**macOS (Terminal):**
+```bash
+shasum -a 256 ~/Downloads/MANTIS_0.3.0_x64-setup.exe
+```
+
+**Linux (Terminal):**
+```bash
+sha256sum ~/Downloads/MANTIS_0.3.0_x64-setup.exe
+```
+
+Compare the 64-character hex string printed by your computer with the matching line in `SHA256SUMS.txt`. They must match character for character (uppercase and lowercase letters are equivalent). If they do not match, delete the file and download it again from the official release.
+
+---
+
+## 3. "I Forgot My Master Password, But I Have 3 Shamir QR Codes"
+
+Your **master password** only locks your local vault file on this PC. Your actual drive keys are protected by your **12-word recovery phrase** and your **3-of-5 Shamir QR backup**. As long as you have **any 3 of your 5 printed QR codes**, you can get back into your drive and set a new password:
+
+1. Open **MANTIS**. On the unlock screen, click the **`3-OF-5 SHARDS`** tab at the top of the vault card.
+2. Load **3 different QR shards** using either method:
+   - **Upload photos / screenshots:** click the **Scan QR Images** button (or drag and drop photos of your 3 printed QR cards into the box). MANTIS decodes them 100% offline.
+   - **Type / paste text:** paste the `MANTIS-SHARD-V1 ...` text lines printed below each QR code, one per line.
+3. Enter a **new master password** (at least 6 characters) and confirm it.
+4. Click **Recover Vault**. MANTIS mathematically reconstructs your wallet and encryption key from the 3 shards, saves a fresh local vault encrypted with your new password, and unlocks your drive.
+5. Wait a few seconds while MANTIS automatically **re-syncs your encrypted file index** from Solana and Arweave. All your files will reappear in your Files table.
+
+> **Tip:** You only need 3 of the 5 QR cards to recover. If 1 or 2 cards are lost, burned, or torn across a corner, the remaining 3 cards still restore your entire drive.
+
+---
+
+## 4. Devnet vs Mainnet & Why Uploads Cost ~0.001 SOL
+
+**Devnet** is a free practice network where you can click **"Get Free SOL"** inside MANTIS to test uploading, sharing, and restoring files without spending a cent of real money. **Mainnet** is the permanent real network where your encrypted files live forever, and uploading a file costs a tiny network fee (typically around **0.001 SOL**, a fraction of a dollar) paid directly to the Solana and Arweave networks to store your encrypted data — MANTIS itself takes zero fees. Start on Devnet until you feel comfortable, then switch the top toggle to Mainnet whenever you are ready to store real files.

@@ -3115,7 +3115,24 @@ function decodeCanvas(ctx, w, h){
   if(typeof window.jsQR !== "function") return null;
   var img = ctx.getImageData(0, 0, w, h);
   var r = window.jsQR(img.data, w, h, { inversionAttempts: "attemptBoth" });
-  return r ? r.data : null;
+  if(r && r.data) return r.data;
+  var d = img.data, mn = 255, mx = 0;
+  for(var i = 0; i < d.length; i += 4){
+    var g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+    if(g < mn) mn = g;
+    if(g > mx) mx = g;
+  }
+  var span = mx - mn;
+  if(span > 4){
+    var out = new Uint8ClampedArray(d.length);
+    for(var j = 0; j < d.length; j += 4){
+      var v = Math.round((((d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8) - mn) * 255 / span);
+      out[j] = out[j + 1] = out[j + 2] = v; out[j + 3] = 255;
+    }
+    r = window.jsQR(out, w, h, { inversionAttempts: "attemptBoth" });
+    if(r && r.data) return r.data;
+  }
+  return null;
 }
 function decodeImageFile(file){
   return new Promise(function(resolve){

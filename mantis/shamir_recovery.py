@@ -237,7 +237,7 @@ def split_vault_recovery(
             "total": total,
             "group_id": meta["group_id"],
             "shard": sh,
-            "qr_svg": qr_to_svg(sh),
+            "qr_svg": qr_to_svg(sh, ecc="M"),
         })
     return out
 
