@@ -1,6 +1,6 @@
 [package]
 name = "mantis-pq"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 
 [dependencies]
@@ -10,3 +10,4 @@ solana-pq-wire = { git = "https://github.com/hzpwe/solana-pq-wire" }
 fn-dsa = "0.4.0"
 rand = "0.8"
 rand_chacha = "0.3"
+sha3 = "0.10"
