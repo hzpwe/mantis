@@ -1,7 +1,7 @@
 # MANTIS Legal Notice (Privacy Policy, Terms of Service & Export Control)
 
 *Last updated: December 22, 2026*  
-*Applies to the MANTIS desktop application, CLI, source repository (`hzpwe/mantis`), and website (`mantis-drive.vercel.app`).*
+*Applies to MANTIS v0.4.1: the desktop application (Windows, macOS, Linux), CLI, source repository (`hzpwe/mantis`), and website (`mantis-drive.vercel.app`).*
 
 ---
 

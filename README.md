@@ -159,7 +159,7 @@ Open the **SECURITY** tab (or click the **TOR** pill / **Privacy Shield → Conf
 ## Platform support
 
 - **From source (`pipx` / `pip` / `run-windows.bat` / `./run.sh`):** Windows, macOS, and Linux (Python 3.10+).
-- **Native Tauri desktop installer:** Windows 10/11 x64 (macOS & Linux installers planned via CI).
+- **Native Tauri desktop installers (v0.4.1):** Windows 10/11 x64 (`.exe` / `.msi`), macOS (`.dmg`), and Linux (`.AppImage` / `.deb`), all built by GitHub Actions.
 
 ## Falcon helper (optional)
 
