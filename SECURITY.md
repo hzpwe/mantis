@@ -1,38 +1,39 @@
-# MANTIS Security Model
+# Security Policy — MANTIS v0.3.0
 
-This page explains in plain language what protects your files in MANTIS.
-
-## The layers
-
-| Layer | What it does |
-|---|---|
-| **Solana key (Ed25519)** | Your wallet key. It signs the blockchain transactions that store your data and pays the fees. It is derived from your BIP-39 12-word seed. |
-| **AES-256-GCM** | Locks the *contents* of every file on your PC before anything is uploaded. The chain and Arweave only ever see encrypted bytes. |
-| **Vault (`scrypt` + AES-256-GCM)** | Your keys are stored in `~/.mantis/vault.enc.json`, encrypted with a key derived from your master password via `scrypt`. The 12-word seed can rebuild everything. |
-| **Falcon-512** | A post-quantum signature over the SHA-256 manifest (your file list). It proves the list was not altered or swapped, even against attackers with future quantum computers. It is produced by the Rust `pq-helper` (`fn-dsa` crate). |
-| **Shamir 3-of-5 QR shards** | Your recovery secret is split into 5 QR shards. Any 3 restore the vault, and 2 or fewer reveal nothing. Shards are never logged or written to disk unless you save the kit yourself. |
-| **X25519 sharing** | Wallet-to-wallet sharing uses an X25519 key agreement, so only the recipient's private key can open a share. |
-
-## What MANTIS does not do
-
-- **No telemetry, no accounts, no MANTIS servers.** The app only talks to the Solana RPC endpoints you use, to Irys/Arweave for hybrid storage, and to a price source for the cost preview.
-- **The UI is fully offline.** Fonts and `jsQR` (QR photo scanning) are bundled. The interface makes no external web requests.
-- **No token.** MANTIS has no official token.
-
-## Things you must protect
-
-- Your **12-word seed** and your **master password**. Anyone with the seed has full access. Losing both (and your QR shards) means the data is gone. Nobody can recover it for you.
-- Your **QR shards**. Keep them in separate places.
-
-## Network
-
-MANTIS defaults to **Solana Devnet** (test network, no real money). Mainnet spends real SOL and needs explicit confirmation. Data written on-chain or to Arweave is **permanent and public in encrypted form**. Keep that in mind when choosing what to upload.
-
-## Status
-
-MANTIS is an independent open-source project and has **not had a third-party security audit**. Use it on Devnet, and only put data on Mainnet that you accept the risk for.
+> **Status: Experimental / Open-Source Beta.** Internally audited and tested (77 automated tests). **Not yet audited by a third-party security firm.** Do not store anything whose loss or exposure would be catastrophic.
 
 ## Reporting a vulnerability
 
-Please report privately via **GitHub Security Advisories**: [hzpwe/mantis → Security → Report a vulnerability](https://github.com/hzpwe/mantis/security/advisories/new).
-For non-sensitive bugs, open a [GitHub Issue](https://github.com/hzpwe/mantis/issues). Please do not post exploit details in public issues.
+Please report privately via GitHub Private Vulnerability Reporting:
+https://github.com/hzpwe/mantis/security/advisories/new
+
+Do not open public issues for security bugs. Never send seed phrases, passwords or private keys in a report.
+
+## Threat model
+
+| Protects against | How |
+|---|---|
+| Arweave/Irys/Solana observers reading your files | AES-256-GCM per file, keys derived from the 12-word seed; only ciphertext leaves the PC |
+| Network observers / RPC providers learning your IP | Anonymous Mode routes all traffic through Tor (`socks5h`, remote DNS). **Fail-closed**: requests are blocked until Tor reports 100% |
+| Linking uploads to your main wallet | RAM-only one-time upload wallets, zeroed after use |
+| Linking manifest updates over time | Stealth chain: each epoch uses a new address derived with HMAC-SHA256 from the seed (gap limit 3 on restore) |
+| Size fingerprinting | Padding to fixed buckets (64 KiB–256 MiB) |
+| Leaking EXIF/GPS/author metadata | Lossless in-RAM scrubber (JPEG/PNG/WebP, PDF info fields) before encryption |
+| Plaintext left on disk after viewing | Zero-Disk RAM Viewer (`no-store`, HTML/SVG/JS served as text/plain) |
+| Coercion to reveal the password | Duress Vault: `vault.enc.json` always has 2 equal-size slots (4096-byte padded plaintext each, random order, noise slot when unused). The decoy password opens a working decoy drive; the duress flag lives only in RAM and the decoy session reports no duress configured |
+| Other local websites/processes calling the local API | Random 256-bit `X-Mantis-Token`, strict `Host`/`Origin` checks, 127.0.0.1 only |
+| Post-quantum forgery of manifests | Falcon-512 signatures (key derived from seed, stored encrypted) |
+
+## Does NOT protect against
+
+- Malware, keyloggers or a compromised OS on your PC.
+- Funding a Mainnet one-time wallet from a KYC exchange or your main wallet — that link is public on-chain.
+- Global adversaries performing traffic correlation against Tor.
+- Metadata inside compressed PDF streams or formats other than those listed.
+- Forensic analysis proving that MANTIS is installed.
+- Loss of the 12-word seed — nobody, including the authors, can recover your files.
+
+## Notes
+
+- Recovery seed/shards are never logged or written by the app.
+- No official token exists. Anyone selling a "MANTIS token" is a scam.

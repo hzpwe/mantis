@@ -10,6 +10,8 @@ from typing import Any, Optional
 
 import requests
 
+from privacy import get_active_privacy
+
 LAMPORTS_PER_SOL = 1_000_000_000
 CHEAP_FEE_LAMPORTS = 5_000
 FAST_FEE_LAMPORTS = 35_000
@@ -34,7 +36,8 @@ def fetch_sol_usd_price(ttl_s: float = 120.0) -> tuple[float, float, str]:
     headers = {"x-cg-demo-api-key": api_key} if api_key else {}
 
     try:
-        r = requests.get(url, headers=headers, timeout=8.0)
+        sess = get_active_privacy().create_session(strict_probe=True)
+        r = sess.get(url, headers=headers, timeout=8.0)
         r.raise_for_status()
         usd = float(r.json()["solana"]["usd"])
         _PRICE_CACHE["usd"] = usd
@@ -44,7 +47,8 @@ def fetch_sol_usd_price(ttl_s: float = 120.0) -> tuple[float, float, str]:
     except Exception:
         if api_key:
             try:
-                r = requests.get(url, timeout=8.0)
+                sess2 = get_active_privacy().create_session(strict_probe=True)
+                r = sess2.get(url, timeout=8.0)
                 r.raise_for_status()
                 usd = float(r.json()["solana"]["usd"])
                 _PRICE_CACHE["usd"] = usd

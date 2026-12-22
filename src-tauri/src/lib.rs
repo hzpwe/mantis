@@ -6,30 +6,43 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::MenuItem;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, RunEvent};
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
 struct BackendState {
     port: u16,
+    api_token: String,
     child: Arc<Mutex<Option<Child>>>,
 }
 
 impl BackendState {
-    fn kill_child(&self) {
+    fn wipe_and_kill_child(&self) {
+        trigger_wipe_on_exit_api(self.port, &self.api_token);
         if let Ok(mut guard) = self.child.lock() {
-            if let Some(mut child) = guard.take() {
-                let _ = child.kill();
-                let _ = child.wait();
+            if let Some(mut c) = guard.take() {
+                let _ = c.kill();
+                let _ = c.wait();
             }
         }
     }
 }
 
+fn generate_api_token() -> String {
+    let mut buf = [0u8; 32];
+    getrandom::getrandom(&mut buf).expect("failed to generate random API token");
+    let mut s = String::with_capacity(64);
+    for b in buf {
+        s.push_str(&format!("{:02x}", b));
+    }
+    s
+}
+
 fn pick_port() -> u16 {
-    if let Ok(raw) = std::env::var("MANTIS_PORT") {
-        if let Ok(p) = raw.parse::<u16>() {
-            if p > 0 {
+    for p in 18742..18792 {
+        if let Ok(l) = TcpListener::bind(("127.0.0.1", p)) {
+            if l.local_addr().is_ok() {
+                drop(l);
                 return p;
             }
         }
@@ -42,13 +55,18 @@ fn pick_port() -> u16 {
     18742
 }
 
-fn spawn_backend(port: u16) -> Option<Child> {
+fn spawn_backend(port: u16, api_token: &str) -> Option<Child> {
     let port_str = port.to_string();
     let mut candidates: Vec<(PathBuf, Vec<String>)> = Vec::new();
 
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            for bin in ["mantis-backend.exe", "mantis-backend", "binaries/mantis-backend-x86_64-pc-windows-msvc.exe", "MANTIS-backend.exe"] {
+            for bin in [
+                "mantis-backend.exe",
+                "mantis-backend",
+                "binaries/mantis-backend-x86_64-pc-windows-msvc.exe",
+                "MANTIS-backend.exe",
+            ] {
                 let p = dir.join(bin);
                 if p.is_file() {
                     candidates.push((
@@ -80,9 +98,31 @@ fn spawn_backend(port: u16) -> Option<Child> {
         }
     }
 
+    let bundled_tor = std::env::current_exe().ok().and_then(|exe| {
+        exe.parent().and_then(|dir| {
+            let exe_name = if cfg!(windows) { "tor.exe" } else { "tor" };
+            for rel in [
+                format!("resources/tor/{}", exe_name),
+                format!("tor/{}", exe_name),
+                format!("../resources/tor/{}", exe_name),
+            ] {
+                let cand = dir.join(rel);
+                if cand.is_file() {
+                    return Some(cand);
+                }
+            }
+            None
+        })
+    });
+
     for (prog, args) in candidates {
         let mut cmd = Command::new(&prog);
         cmd.args(&args)
+            .env("MANTIS_API_TOKEN", api_token);
+        if let Some(ref tor_bin) = bundled_tor {
+            cmd.env("MANTIS_TOR_BIN", tor_bin);
+        }
+        cmd
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
@@ -99,18 +139,16 @@ fn spawn_backend(port: u16) -> Option<Child> {
     None
 }
 
-fn is_backend_ready(port: u16) -> bool {
+fn is_backend_ready(port: u16, api_token: &str) -> bool {
     let addr = format!("127.0.0.1:{}", port);
-    let Ok(sock) = addr.parse() else { return false; };
+    let Ok(sock) = addr.parse() else {
+        return false;
+    };
     if let Ok(mut stream) = TcpStream::connect_timeout(&sock, Duration::from_millis(250)) {
         let _ = stream.set_read_timeout(Some(Duration::from_millis(400)));
         let req = format!(
-            "GET /api/auth/state HTTP/1.1
-Host: 127.0.0.1:{}
-Connection: close
-
-",
-            port
+            "GET /api/auth/state HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Mantis-Token: {}\r\nConnection: close\r\n\r\n",
+            port, api_token
         );
         if stream.write_all(req.as_bytes()).is_ok() {
             let mut buf = [0u8; 64];
@@ -125,25 +163,35 @@ Connection: close
     false
 }
 
-fn trigger_wipe_api(port: u16) {
+fn post_local_api(port: u16, api_token: &str, path: &str) {
     let addr = format!("127.0.0.1:{}", port);
-    let Ok(sock) = addr.parse() else { return; };
+    let Ok(sock) = addr.parse() else {
+        return;
+    };
     if let Ok(mut stream) = TcpStream::connect_timeout(&sock, Duration::from_millis(500)) {
+        let _ = stream.set_read_timeout(Some(Duration::from_millis(600)));
         let body = "{}";
         let req = format!(
-            "POST /api/wipe HTTP/1.1
-Host: 127.0.0.1:{}
-Content-Type: application/json
-Content-Length: {}
-Connection: close
-
-{}",
+            "POST {} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Mantis-Token: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            path,
             port,
+            api_token,
             body.len(),
             body
         );
-        let _ = stream.write_all(req.as_bytes());
+        if stream.write_all(req.as_bytes()).is_ok() {
+            let mut buf = [0u8; 128];
+            let _ = stream.read(&mut buf);
+        }
     }
+}
+
+fn trigger_wipe_api(port: u16, api_token: &str) {
+    post_local_api(port, api_token, "/api/wipe");
+}
+
+fn trigger_wipe_on_exit_api(port: u16, api_token: &str) {
+    post_local_api(port, api_token, "/api/wipe-on-exit");
 }
 
 fn show_main_window(app: &AppHandle) {
@@ -156,15 +204,25 @@ fn show_main_window(app: &AppHandle) {
 
 pub fn run() {
     let port = pick_port();
-    let child = spawn_backend(port);
+    let api_token = generate_api_token();
+    let child = spawn_backend(port, &api_token);
     let state = BackendState {
         port,
+        api_token: api_token.clone(),
         child: Arc::new(Mutex::new(child)),
     };
     let child_for_exit = Arc::clone(&state.child);
+    let token_for_exit = api_token.clone();
+    let token_for_ready = api_token.clone();
 
     let app = tauri::Builder::default()
         .manage(state)
+        .on_window_event(move |window, event| {
+            if let WindowEvent::CloseRequested { .. } = event {
+                let st = window.app_handle().state::<BackendState>();
+                trigger_wipe_on_exit_api(st.port, &st.api_token);
+            }
+        })
         .setup(move |app| {
             // Build native system tray
             let show_i = MenuItem::with_id(app, "show", "Show MANTIS", true, None::<&str>)?;
@@ -178,12 +236,14 @@ pub fn run() {
                 .on_menu_event(move |app, event| match event.id.as_ref() {
                     "show" => show_main_window(app),
                     "wipe" => {
-                        let p = app.state::<BackendState>().port;
-                        thread::spawn(move || trigger_wipe_api(p));
+                        let st = app.state::<BackendState>();
+                        let p = st.port;
+                        let t = st.api_token.clone();
+                        thread::spawn(move || trigger_wipe_api(p, &t));
                         show_main_window(app);
                     }
                     "quit" => {
-                        app.state::<BackendState>().kill_child();
+                        app.state::<BackendState>().wipe_and_kill_child();
                         app.exit(0);
                     }
                     _ => {}
@@ -209,7 +269,7 @@ pub fn run() {
             thread::spawn(move || {
                 let deadline = Instant::now() + Duration::from_secs(20);
                 while Instant::now() < deadline {
-                    if is_backend_ready(port) {
+                    if is_backend_ready(port, &token_for_ready) {
                         break;
                     }
                     thread::sleep(Duration::from_millis(120));
@@ -228,6 +288,7 @@ pub fn run() {
 
     app.run(move |_app_handle, event| {
         if let RunEvent::Exit = event {
+            trigger_wipe_on_exit_api(port, &token_for_exit);
             if let Ok(mut guard) = child_for_exit.lock() {
                 if let Some(mut c) = guard.take() {
                     let _ = c.kill();

@@ -10,6 +10,13 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional, Protocol
 
 import requests
+
+from privacy import get_active_privacy
+
+
+def _privacy_request(method: str, url: str, **kwargs: Any) -> requests.Response:
+    sess = get_active_privacy().create_session(strict_probe=True)
+    return sess.request(method, url, **kwargs)
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -386,7 +393,7 @@ class IrysArweaveBackend:
         self._cached_deposit_addr: Optional[str] = None
 
     def get_info(self) -> dict[str, Any]:
-        r = requests.get(f"{self.node_url}/info", timeout=min(self.timeout, 12.0))
+        r = _privacy_request("GET", f"{self.node_url}/info", timeout=min(self.timeout, 12.0))
         r.raise_for_status()
         return r.json()
 
@@ -405,7 +412,7 @@ class IrysArweaveBackend:
         sz = max(1, int(byte_size))
         if sz < IRYS_FREE_THRESHOLD_BYTES:
             return 0
-        r = requests.get(f"{self.node_url}/price/solana/{sz}", timeout=min(self.timeout, 10.0))
+        r = _privacy_request("GET", f"{self.node_url}/price/solana/{sz}", timeout=min(self.timeout, 10.0))
         r.raise_for_status()
         return int(r.text.strip())
 
@@ -413,7 +420,7 @@ class IrysArweaveBackend:
         addr = address or (self.keypair.pubkey_b58 if self.keypair is not None else "")
         if not addr:
             raise ValueError("Solana address is required to check Irys balance")
-        r = requests.get(
+        r = _privacy_request("GET", 
             f"{self.node_url}/account/balance/solana",
             params={"address": addr},
             timeout=min(self.timeout, 10.0),
@@ -437,7 +444,7 @@ class IrysArweaveBackend:
         deposit_addr = self.get_deposit_address()
         tx_sig = tr.transfer_sol(deposit_addr, deficit)
         # Notify Irys node of the confirmed Solana funding transaction
-        resp = requests.post(
+        resp = _privacy_request("POST", 
             f"{self.node_url}/account/balance/solana",
             json={"tx_id": tx_sig},
             timeout=self.timeout,
@@ -470,7 +477,7 @@ class IrysArweaveBackend:
             price = self.get_price(len(raw_item))
             self.fund_if_needed(price)
 
-        resp = requests.post(
+        resp = _privacy_request("POST", 
             f"{self.node_url}/tx/solana",
             data=raw_item,
             headers={"Content-Type": "application/octet-stream"},
@@ -480,7 +487,7 @@ class IrysArweaveBackend:
             # Explicit top-up retry if price shifted right before upload
             price = self.get_price(len(raw_item))
             self.fund_if_needed(max(price, 10_000))
-            resp = requests.post(
+            resp = _privacy_request("POST", 
                 f"{self.node_url}/tx/solana",
                 data=raw_item,
                 headers={"Content-Type": "application/octet-stream"},
@@ -501,7 +508,7 @@ class IrysArweaveBackend:
         last_err: Optional[str] = None
         for url in urls:
             try:
-                r = requests.get(url, timeout=max(self.timeout, 60.0))
+                r = _privacy_request("GET", url, timeout=max(self.timeout, 60.0))
                 if r.status_code == 200 and r.content:
                     return r.content
                 last_err = f"{url} -> HTTP {r.status_code}"
