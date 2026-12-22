@@ -876,6 +876,88 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .brand-title{font-size:22px;letter-spacing:0.10em}.fn{font-size:16.5px;font-weight:600}.oled-file{font-size:25px}
 .card-h,.modal-h{font-family:var(--font-display);font-size:13.5px;letter-spacing:0.04em}.card-sub{font-size:13px}.lbl{font-family:var(--font-ui);font-size:11px;letter-spacing:0.06em}.auth-tab{font-family:var(--font-ui);font-size:12px}.tbl{font-family:var(--font-ui);font-size:12.5px}.tbl th{font-size:10.5px}
 .shard-code,.inp,.txa,#sh-m-tok,#sh-in-tok,.seed-cell{font-family:var(--font-mono)}.qr-scan-msg{font-family:var(--font-ui);font-size:12px}
+.airdrop-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.airdrop-btn{font-family:var(--font-ui);font-size:12px;font-weight:600;padding:6px 11px;border-radius:7px;border:1px solid var(--accent-border);background:var(--accent-soft,rgba(140,175,85,.12));color:var(--accent);cursor:pointer;transition:opacity .15s,border-color .15s}.airdrop-btn:hover{border-color:var(--accent)}.airdrop-btn:disabled{opacity:.55;cursor:wait}.airdrop-msg{font-family:var(--font-ui);font-size:11.5px;color:var(--text-muted);line-height:1.35;margin-top:6px;min-height:0}.airdrop-msg a{color:var(--accent);text-decoration:underline}
+.airdrop-row{margin-bottom:6px}
+.speaker-bay{margin-top:10px}
+.topbar{gap:8px!important}
+.th-btn{padding:5px 4px!important}
+.nav-tab{padding:7px 9px!important}
+.shield-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;min-width:34px;padding:0 9px;border-radius:var(--rad-sm);background:var(--surf-kv);border:1px solid var(--border-bar);color:var(--text-muted);cursor:pointer;transition:border-color .15s,color .15s,background .15s,box-shadow .15s}
+.shield-btn:hover{border-color:var(--accent-border);color:var(--text)}
+.shield-btn.tor-on{background:rgba(201,162,74,.14);border-color:rgba(201,162,74,.55);color:#C9A24A;box-shadow:0 0 0 3px rgba(201,162,74,.08)}
+.shield-btn.open{border-color:var(--accent);color:var(--accent-hi)}
+.priv-pop{position:fixed;z-index:260;width:620px;max-width:calc(100vw - 24px);background:var(--surf);border:1px solid var(--border-bar);border-radius:14px;display:none;grid-template-columns:232px 1fr;overflow:hidden;font-family:var(--font-ui);color:var(--text);box-shadow:0 22px 60px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.35)}
+.priv-pop.open{display:grid}
+.priv-lz{background:var(--surf-oled);padding:15px 16px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:8px;color:var(--oled-txt)}
+.priv-lz h4{margin:0 0 2px;font-family:var(--font-ui);font-size:11px;letter-spacing:.12em;color:var(--oled-muted);font-weight:700}
+.priv-nd{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid rgba(255,255,255,.09);border-radius:8px;font-size:12px;font-weight:600;background:rgba(255,255,255,.035);color:var(--oled-txt)}
+.priv-nd .pmono{margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--oled-muted);white-space:nowrap}
+.priv-nd.hop{border-color:var(--accent-border);color:var(--oled-acc2)}
+.priv-nd.hop.off{opacity:.48;border-style:dashed;border-color:rgba(255,255,255,.12);color:var(--oled-muted)}
+.priv-ln{width:2px;height:9px;margin-left:18px;background:var(--oled-acc);opacity:.72}
+.priv-ln.off{background:var(--oled-muted);opacity:.3}
+.priv-foot{margin-top:auto;padding-top:6px;display:flex;flex-direction:column;gap:7px}
+.priv-st{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10.5px;color:var(--oled-acc2);line-height:1.3}
+.priv-led{width:7px;height:7px;border-radius:50%;flex:none;background:var(--oled-acc2);box-shadow:0 0 8px var(--oled-acc2)}
+.priv-led.warn{background:#C9A24A;box-shadow:0 0 8px rgba(201,162,74,.7)}
+.priv-led.off{background:var(--oled-muted);box-shadow:none}
+.priv-test-btn{font-family:var(--font-ui);font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--oled-txt);cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
+.priv-test-btn:hover{border-color:var(--oled-acc2);background:rgba(255,255,255,.10)}
+.priv-test-btn:disabled{opacity:.55;cursor:wait}
+.priv-err{font-family:var(--font-ui);font-size:11px;color:#C9A24A;line-height:1.35;display:none}
+.priv-err.on{display:block}
+.priv-rz{padding:6px 16px}
+.priv-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+.priv-row:last-child{border-bottom:0}
+.priv-ic{color:var(--text-muted);display:flex;flex:none}
+.priv-ttl{font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:7px}
+.priv-dsc{font-size:12px;color:var(--text-muted);margin-top:2px;line-height:1.35}
+.priv-next{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:2px 6px;border-radius:4px;border:1px solid var(--border-bar);color:var(--text-dim);background:var(--surf-well)}
+.priv-tg{flex:none;width:38px;height:21px;border-radius:999px;background:var(--surf-well);border:1px solid var(--border-bar);position:relative;cursor:pointer;padding:0;transition:background .15s,border-color .15s}
+.priv-tg i{position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:var(--text-dim);transition:left .15s,background .15s,box-shadow .15s}
+.priv-tg.on{background:var(--accent-soft);border-color:var(--accent-border)}
+.priv-tg.on i{left:19px;background:var(--accent-hi);box-shadow:0 0 8px var(--accent-soft)}
+@media (max-width: 1380px){.brand-sub{display:none}.nav-tab{padding:6px 7px!important;font-size:11.5px!important}.th-btn{padding:4px 3px!important;font-size:9.5px!important}.unmount-btn{padding:7px 9px!important;font-size:11px!important}.net-pill{padding:6px 8px!important;font-size:11px!important}}
+@media (max-width: 700px){.priv-pop{grid-template-columns:1fr;width:calc(100vw - 24px)}}
+.ram-modal-card{width:min(900px,94vw);max-height:86vh;display:flex;flex-direction:column;gap:12px;background:var(--surf);border:1px solid var(--border-bar);border-radius:14px;padding:18px 20px;color:var(--text);box-shadow:0 26px 70px rgba(0,0,0,.7)}
+.ram-meta-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--font-mono);font-size:11px;color:var(--text-muted)}
+.ram-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;color:var(--accent-hi);background:var(--accent-soft);border:1px solid var(--accent-border)}
+.ram-pill-dot{width:6px;height:6px;border-radius:50%;background:var(--accent-hi)}
+.ram-mime-badge{padding:2px 7px;border-radius:5px;background:var(--surf-well);border:1px solid var(--border);font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted)}
+.ram-stage{flex:1;min-height:240px;max-height:62vh;overflow:auto;background:var(--surf-oled);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;align-items:center;justify-content:center;color:var(--oled-txt)}
+.ram-stage.text-mode{display:block;align-items:stretch}
+.ram-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--font-mono);font-size:12.5px;line-height:1.55;color:var(--oled-txt)}
+.ram-img{max-width:100%;max-height:58vh;border-radius:6px;object-fit:contain;display:block}
+.ram-media{width:100%;max-height:58vh;border-radius:6px}
+.ram-pdf{width:100%;height:58vh;border:0;border-radius:6px;background:#fff}
+.ram-foot{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-ui);font-size:11.5px;color:var(--text-muted)}
+.kcap.ico svg{display:block}
+.bqr-card{width:min(660px,94vw);background:var(--surf);border:1px solid var(--border-bar);border-radius:14px;padding:18px 20px;color:var(--text);box-shadow:0 26px 70px rgba(0,0,0,.72);display:flex;flex-direction:column;gap:14px}
+.bqr-grid{display:grid;grid-template-columns:204px 1fr;gap:18px;align-items:start}
+.bqr-qrbox{background:#ffffff;border-radius:10px;padding:10px;border:1px solid rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;gap:6px}
+.bqr-qrbox svg{width:184px;height:184px;display:block}
+.bqr-qrcap{font-family:var(--font-mono);font-size:10px;letter-spacing:.06em;color:#222;text-transform:uppercase}
+.bqr-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bqr-field{background:var(--surf-well);border:1px solid var(--border);border-radius:9px;padding:9px 11px;display:flex;flex-direction:column;gap:5px}
+.bqr-flbl{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center}
+.bqr-val{font-family:var(--font-mono);font-size:12px;color:var(--text);word-break:break-all;line-height:1.4}
+.bqr-amt{font-family:var(--font-mono);font-size:16px;font-weight:700;color:var(--text)}
+.bqr-status-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:9px;background:var(--surf-oled);border:1px solid var(--border)}
+.bqr-pill{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.05em;color:#d6a756}
+.bqr-pill.ok{color:var(--accent-hi)}
+.bqr-dot{width:7px;height:7px;border-radius:50%;background:#d6a756}
+.bqr-pill.ok .bqr-dot{background:var(--accent-hi)}
+.bqr-alt{border-top:1px solid var(--border);padding-top:10px;font-size:12px;color:var(--text-muted)}
+.bqr-alt summary{cursor:pointer;font-family:var(--font-ui);font-size:12px;color:var(--text-muted);user-select:none}
+.bqr-warn{margin-top:8px;padding:9px 11px;border-radius:8px;background:rgba(214,167,86,.10);border:1px solid rgba(214,167,86,.35);color:#e2b96f;font-size:11.5px;line-height:1.45;display:flex;flex-direction:column;gap:8px}
+.bqr-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--border);padding-top:12px}
+@media (max-width: 640px){.bqr-grid{grid-template-columns:1fr}}
+.dur-card{width:min(480px,94vw);background:var(--surf);border:1px solid var(--border-bar);border-radius:14px;padding:18px 20px;color:var(--text);box-shadow:0 26px 70px rgba(0,0,0,.72);display:flex;flex-direction:column;gap:12px}
+.dur-info{padding:10px 12px;border-radius:9px;background:var(--surf-well);border:1px solid var(--border);font-size:12px;color:var(--text-muted);line-height:1.5}
+.dur-inp{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;background:var(--surf-oled);border:1px solid var(--border);color:var(--text);font-family:var(--font-mono);font-size:12.5px}
+.dur-inp:focus{outline:none;border-color:var(--accent-hi)}
+.dur-msg{font-family:var(--font-mono);font-size:11.5px;min-height:16px;color:var(--accent-hi)}
+.dur-msg.err{color:#d96b6b}
 </style>
 </head>
 <body>
@@ -915,6 +997,9 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
     </div>
 
     <div class="top-right">
+      <button class="shield-btn" id="btn-shield" type="button" title="Privacy &amp; Tor Routing" aria-expanded="false" aria-controls="privacy-popover">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 9.8-4.6-1.2-8-5-8-9.8V5.5z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></svg>
+      </button>
       <button class="net-pill" id="net-toggle" type="button" title="Toggle Solana Devnet / Mainnet">
         <span class="net-dot"></span><span id="net-label">DEVNET</span>
       </button>
@@ -1230,6 +1315,11 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
           </div>
           <div class="kv"><span class="kv-k">Zero-Trace RAM</span><span class="kv-v" id="kv-ram">Locked · No Disk Swap</span></div>
         </div>
+        <div id="airdrop-wrap" class="airdrop-row">
+          <button class="airdrop-btn" id="btn-airdrop" type="button" title="Request 1 free Solana Devnet SOL">Get Free SOL</button>
+          <span class="kv-k" style="font-size:11px">Devnet faucet (+1 SOL)</span>
+        </div>
+        <div class="airdrop-msg" id="airdrop-msg"></div>
         <div class="speaker-bay">
           <div class="unit-serial" id="unit-serial">MNT-06 OLIVE<br>MANTIS SIGNATURE</div>
           <div class="sp-grid" id="sp-grid"></div>
@@ -1475,6 +1565,182 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 </div>
 
 <script src="/assets/jsQR.min.js"></script>
+<!-- MAINNET ONE-TIME BURNER WALLET FUNDING QR MODAL -->
+<div class="modal-bg" id="burner-qr-modal" role="dialog" aria-modal="true" aria-label="One-Time Mainnet Upload Wallet">
+  <div class="bqr-card">
+    <div class="modal-h">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-weight:700;font-size:15px">One-Time Mainnet Upload Wallet</span>
+        <span class="ram-pill"><span class="ram-pill-dot"></span>RAM ONLY · WIPED AFTER UPLOAD</span>
+      </div>
+    </div>
+    <div style="font-size:12.5px;color:var(--text-muted);line-height:1.45">
+      Fund this fresh one-time Solana address from an external wallet or exchange to keep your upload unlinked from your main vault. One deposit covers both the encrypted file upload and the stealth manifest commit.
+    </div>
+    <div class="bqr-grid">
+      <div class="bqr-qrbox">
+        <div id="bqr-svg"></div>
+        <span class="bqr-qrcap">Solana Pay QR · Offline</span>
+      </div>
+      <div class="bqr-col">
+        <div class="bqr-field">
+          <div class="bqr-flbl"><span>One-Time Address</span><button class="kcap" id="bqr-copy-addr" type="button" style="padding:2px 8px;font-size:10.5px">Copy Address</button></div>
+          <div class="bqr-val" id="bqr-addr">—</div>
+        </div>
+        <div class="bqr-field">
+          <div class="bqr-flbl"><span>Required Deposit</span><button class="kcap" id="bqr-copy-amt" type="button" style="padding:2px 8px;font-size:10.5px">Copy Amount</button></div>
+          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+            <span class="bqr-amt" id="bqr-sol">0.005000 SOL</span>
+            <span id="bqr-usd" style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted)"></span>
+          </div>
+        </div>
+        <div class="bqr-status-row">
+          <span class="bqr-pill" id="bqr-pill"><span class="bqr-dot"></span><span id="bqr-status-txt">WAITING FOR DEPOSIT</span></span>
+          <button class="kcap" id="bqr-check" type="button" style="padding:4px 10px;font-size:11px">Check Balance</button>
+        </div>
+      </div>
+    </div>
+    <details class="bqr-alt" id="bqr-alt-details">
+      <summary>Or fund from my main vault wallet (links wallets on-chain)</summary>
+      <div class="bqr-warn">
+        <span>Warning: transferring SOL directly from your main vault wallet to this one-time address creates a permanent public on-chain link between them. Only use this if you accept that trade-off.</span>
+        <div><button class="kcap" id="bqr-use-main" type="button">Fund from Main Vault &amp; Upload</button></div>
+      </div>
+    </details>
+    <div class="bqr-foot">
+      <button class="kcap danger" id="bqr-cancel" type="button">Cancel &amp; Wipe Key</button>
+      <button class="kcap primary" id="bqr-go" type="button" disabled>Upload with Burner Wallet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ZERO-DISK RAM FILE VIEWER MODAL -->
+<div class="modal-bg" id="ram-viewer-modal" role="dialog" aria-modal="true" aria-label="Zero-Disk RAM File Viewer">
+  <div class="ram-modal-card">
+    <div class="modal-h">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap">
+        <span id="ram-fn" style="font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:360px">file</span>
+        <span class="ram-pill"><span class="ram-pill-dot"></span>RAM ONLY · ZERO DISK TRACE</span>
+      </div>
+      <button class="kcap" id="ram-close" type="button">Close</button>
+    </div>
+    <div class="ram-meta-row">
+      <span id="ram-size">0 B</span>
+      <span>·</span>
+      <span class="ram-mime-badge" id="ram-mime">application/octet-stream</span>
+      <span id="ram-slot-tag" style="display:none"></span>
+    </div>
+    <div class="ram-stage" id="ram-stage">Decrypting in RAM…</div>
+    <div class="ram-foot">
+      <span>Decrypted strictly in memory. Nothing was written to Downloads or temp folders.</span>
+      <span id="ram-status" style="font-family:var(--font-mono)">NO-STORE</span>
+    </div>
+  </div>
+</div>
+
+<!-- DURESS VAULT SETUP MODAL -->
+<div class="modal-bg" id="duress-modal" role="dialog" aria-modal="true" aria-label="Duress Vault Setup">
+  <div class="dur-card">
+    <div class="modal-h">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-weight:700;font-size:15px">Duress Vault (Plausible Deniability)</span>
+        <span class="ram-pill" id="dur-state-pill"><span class="ram-pill-dot"></span>2-SLOT INDISTINGUISHABLE</span>
+      </div>
+      <button class="kcap" id="dur-close" type="button">Close</button>
+    </div>
+    <div class="dur-info">
+      Your encrypted vault always stores two fixed-size slots. Without a duress password, the second slot is pure random noise — inspecting <b>vault.enc.json</b> cannot prove whether a decoy vault exists. Unlocking with the decoy password opens a separate live drive with zero banners or indicators.
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label class="lbl" for="dur-cur-pw">Current Main Vault Password</label>
+      <input class="dur-inp" id="dur-cur-pw" type="password" placeholder="Enter your real vault password" autocomplete="off">
+      <label class="lbl" for="dur-new-pw">Decoy (Duress) Password</label>
+      <input class="dur-inp" id="dur-new-pw" type="password" placeholder="Distinct password (min 6 characters)" autocomplete="off">
+      <label class="lbl" for="dur-cfm-pw">Confirm Decoy Password</label>
+      <input class="dur-inp" id="dur-cfm-pw" type="password" placeholder="Re-enter decoy password" autocomplete="off">
+    </div>
+    <div class="dur-msg" id="dur-msg"></div>
+    <div class="bqr-foot">
+      <button class="kcap danger" id="dur-remove" type="button" style="display:none">Remove Decoy Slot</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+        <button class="kcap primary" id="dur-save" type="button">Save Duress Password</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRIVACY SHIELD: STUDIO CONSOLE PANEL (VARIANT 4) -->
+<div class="priv-pop" id="privacy-popover" role="dialog" aria-label="Privacy &amp; Tor Controls">
+  <div class="priv-lz">
+    <h4>LIVE ROUTE</h4>
+    <div class="priv-nd">Your PC<span class="pmono" id="priv-pc-tag">DIRECT IP</span></div>
+    <div class="priv-ln off" id="priv-ln-1"></div>
+    <div class="priv-nd hop off" id="priv-hop-1">Tor guard<span class="pmono" id="priv-hop-1-tag">OFF</span></div>
+    <div class="priv-ln off" id="priv-ln-2"></div>
+    <div class="priv-nd hop off" id="priv-hop-2">Tor relay<span class="pmono" id="priv-hop-2-tag">OFF</span></div>
+    <div class="priv-ln off" id="priv-ln-3"></div>
+    <div class="priv-nd hop off" id="priv-hop-3">Tor exit<span class="pmono" id="priv-hop-3-tag">OFF</span></div>
+    <div class="priv-ln off" id="priv-ln-4"></div>
+    <div class="priv-nd">Solana RPC<span class="pmono" id="priv-rpc-net">DEVNET</span></div>
+    <div class="priv-foot">
+      <div class="priv-st"><span class="priv-led off" id="priv-led"></span><span id="priv-st-txt">DIRECT MODE</span></div>
+      <div class="priv-err" id="priv-err"></div>
+      <button class="priv-test-btn" id="btn-test-tor" type="button">Test Tor</button>
+    </div>
+  </div>
+  <div class="priv-rz">
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">Anonymous Mode (Tor)</div>
+        <div class="priv-dsc">Routes all Solana RPC &amp; Arweave traffic through Tor to hide your IP.</div>
+      </div>
+      <button class="priv-tg" id="tg-tor" type="button" role="switch" aria-checked="false" data-key="tor_enabled"><i></i></button>
+    </div>
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2"/><path d="M3 9h18"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">One-Time Upload Wallets</div>
+        <div class="priv-dsc">Fresh burner address per upload; its key is wiped after confirmation.</div>
+      </div>
+      <button class="priv-tg" id="tg-burner" type="button" role="switch" aria-checked="false" data-key="burner_wallets_enabled"><i></i></button>
+    </div>
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">File-Size Padding</div>
+        <div class="priv-dsc">Pads files to fixed block sizes so on-chain size reveals nothing.</div>
+      </div>
+      <button class="priv-tg" id="tg-padding" type="button" role="switch" aria-checked="false" data-key="padding_enabled"><i></i></button>
+    </div>
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">Auto-Wipe on Exit</div>
+        <div class="priv-dsc">Clears in-memory keys, temp cache and logs automatically on close.</div>
+      </div>
+      <button class="priv-tg on" id="tg-wipe" type="button" role="switch" aria-checked="true" data-key="auto_wipe_on_exit"><i></i></button>
+    </div>
+    <div class="priv-row">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">Strip File Metadata</div>
+        <div class="priv-dsc">Removes EXIF, GPS, and PDF author tags in RAM before encryption.</div>
+      </div>
+      <button class="priv-tg on" id="tg-meta" type="button" role="switch" aria-checked="true" data-key="strip_metadata"><i></i></button>
+    </div>
+    <div class="priv-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px">
+      <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+      <div style="flex:1;min-width:0">
+        <div class="priv-ttl">Duress Vault</div>
+        <div class="priv-dsc">Second decoy password opens a separate plausible-deniability drive.</div>
+      </div>
+      <button class="kcap" id="btn-duress-open" type="button" style="padding:5px 10px;font-size:11px;white-space:nowrap">Configure</button>
+    </div>
+  </div>
+</div>
+
+
 <script>
 (function(){
 "use strict";
@@ -1533,9 +1799,11 @@ function log(msg){
   if($("log-box")) $("log-box").innerHTML = LOGS.map(function(x){ return "<div>" + esc(x) + "</div>"; }).join("");
 }
 async function api(path, body){
+  var hdrs = { "X-Mantis-Token": (window.__MANTIS_TOKEN__ || "") };
+  if(body !== undefined) hdrs["Content-Type"] = "application/json";
   var opt = body !== undefined
-    ? { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) }
-    : { method: "GET" };
+    ? { method: "POST", headers: hdrs, body: JSON.stringify(body) }
+    : { method: "GET", headers: hdrs };
   var r = await fetch(path, opt);
   var j = {};
   try { j = await r.json(); } catch(e) { j = {ok: false, error: "HTTP " + r.status}; }
@@ -1755,6 +2023,7 @@ function renderStatus(){
   $("net-label").textContent = net.toUpperCase();
   $("net-toggle").classList.toggle("mainnet", net === "mainnet");
   $("ft-net").textContent = "SOLANA " + net.toUpperCase();
+  if($("priv-rpc-net")) $("priv-rpc-net").textContent = net.toUpperCase();
 
   var used = st.total_bytes || 0;
   var lim = st.upload_limit_bytes || 262144000;
@@ -1768,9 +2037,12 @@ function renderStatus(){
   var usd = st.sol_usd_price ? (" · $" + (st.balance_sol * st.sol_usd_price).toFixed(2)) : "";
   $("or-fee").textContent = "Bal " + (st.balance_sol || 0).toFixed(4) + " SOL";
 
-  $("pq-seal").textContent = st.pq_verified ? "FALCON-512 SEALED" : "FALCON-512 SYNC";
-  $("ascii-pq-tag").textContent = st.pq_verified ? "FALCON-512 :: SEALED" : "FALCON-512 :: SYNC";
-  $("kv-pq").textContent = st.pq_verified ? "Falcon-512 ✓" : "Syncing…";
+  var pqSt = st.pq_status || (st.pq_verified ? "verified" : (st.pq_enabled === false ? "unavailable" : "ready"));
+  $("pq-seal").textContent = pqSt === "verified" ? "FALCON-512 SEALED" : (pqSt === "unavailable" ? "FALCON-512 OFF" : (pqSt === "unverified" ? "FALCON-512 MISMATCH" : "FALCON-512 READY"));
+  $("ascii-pq-tag").textContent = pqSt === "verified" ? "FALCON-512 :: SEALED" : (pqSt === "unavailable" ? "FALCON-512 :: OFF" : "FALCON-512 :: " + pqSt.toUpperCase());
+  $("kv-pq").textContent = pqSt === "verified" ? "Falcon-512 ✓" : (pqSt === "unavailable" ? "Unavailable" : (pqSt === "unverified" ? "Mismatch !" : "Ready"));
+  if($("airdrop-wrap")) $("airdrop-wrap").style.display = (net === "devnet") ? "flex" : "none";
+  if(net !== "devnet" && $("airdrop-msg")) $("airdrop-msg").textContent = "";
   $("kv-bal").textContent = (st.balance_sol || 0).toFixed(4) + " SOL" + usd;
   $("kv-pk").textContent = short(st.pubkey);
   $("kv-pk").title = st.pubkey || "";
@@ -1861,6 +2133,7 @@ function renderFiles(){
       ? '<span class="col-status live">ENCRYPTING…</span>'
       : '<button class="kcap" data-act="share" data-fn="' + esc(f.name) + '" type="button">' + (isAscii ? '[SHARE]' : 'Share') + '</button>'
         + (!ro ? '<button class="kcap ico" data-act="tag" data-fn="' + esc(f.name) + '" title="Edit tags" type="button">#</button>' : '')
+        + '<button class="kcap ico" data-act="view" data-fn="' + esc(f.name) + '" title="Preview in RAM — zero disk trace" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>'
         + '<button class="kcap ico" data-act="dl" data-fn="' + esc(f.name) + '" title="Download to Downloads\\MANTIS" type="button">↓</button>'
         + (!ro ? '<button class="kcap ico danger" data-act="del" data-fn="' + esc(f.name) + '" title="Delete" type="button">×</button>' : '');
     return '<div class="file-row' + (isLive ? ' active' : '') + '" style="animation-delay:' + (i * 0.03) + 's">'
@@ -1880,6 +2153,7 @@ function renderFiles(){
       if(act === "share") openShareModal(fn);
       else if(act === "tag") openTagModal(fn);
       else if(act === "dl") downloadFile(fn, ST ? ST.time_travel_slot : null, b);
+      else if(act === "view") previewFileInRam(fn, ST ? ST.time_travel_slot : null, b);
       else if(act === "del") openDeleteModal(fn);
     };
   });
@@ -1950,31 +2224,145 @@ $("btn-upload-cancel").onclick = clearPending;
   });
 });
 
-$("btn-upload-go").onclick = async function(){
+async function executeUpload(extraOpts){
   if(!PENDING) return;
+  var opts = extraOpts || {};
   var b = $("btn-upload-go"); b.disabled = true; b.textContent = "Encrypting…";
   LIVE_PROG = { active: true, stage: "encrypting", filename: PENDING.file.name, pct: 4, sectors_done: 0, sectors_total: 144, bytes_total: PENDING.file.size };
   renderOledMatrix(LIVE_PROG); startMatrixLoop();
   clearInterval(UPLOAD_POLL);
   UPLOAD_POLL = setInterval(async function(){
     try {
-      var pr = await fetch("/api/upload-progress");
+      var pr = await fetch("/api/upload-progress", { headers: { "X-Mantis-Token": (window.__MANTIS_TOKEN__ || "") } });
       if(pr.ok){ var pj = await pr.json(); if(pj && pj.stage && pj.stage !== "idle"){ LIVE_PROG = pj; renderOledMatrix(LIVE_PROG); } }
     } catch(e){}
   }, 250);
   try {
     var heavy = !!(PENDING.est && PENDING.est.requires_confirmation);
-    var r = await api("/api/upload", {
+    var upBody = {
       filename: PENDING.file.name, content_b64: PENDING.b64,
       confirm_heavy: heavy, tags: $("up-tags").value.trim()
-    });
-    if(r && r.ok){ log("Encrypted & uploaded: " + PENDING.file.name); clearPending(); await refresh(); }
+    };
+    if(opts.burner_id) upBody.burner_id = opts.burner_id;
+    if(opts.allow_main_wallet_funding) upBody.allow_main_wallet_funding = true;
+    var r = await api("/api/upload", upBody);
+    if(r && r.ok){
+      var metaNote = (r.actual && r.actual.metadata_stripped) ? (" · stripped " + r.actual.metadata_bytes_removed + " B metadata") : "";
+      log("Encrypted & uploaded: " + PENDING.file.name + metaNote);
+      clearPending(); await refresh();
+    }
     else { $("pend-note").textContent = (r && r.error) || "Upload failed"; log("Upload error: " + ((r && r.error) || "failed")); }
   } catch(e){ $("pend-note").textContent = String(e); }
   finally {
     clearInterval(UPLOAD_POLL); LIVE_PROG = null; renderOledMatrix(null);
     b.disabled = false; b.textContent = "Encrypt & Upload";
   }
+}
+
+var BQR_STATE = null, BQR_POLL = null;
+function stopBurnerPoll(){ if(BQR_POLL){ clearInterval(BQR_POLL); BQR_POLL = null; } }
+function closeBurnerModalOnly(){
+  stopBurnerPoll();
+  if($("burner-qr-modal")) $("burner-qr-modal").classList.remove("on");
+}
+async function cancelBurnerModal(){
+  var bid = BQR_STATE && BQR_STATE.burner_id;
+  BQR_STATE = null;
+  closeBurnerModalOnly();
+  if(bid){
+    try { await api("/api/privacy/burner/cancel", { burner_id: bid }); } catch(e){}
+    log("Pending burner wallet wiped from RAM.");
+  }
+}
+async function checkBurnerBalance(){
+  if(!BQR_STATE || !BQR_STATE.burner_id) return;
+  try {
+    var r = await api("/api/privacy/burner/status", { burner_id: BQR_STATE.burner_id });
+    if(r && r.ok){
+      var pill = $("bqr-pill"), txt = $("bqr-status-txt"), go = $("bqr-go");
+      if(r.funded){
+        pill.classList.add("ok");
+        txt.textContent = "FUNDED · READY TO UPLOAD (" + Number(r.balance_sol).toFixed(6) + " SOL)";
+        go.disabled = false;
+        stopBurnerPoll();
+      } else {
+        pill.classList.remove("ok");
+        txt.textContent = "WAITING FOR DEPOSIT (" + Number(r.balance_sol).toFixed(6) + " / " + Number(r.required_sol).toFixed(6) + " SOL)";
+        go.disabled = true;
+      }
+    }
+  } catch(e){}
+}
+async function openBurnerFundingModal(){
+  if(!PENDING) return;
+  stopBurnerPoll();
+  $("bqr-svg").innerHTML = "";
+  $("bqr-addr").textContent = "Generating ephemeral key in RAM…";
+  $("bqr-sol").textContent = "—";
+  $("bqr-usd").textContent = "";
+  $("bqr-pill").classList.remove("ok");
+  $("bqr-status-txt").textContent = "PREPARING…";
+  $("bqr-go").disabled = true;
+  if($("bqr-alt-details")) $("bqr-alt-details").open = false;
+  $("burner-qr-modal").classList.add("on");
+  try {
+    var r = await api("/api/privacy/burner/prepare", { size_bytes: PENDING.file.size });
+    if(!r || !r.ok){
+      $("bqr-status-txt").textContent = (r && r.error) || "Failed to prepare burner wallet";
+      return;
+    }
+    BQR_STATE = r;
+    $("bqr-svg").innerHTML = r.qr_svg || "";
+    $("bqr-addr").textContent = r.burner_pubkey || r.pubkey || "";
+    $("bqr-sol").textContent = Number(r.required_sol).toFixed(6) + " SOL";
+    $("bqr-usd").textContent = (r.required_usd != null) ? ("(~$" + Number(r.required_usd).toFixed(2) + " USD)") : "";
+    $("bqr-status-txt").textContent = "WAITING FOR DEPOSIT";
+    BQR_POLL = setInterval(checkBurnerBalance, 4000);
+    checkBurnerBalance();
+  } catch(e){
+    $("bqr-status-txt").textContent = "Error: " + e;
+  }
+}
+if($("bqr-copy-addr")) $("bqr-copy-addr").onclick = function(){
+  if(BQR_STATE && (BQR_STATE.burner_pubkey || BQR_STATE.pubkey)){
+    navigator.clipboard && navigator.clipboard.writeText(BQR_STATE.burner_pubkey || BQR_STATE.pubkey).catch(function(){});
+    $("bqr-copy-addr").textContent = "Copied";
+    setTimeout(function(){ $("bqr-copy-addr").textContent = "Copy Address"; }, 1400);
+  }
+};
+if($("bqr-copy-amt")) $("bqr-copy-amt").onclick = function(){
+  if(BQR_STATE && BQR_STATE.required_sol != null){
+    navigator.clipboard && navigator.clipboard.writeText(Number(BQR_STATE.required_sol).toFixed(6)).catch(function(){});
+    $("bqr-copy-amt").textContent = "Copied";
+    setTimeout(function(){ $("bqr-copy-amt").textContent = "Copy Amount"; }, 1400);
+  }
+};
+if($("bqr-check")) $("bqr-check").onclick = checkBurnerBalance;
+if($("bqr-cancel")) $("bqr-cancel").onclick = cancelBurnerModal;
+if($("bqr-go")) $("bqr-go").onclick = async function(){
+  if(!BQR_STATE || !BQR_STATE.burner_id) return;
+  var bid = BQR_STATE.burner_id;
+  BQR_STATE = null;
+  closeBurnerModalOnly();
+  await executeUpload({ burner_id: bid });
+};
+if($("bqr-use-main")) $("bqr-use-main").onclick = async function(){
+  if(!BQR_STATE || !BQR_STATE.burner_id) return;
+  var bid = BQR_STATE.burner_id;
+  BQR_STATE = null;
+  closeBurnerModalOnly();
+  await executeUpload({ burner_id: bid, allow_main_wallet_funding: true });
+};
+
+$("btn-upload-go").onclick = async function(){
+  if(!PENDING) return;
+  var isMainnet = !!(ST && ST.network === "mainnet");
+  var burnerOn = !!(PRIV_ST && PRIV_ST.settings && PRIV_ST.settings.burner_wallets_enabled);
+  if(isMainnet && burnerOn){
+    await openBurnerFundingModal();
+    return;
+  }
+  await executeUpload({});
 };
 
 /* ==========================================================================
@@ -2303,6 +2691,28 @@ $("btn-probe").onclick = async function(){ await api("/api/probe", {}); log("Pro
 $("mode-cheap").onclick = async function(){ await api("/api/mode", { mode: "cheap" }); log("Fee mode: Standard"); refresh(); };
 $("mode-fast").onclick = async function(){ await api("/api/mode", { mode: "fast" }); log("Fee mode: Fast"); refresh(); };
 $("btn-refresh-chain").onclick = async function(){ await api("/api/refresh", {}); log("Re-synced from Solana"); refresh(); };
+if($("btn-airdrop")){
+  $("btn-airdrop").onclick = async function(){
+    var b = $("btn-airdrop"), m = $("airdrop-msg");
+    b.disabled = true; b.textContent = "Requesting…";
+    if(m) m.textContent = "Requesting 1 free Devnet SOL…";
+    try {
+      var r = await api("/api/airdrop", {});
+      if(r && r.ok){
+        if(m) m.textContent = "+1.0 SOL received! Balance: " + (r.balance_sol || 0).toFixed(4) + " SOL";
+        log("Devnet airdrop +1 SOL (" + short(r.signature) + ")");
+        if(typeof refresh === "function") refresh();
+      } else {
+        if(m) m.innerHTML = 'Devnet faucet rate-limited. Get free SOL at <a href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a>.';
+        log("Airdrop failed: " + ((r && r.error) || "faucet busy"));
+      }
+    } catch(e){
+      if(m) m.innerHTML = 'Faucet request failed. Try <a href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a>.';
+    } finally {
+      b.disabled = false; b.textContent = "Get Free SOL";
+    }
+  };
+}
 $("kv-copy-pk").onclick = function(){ if(ST && ST.pubkey) copyText(ST.pubkey, $("kv-pk"), "Copied ✓"); };
 
 /* Network toggle */
@@ -2464,6 +2874,343 @@ log("MANTIS Precision Studio Deck initialized");
 })();
 
 setInterval(function(){ if(AUTH_UNLOCKED) refresh(); }, 15000);
+
+/* ==========================================================================
+   ZERO-DISK RAM FILE VIEWER (Blob URL strictly in memory, revoked on close)
+   ========================================================================== */
+var RAM_BLOB_URL = null;
+function closeRamViewer(){
+  if(RAM_BLOB_URL){
+    try { URL.revokeObjectURL(RAM_BLOB_URL); } catch(e){}
+    RAM_BLOB_URL = null;
+  }
+  var st = $("ram-stage");
+  if(st){
+    st.querySelectorAll("img,audio,video,iframe").forEach(function(el){ try{ el.src = ""; }catch(e){} });
+    st.textContent = "";
+    st.innerHTML = "";
+    st.classList.remove("text-mode");
+  }
+  if($("ram-viewer-modal")) $("ram-viewer-modal").classList.remove("on");
+}
+async function previewFileInRam(name, slot, btn){
+  closeRamViewer();
+  var modal = $("ram-viewer-modal"), stage = $("ram-stage");
+  if(!modal || !stage) return;
+  $("ram-fn").textContent = name;
+  $("ram-size").textContent = "Decrypting…";
+  $("ram-mime").textContent = "in-memory";
+  if($("ram-slot-tag")){
+    $("ram-slot-tag").style.display = (slot != null) ? "inline" : "none";
+    if(slot != null) $("ram-slot-tag").textContent = "· Slot " + fmtSlot(slot);
+  }
+  stage.classList.remove("text-mode");
+  stage.textContent = "Decrypting in RAM (zero disk trace)…";
+  modal.classList.add("on");
+  if(btn) btn.disabled = true;
+  try {
+    var payload = { filename: name };
+    if(slot != null) payload.slot = slot;
+    var r = await fetch("/api/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Mantis-Token": (window.__MANTIS_TOKEN__ || "") },
+      body: JSON.stringify(payload)
+    });
+    if(!r.ok){
+      var errJ = {};
+      try { errJ = await r.json(); } catch(e){}
+      stage.textContent = errJ.error || ("Preview failed (HTTP " + r.status + ")");
+      $("ram-size").textContent = "—";
+      return;
+    }
+    var safeMime = (r.headers.get("Content-Type") || "application/octet-stream").split(";")[0].trim().toLowerCase();
+    var origMime = (r.headers.get("X-Mantis-Original-Mime") || safeMime).trim();
+    var buf = await r.arrayBuffer();
+    $("ram-size").textContent = fmtB(buf.byteLength);
+    $("ram-mime").textContent = origMime;
+    $("ram-status").textContent = "ZERO-DISK · " + (r.headers.get("X-Mantis-Zero-Disk") === "true" ? "VERIFIED" : "RAM");
+    var blob = new Blob([buf], { type: safeMime });
+    if(safeMime === "image/png" || safeMime === "image/jpeg" || safeMime === "image/gif" || safeMime === "image/webp"){
+      RAM_BLOB_URL = URL.createObjectURL(blob);
+      stage.textContent = "";
+      var img = document.createElement("img");
+      img.className = "ram-img";
+      img.alt = name;
+      img.src = RAM_BLOB_URL;
+      stage.appendChild(img);
+    } else if(safeMime.indexOf("text/") === 0 || safeMime === "application/json"){
+      var txt = new TextDecoder("utf-8", { fatal: false }).decode(buf);
+      stage.classList.add("text-mode");
+      stage.textContent = "";
+      var pre = document.createElement("pre");
+      pre.className = "ram-pre";
+      pre.textContent = txt;
+      stage.appendChild(pre);
+    } else if(safeMime.indexOf("audio/") === 0){
+      RAM_BLOB_URL = URL.createObjectURL(blob);
+      stage.textContent = "";
+      var au = document.createElement("audio");
+      au.controls = true; au.className = "ram-media"; au.src = RAM_BLOB_URL;
+      stage.appendChild(au);
+    } else if(safeMime.indexOf("video/") === 0){
+      RAM_BLOB_URL = URL.createObjectURL(blob);
+      stage.textContent = "";
+      var vd = document.createElement("video");
+      vd.controls = true; vd.className = "ram-media"; vd.src = RAM_BLOB_URL;
+      stage.appendChild(vd);
+    } else if(safeMime === "application/pdf"){
+      RAM_BLOB_URL = URL.createObjectURL(blob);
+      stage.textContent = "";
+      var fr = document.createElement("iframe");
+      fr.className = "ram-pdf";
+      fr.setAttribute("sandbox", "allow-same-origin");
+      fr.src = RAM_BLOB_URL;
+      stage.appendChild(fr);
+    } else {
+      var u8 = new Uint8Array(buf.slice(0, 256));
+      var hexLines = [];
+      for(var off = 0; off < u8.length; off += 16){
+        var slice = u8.slice(off, off + 16);
+        var hx = Array.from(slice).map(function(b){ return b.toString(16).padStart(2, "0"); }).join(" ");
+        hexLines.push(off.toString(16).padStart(4, "0") + "  " + hx);
+      }
+      stage.classList.add("text-mode");
+      stage.textContent = "";
+      var bpre = document.createElement("pre");
+      bpre.className = "ram-pre";
+      bpre.textContent = "Binary file · " + buf.byteLength + " bytes · Zero bytes written to disk\n\nFirst " + u8.length + " bytes (hex):\n" + hexLines.join("\n");
+      stage.appendChild(bpre);
+    }
+    log("RAM Preview (zero disk): " + name + " (" + fmtB(buf.byteLength) + ")");
+  } catch(e){
+    stage.textContent = "Preview failed: " + e;
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+}
+if($("ram-close")) $("ram-close").onclick = closeRamViewer;
+if($("ram-viewer-modal")) $("ram-viewer-modal").onclick = function(ev){ if(ev.target === $("ram-viewer-modal")) closeRamViewer(); };
+document.addEventListener("keydown", function(ev){ if(ev.key === "Escape") closeRamViewer(); });
+
+/* ==========================================================================
+   PRIVACY SHIELD — VARIANT 4 STUDIO CONSOLE PANEL
+   ========================================================================== */
+var PRIV_ST = {
+  settings: { tor_enabled: false, burner_wallets_enabled: false, padding_enabled: false, auto_wipe_on_exit: true },
+  tor_detected: false, detected_port: null, last_tor_rtt_ms: null, last_tor_exit_ok: null, last_tor_error: null
+};
+function positionPrivacyPopover(){
+  var btn = $("btn-shield"), pop = $("privacy-popover");
+  if(!btn || !pop || !pop.classList.contains("open")) return;
+  var r = btn.getBoundingClientRect();
+  var w = pop.offsetWidth || 620;
+  var left = Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 16);
+  left = Math.max(12, left);
+  pop.style.left = Math.round(left) + "px";
+  pop.style.top = Math.round(r.bottom + 10) + "px";
+}
+function renderPrivacyPanel(st){
+  if(st) PRIV_ST = st;
+  var cfg = (PRIV_ST && PRIV_ST.settings) || {};
+  var torOn = Boolean(cfg.tor_enabled);
+  var det = Boolean(PRIV_ST && PRIV_ST.tor_detected);
+  var rtt = PRIV_ST ? PRIV_ST.last_tor_rtt_ms : null;
+  var btn = $("btn-shield");
+  if(btn) btn.classList.toggle("tor-on", torOn);
+
+  var map = [
+    ["tg-tor", Boolean(cfg.tor_enabled)],
+    ["tg-burner", Boolean(cfg.burner_wallets_enabled)],
+    ["tg-padding", Boolean(cfg.padding_enabled)],
+    ["tg-wipe", cfg.auto_wipe_on_exit !== false],
+    ["tg-meta", cfg.strip_metadata !== false]
+  ];
+  if($("btn-duress-open")){
+    $("btn-duress-open").textContent = (PRIV_ST && PRIV_ST.duress_configured) ? "Active · Manage" : "Configure";
+  }
+  map.forEach(function(pair){
+    var el = $(pair[0]);
+    if(!el) return;
+    el.classList.toggle("on", pair[1]);
+    el.setAttribute("aria-checked", pair[1] ? "true" : "false");
+  });
+
+  if($("priv-pc-tag")) $("priv-pc-tag").textContent = torOn ? "IP HIDDEN" : "DIRECT IP";
+  if($("priv-rpc-net")) $("priv-rpc-net").textContent = ((ST && ST.network) || "devnet").toUpperCase();
+  ["priv-hop-1","priv-hop-2","priv-hop-3"].forEach(function(id, idx){
+    var el = $(id);
+    if(el) el.classList.toggle("off", !torOn);
+    var tag = $(id + "-tag");
+    if(tag) tag.textContent = torOn ? ("HOP " + (idx + 1)) : "OFF";
+  });
+  ["priv-ln-1","priv-ln-2","priv-ln-3","priv-ln-4"].forEach(function(id){
+    var el = $(id);
+    if(el) el.classList.toggle("off", !torOn);
+  });
+
+  var mode = (PRIV_ST && PRIV_ST.tor_mode) || "stopped";
+  var pct = Number((PRIV_ST && PRIV_ST.bootstrap_pct) || 0);
+  var ready = Boolean(PRIV_ST && PRIV_ST.tor_ready);
+  var led = $("priv-led"), txt = $("priv-st-txt"), errEl = $("priv-err");
+  if(led && txt){
+    led.className = "priv-led";
+    if(torOn){
+      if(mode === "bundled" && !ready){
+        led.classList.add("warn");
+        txt.textContent = "BOOTSTRAPPING " + pct + "%";
+      } else if(ready && rtt != null){
+        txt.textContent = "TOR CIRCUIT READY · 3 HOPS · " + Math.round(rtt) + " ms";
+      } else if(ready && mode === "bundled"){
+        txt.textContent = "TOR CIRCUIT READY · 3 HOPS · BUNDLED TOR";
+      } else if(det){
+        txt.textContent = "TOR CIRCUIT READY · :" + (PRIV_ST.detected_port || 9050);
+      } else {
+        led.classList.add("warn");
+        txt.textContent = "TOR NOT DETECTED";
+      }
+    } else {
+      led.classList.add("off");
+      txt.textContent = (PRIV_ST && PRIV_ST.bundled_tor_available) ? "DIRECT MODE · BUNDLED TOR READY" : (det ? ("DIRECT MODE · TOR :" + (PRIV_ST.detected_port || 9050)) : "DIRECT MODE");
+    }
+  }
+  if(errEl){
+    var errMsg = (PRIV_ST && PRIV_ST.last_tor_error) || "";
+    if(torOn && !det && !errMsg && mode !== "bundled"){
+      errMsg = "No bundled or local Tor found (dev mode). Install via Windows installer or start Tor Browser.";
+    }
+    errEl.textContent = errMsg;
+    errEl.classList.toggle("on", Boolean(errMsg));
+  }
+  if(window.__PRIV_POLL){ clearTimeout(window.__PRIV_POLL); window.__PRIV_POLL = null; }
+  if(torOn && mode === "bundled" && !ready){
+    window.__PRIV_POLL = setTimeout(loadPrivacyStatus, 1200);
+  }
+}
+async function loadPrivacyStatus(){
+  try {
+    var r = await api("/api/privacy/status");
+    if(r && r.ok) renderPrivacyPanel(r);
+  } catch(e){}
+}
+if($("btn-shield") && $("privacy-popover")){
+  $("btn-shield").onclick = function(ev){
+    ev.stopPropagation();
+    var pop = $("privacy-popover"), btn = $("btn-shield");
+    var willOpen = !pop.classList.contains("open");
+    pop.classList.toggle("open", willOpen);
+    btn.classList.toggle("open", willOpen);
+    btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    if(willOpen){ positionPrivacyPopover(); loadPrivacyStatus(); }
+  };
+  document.addEventListener("click", function(ev){
+    var pop = $("privacy-popover"), btn = $("btn-shield");
+    if(!pop || !pop.classList.contains("open")) return;
+    if(pop.contains(ev.target) || (btn && btn.contains(ev.target))) return;
+    pop.classList.remove("open");
+    if(btn){ btn.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); }
+  });
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape"){
+      var pop = $("privacy-popover"), btn = $("btn-shield");
+      if(pop) pop.classList.remove("open");
+      if(btn){ btn.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); }
+    }
+  });
+  window.addEventListener("resize", positionPrivacyPopover);
+  document.querySelectorAll("#privacy-popover .priv-tg").forEach(function(tg){
+    tg.onclick = async function(){
+      var key = tg.getAttribute("data-key");
+      var nextVal = !tg.classList.contains("on");
+      var payload = {}; payload[key] = nextVal;
+      var r = await api("/api/privacy/settings", payload);
+      if(r && r.ok){
+        renderPrivacyPanel(r);
+        log("Privacy: " + key + " = " + (nextVal ? "ON" : "OFF"));
+      }
+    };
+  });
+  if($("btn-test-tor")){
+    $("btn-test-tor").onclick = async function(){
+      var b = $("btn-test-tor");
+      b.disabled = true; b.textContent = "Testing…";
+      try {
+        var r = await api("/api/privacy/test-tor", {});
+        if(r && r.status) renderPrivacyPanel(r.status);
+        else loadPrivacyStatus();
+        log(r && r.ok ? ("Tor circuit ready (" + Math.round(r.rtt_ms || 0) + " ms)") : ("Tor test: " + ((r && r.error) || "unreachable")));
+      } finally {
+        b.disabled = false; b.textContent = "Test Tor";
+      }
+    };
+  }
+  loadPrivacyStatus();
+}
+
+
+/* ==========================================================================
+   DURESS VAULT SETUP MODAL (Plausible Deniability 2-Slot Container)
+   ========================================================================== */
+function openDuressModal(){
+  if($("privacy-popover")) $("privacy-popover").classList.remove("open");
+  $("dur-cur-pw").value = "";
+  $("dur-new-pw").value = "";
+  $("dur-cfm-pw").value = "";
+  $("dur-msg").textContent = "";
+  $("dur-msg").classList.remove("err");
+  var active = !!(PRIV_ST && PRIV_ST.duress_configured);
+  if($("dur-remove")) $("dur-remove").style.display = active ? "inline-flex" : "none";
+  if($("dur-state-pill")) $("dur-state-pill").innerHTML = '<span class="ram-pill-dot"></span>' + (active ? "DECOY SLOT ACTIVE" : "2-SLOT INDISTINGUISHABLE");
+  $("duress-modal").classList.add("on");
+}
+function closeDuressModal(){
+  if($("duress-modal")) $("duress-modal").classList.remove("on");
+  if($("dur-cur-pw")) $("dur-cur-pw").value = "";
+  if($("dur-new-pw")) $("dur-new-pw").value = "";
+  if($("dur-cfm-pw")) $("dur-cfm-pw").value = "";
+}
+if($("btn-duress-open")) $("btn-duress-open").onclick = openDuressModal;
+if($("dur-close")) $("dur-close").onclick = closeDuressModal;
+if($("duress-modal")) $("duress-modal").onclick = function(ev){ if(ev.target === $("duress-modal")) closeDuressModal(); };
+if($("dur-save")) $("dur-save").onclick = async function(){
+  var cur = $("dur-cur-pw").value, nw = $("dur-new-pw").value, cfm = $("dur-cfm-pw").value;
+  var msg = $("dur-msg");
+  msg.classList.remove("err");
+  if(!cur || nw.length < 6){ msg.classList.add("err"); msg.textContent = "Enter current password and a decoy password (min 6 chars)."; return; }
+  if(nw !== cfm){ msg.classList.add("err"); msg.textContent = "Decoy passwords do not match."; return; }
+  if(nw === cur){ msg.classList.add("err"); msg.textContent = "Decoy password must differ from your main password."; return; }
+  $("dur-save").disabled = true;
+  msg.textContent = "Encrypting indistinguishable 2-slot vault…";
+  try {
+    var r = await api("/api/auth/duress/setup", { current_password: cur, duress_password: nw });
+    if(r && r.ok){
+      msg.textContent = "Duress vault saved (" + (r.decoy_pubkey_short || "decoy ready") + ").";
+      await loadPrivacyStatus();
+      setTimeout(closeDuressModal, 800);
+    } else {
+      msg.classList.add("err");
+      msg.textContent = (r && r.error) || "Failed to save duress vault.";
+    }
+  } catch(e){ msg.classList.add("err"); msg.textContent = String(e); }
+  finally { $("dur-save").disabled = false; }
+};
+if($("dur-remove")) $("dur-remove").onclick = async function(){
+  var cur = $("dur-cur-pw").value, msg = $("dur-msg");
+  msg.classList.remove("err");
+  if(!cur){ msg.classList.add("err"); msg.textContent = "Enter your main vault password to overwrite the decoy slot."; return; }
+  $("dur-remove").disabled = true;
+  try {
+    var r = await api("/api/auth/duress/remove", { current_password: cur });
+    if(r && r.ok){
+      msg.textContent = "Decoy slot overwritten with random noise.";
+      await loadPrivacyStatus();
+      setTimeout(closeDuressModal, 700);
+    } else {
+      msg.classList.add("err");
+      msg.textContent = (r && r.error) || "Failed to remove decoy slot.";
+    }
+  } catch(e){ msg.classList.add("err"); msg.textContent = String(e); }
+  finally { $("dur-remove").disabled = false; }
+};
 })();
 </script>
 </body>

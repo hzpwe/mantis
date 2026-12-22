@@ -11,6 +11,8 @@ from typing import Any, Optional
 
 import requests
 
+from privacy import TorProxyUnavailableError, get_active_privacy
+
 PUBLIC_DEVNET_RPC = "https://api.devnet.solana.com"
 TRITON_DEVNET_RPC = "https://devnet.rpcpool.com"
 PUBLIC_MAINNET_RPC = "https://api.mainnet-beta.solana.com"
@@ -143,10 +145,14 @@ class MantisTun:
         for node in self.nodes:
             t0 = time.perf_counter()
             try:
+                proxies = get_active_privacy().get_proxies_or_raise()
+                if proxies is not None:
+                    self.session.trust_env = False
                 r = self.session.post(
                     node.url,
                     json={"jsonrpc": "2.0", "id": 1, "method": "getSlot", "params": [{"commitment": "confirmed"}]},
                     timeout=5.0,
+                    proxies=proxies,
                 )
                 elapsed_ms = (time.perf_counter() - t0) * 1000.0
                 if r.status_code == 200:
@@ -201,7 +207,10 @@ class MantisTun:
                 for attempt in range(retries_per_node):
                     t0 = time.perf_counter()
                     try:
-                        resp = self.session.post(node.url, json=payload, timeout=self.timeout)
+                        proxies = get_active_privacy().get_proxies_or_raise()
+                        if proxies is not None:
+                            self.session.trust_env = False
+                        resp = self.session.post(node.url, json=payload, timeout=self.timeout, proxies=proxies)
                         rtt_ms = (time.perf_counter() - t0) * 1000.0
                         if resp.status_code == 429:
                             last_err = "Rate-limited (auto-pacing)"
@@ -256,6 +265,8 @@ class MantisTun:
                         return body["result"]
 
                     except RuntimeError:
+                        raise
+                    except TorProxyUnavailableError:
                         raise
                     except Exception as exc:
                         last_err = type(exc).__name__

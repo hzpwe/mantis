@@ -13,6 +13,11 @@ from pathlib import Path
 from typing import Any, Optional
 
 from blind_index import BlindSearchIndex, normalize_tags
+from burner_wallet import BurnerWallet, prepare_burner_transport
+from stealth_chain import DEFAULT_GAP_LIMIT, StealthManifestChain, prepare_stealth_transport
+from metadata_scrubber import scrub_metadata_bytes
+from padding import pad_plaintext, padded_size_for, unpad_plaintext
+from privacy import get_active_privacy
 from crypto_engine import (
     DEFAULT_SECTOR_SIZE,
     KIND_MANIFEST,
@@ -104,6 +109,13 @@ class OpMetrics:
     compression: str = "none"
     storage: str = "inline"
     cid: Optional[str] = None
+    used_burner: bool = False
+    burner_pubkey: str = ""
+    burner_key_wiped: bool = False
+    stealth_epoch: Optional[int] = None
+    stealth_pubkey: str = ""
+    metadata_stripped: bool = False
+    metadata_bytes_removed: int = 0
 
     @property
     def fee_sol(self) -> float:
@@ -165,6 +177,11 @@ class MantisDrive:
         self._history_complete: bool = False
         self.index_tamper_rebuilt: bool = False
         self._index_integrity: dict[str, Any] = {"verified": True, "local_hash": "", "chain_hash": None, "status": "unanchored", "rebuilt": False}
+        self.stealth_chain: Optional[StealthManifestChain] = (
+            StealthManifestChain(self.transport.keypair.seed)
+            if getattr(getattr(self.transport, "keypair", None), "seed", None) and len(self.transport.keypair.seed) == 32
+            else None
+        )
         self.blind_index: Optional[BlindSearchIndex] = None
         if self.cache_dir is not None and not self.crypto.wiped:
             idx_path = self.cache_dir / f"mantis_blind_index_{self.network}_{self.transport.keypair.pubkey_b58[:12]}.db"
@@ -194,6 +211,8 @@ class MantisDrive:
         }
         if v.get("cmp"):
             entry["cmp"] = v["cmp"]
+        if v.get("sectors"):
+            entry["sectors"] = list(v["sectors"])
         if v.get("storage") == "hybrid":
             for fk in (
                 "file_id",
@@ -352,20 +371,24 @@ class MantisDrive:
         raw_bytes_or_size: bytes | bytearray | int,
         sol_usd_price: Optional[float] = None,
         storage_mode: Optional[str] = None,
+        padding_enabled: Optional[bool] = None,
     ) -> dict[str, Any]:
         mode = storage_mode or self.storage_mode
         raw_len = len(raw_bytes_or_size) if isinstance(raw_bytes_or_size, (bytes, bytearray)) else int(raw_bytes_or_size)
-        strategy = resolve_storage_strategy(raw_len, mode, self.hybrid_threshold_bytes)
+        pad_on = bool(get_active_privacy().settings.get("padding_enabled", False)) if padding_enabled is None else bool(padding_enabled)
+        eff_len = padded_size_for(raw_len) if pad_on else raw_len
+        eff_input: bytes | bytearray | int = eff_len if pad_on else raw_bytes_or_size
+        strategy = resolve_storage_strategy(eff_len, mode, self.hybrid_threshold_bytes)
         irys_lamports: Optional[int] = None
         if strategy == "hybrid":
             try:
-                est_blob = raw_len + 21 + max(1, (raw_len + 262143) // 262144) * 32
+                est_blob = eff_len + 21 + max(1, (eff_len + 262143) // 262144) * 32
                 irys_lamports = self._get_hybrid_backend().get_price(est_blob)
             except Exception:
                 irys_lamports = None
         est = estimate_upload(
             filename=filename,
-            raw_bytes_or_size=raw_bytes_or_size,
+            raw_bytes_or_size=eff_input,
             sector_size=self.sector_size,
             fast_mode=(self.transport.tun.fee_mode == "fast"),
             pq_enabled=(self.pq_signer is not None),
@@ -374,6 +397,9 @@ class MantisDrive:
             hybrid_threshold_bytes=self.hybrid_threshold_bytes,
             irys_price_lamports=irys_lamports,
         )
+        est["padding_enabled"] = pad_on
+        est["original_bytes"] = raw_len
+        est["padded_bytes"] = eff_len
         self.last_estimate = est
         return est
 
@@ -386,6 +412,9 @@ class MantisDrive:
         sol_usd_price: Optional[float] = None,
         storage_mode: Optional[str] = None,
         tags: Optional[list[str] | str] = None,
+        use_burner: Optional[bool] = None,
+        burner_wallet: Optional[BurnerWallet] = None,
+        allow_main_wallet_funding: bool = False,
     ) -> dict[str, Any]:
         est = self.estimate_upload(filename, data, sol_usd_price=sol_usd_price, storage_mode=storage_mode)
         if est["blocked"] and not override_limit:
@@ -394,7 +423,15 @@ class MantisDrive:
             return {"ok": False, "status": "confirm_required", "estimate": est}
         if not isinstance(data, (bytes, bytearray)):
             raise ValueError("Actual upload requires raw bytes")
-        m = self.write_file(filename, bytes(data), storage_mode=storage_mode, tags=tags)
+        m = self.write_file(
+            filename,
+            bytes(data),
+            storage_mode=storage_mode,
+            tags=tags,
+            use_burner=use_burner,
+            burner_wallet=burner_wallet,
+            allow_main_wallet_funding=allow_main_wallet_funding,
+        )
         return {
             "ok": True,
             "status": "uploaded",
@@ -414,6 +451,11 @@ class MantisDrive:
                 "pq_sign_ms": round(m.pq_sign_ms, 3),
                 "storage": m.storage,
                 "cid": m.cid,
+                "used_burner": m.used_burner,
+                "burner_pubkey": m.burner_pubkey,
+                "burner_key_wiped": m.burner_key_wiped,
+                "stealth_epoch": m.stealth_epoch,
+                "stealth_pubkey": m.stealth_pubkey,
             },
         }
 
@@ -438,8 +480,21 @@ class MantisDrive:
         self._pq_sigs_by_hash.clear()
         self._manifest_chunks.clear()
         self._manifest = {"v": 1, "rev": 0, "files": {}}
+        self._tx_cache.clear()
+        tx_cache_removed = False
+        fp_cache = self.tx_cache_path()
+        if fp_cache is not None and fp_cache.is_file():
+            try:
+                fp_cache.unlink()
+                tx_cache_removed = True
+            except OSError:
+                pass
 
         key_zeroed = self.crypto.wipe_key()
+        if self.pq_signer is not None and hasattr(self.pq_signer, "wipe"):
+            self.pq_signer.wipe()
+        if self.stealth_chain is not None:
+            self.stealth_chain.wipe()
         fuse_unmounted = True
         if mountpoint is not None:
             mp = str(mountpoint)
@@ -458,6 +513,7 @@ class MantisDrive:
             "key_zeroed": key_zeroed,
             "key_len_bytes": len(self.crypto.key_buf),
             "cache_all_zeroed": cache_all_zeroed,
+            "tx_cache_removed": tx_cache_removed,
             "cache_bytes_remaining": self.local_cache_bytes(),
             "fuse_unmounted": fuse_unmounted,
         }
@@ -598,13 +654,44 @@ class MantisDrive:
         except Exception:
             return 0
 
-    def sync_from_chain(self, limit: Optional[int] = None) -> dict[str, Any]:
+    def _discover_stealth_signatures(self, limit: Optional[int] = None, gap_limit: int = DEFAULT_GAP_LIMIT) -> list[dict[str, Any]]:
+        if self.stealth_chain is None or self.stealth_chain.wiped:
+            return []
+        import inspect
+        try:
+            sig_params = inspect.signature(self.transport.list_all_signatures).parameters
+        except Exception:
+            return []
+        if "address" not in sig_params:
+            return []
+
+        found: list[dict[str, Any]] = []
+        consecutive_empty = 0
+        epoch = 0
+        while consecutive_empty < gap_limit:
+            skp = self.stealth_chain.derive_keypair(epoch)
+            try:
+                ep_sigs = self.transport.list_all_signatures(limit_total=limit, address=skp.pubkey_b58)
+            except Exception:
+                break
+            if ep_sigs:
+                self.stealth_chain.note_used_epoch(epoch)
+                found.extend(ep_sigs)
+                consecutive_empty = 0
+            else:
+                consecutive_empty += 1
+            epoch += 1
+        return found
+
+    def sync_from_chain(self, limit: Optional[int] = None, scan_stealth: bool = True, gap_limit: int = DEFAULT_GAP_LIMIT) -> dict[str, Any]:
         # Only stop early when we know our local cache already reached the bottom of history
         stop_set = self._seen_sigs if (limit is None and self._history_complete and len(self._seen_sigs) > 0) else None
-        sig_infos = self.transport.list_all_signatures(
+        sig_infos = list(self.transport.list_all_signatures(
             limit_total=limit,
             stop_before=stop_set,
-        )
+        ))
+        if scan_stealth:
+            sig_infos.extend(self._discover_stealth_signatures(limit=limit, gap_limit=gap_limit))
         sig_block_times = {s["signature"]: int(s.get("blockTime") or 0) for s in sig_infos}
         valid_sigs: list[str] = []
         dirty_cache = False
@@ -690,11 +777,33 @@ class MantisDrive:
         files = self._manifest.get("files", {})
         return {name: meta for name, meta in files.items() if not meta.get("deleted", False)}
 
-    def write_file(self, filename: str, data: bytes, storage_mode: Optional[str] = None, tags: Optional[list[str] | str] = None) -> OpMetrics:
+    def write_file(
+        self,
+        filename: str,
+        data: bytes,
+        storage_mode: Optional[str] = None,
+        tags: Optional[list[str] | str] = None,
+        padding_enabled: Optional[bool] = None,
+        use_burner: Optional[bool] = None,
+        burner_wallet: Optional[BurnerWallet] = None,
+        allow_main_wallet_funding: bool = False,
+    ) -> OpMetrics:
         if self.read_only:
             raise PermissionError("MANTIS-DISK is in read-only Time-Travel mode (EROFS)")
         clean_name = filename.lstrip("/")
         t0 = time.perf_counter()
+
+        priv_cfg = get_active_privacy().settings
+        pad_on = bool(priv_cfg.get("padding_enabled", False)) if padding_enabled is None else bool(padding_enabled)
+        burner_on = bool(priv_cfg.get("burner_wallets_enabled", False)) if use_burner is None else bool(use_burner)
+        strip_on = bool(priv_cfg.get("strip_metadata", True))
+        metadata_stripped = False
+        metadata_bytes_removed = 0
+        if strip_on:
+            data, scrub_res = scrub_metadata_bytes(clean_name, data)
+            metadata_stripped = scrub_res.scrubbed
+            metadata_bytes_removed = scrub_res.bytes_removed
+        wire_data = pad_plaintext(data) if pad_on else data
 
         file_id = os.urandom(8)
         fid_hex = file_id.hex()
@@ -705,100 +814,155 @@ class MantisDrive:
                     cb(stage, done, total)
                 except Exception:
                     pass
-        strategy = resolve_storage_strategy(len(data), storage_mode or self.storage_mode, self.hybrid_threshold_bytes)
+        strategy = resolve_storage_strategy(len(wire_data), storage_mode or self.storage_mode, self.hybrid_threshold_bytes)
         sector_memos: list[str] = []
         sector_sigs: list[str] = []
         sector_tx_sizes: list[int] = []
         cmp_mode = "none"
-        payload = data
+        payload = wire_data
         hybrid_cid: Optional[str] = None
         now_ts = int(time.time())
 
-        if strategy == "hybrid":
-            _p("encrypting", 0, 1)
-            container, fid_bytes, merkle_root, wrapped_key_b64, total_chunks = encrypt_hybrid_container(
-                data=data,
-                master_aesgcm=self.crypto._require_cipher(),
-                file_id=file_id,
-                progress_cb=(lambda done, tot: _p("encrypting", done, tot)),
-            )
-            _p("uploading_arweave", 0, total_chunks)
-            backend = self._get_hybrid_backend()
-            hybrid_cid = backend.upload_blob(container, f"{fid_hex}.mnth")
-            _p("committing_manifest", total_chunks, total_chunks)
-            n_sec = total_chunks
-            file_entry: dict[str, Any] = {
-                "id": fid_hex,
-                "file_id": fid_hex,
-                "storage": "hybrid",
-                "backend": backend.name,
-                "cid": hybrid_cid,
-                "merkle_root": merkle_root.hex(),
-                "wrapped_key": wrapped_key_b64,
-                "chunk_size": 256 * 1024,
-                "total_chunks": total_chunks,
-                "ciphertext_size": len(container),
-                "size": len(data),
-                "mtime": now_ts,
-                "updated_at": now_ts,
-                "sha256": hashlib.sha256(data).hexdigest(),
-                "n": 0,
-                "deleted": False,
+        used_burner = False
+        burner_pubkey_short = ""
+        burner_key_wiped = False
+        ephemeral_burner: Optional[BurnerWallet] = None
+        upload_transport = self.transport
+        upload_hybrid_backend = None
+
+        try:
+            if burner_on:
+                ephemeral_burner = burner_wallet if burner_wallet is not None else BurnerWallet()
+                burner_pubkey_short = ephemeral_burner.short_pubkey
+                req_lamports = 5_000_000 if strategy == "hybrid" else max(1_000_000, ((len(wire_data) // max(1, self.sector_size)) + 4) * 5_000)
+                upload_transport = prepare_burner_transport(
+                    self.transport,
+                    ephemeral_burner,
+                    self.network,
+                    required_lamports=req_lamports,
+                    allow_main_wallet_funding=allow_main_wallet_funding,
+                )
+                used_burner = True
+                if strategy == "hybrid":
+                    if self.hybrid_backend is not None:
+                        upload_hybrid_backend = self.hybrid_backend
+                    else:
+                        upload_hybrid_backend = IrysArweaveBackend(
+                            network=self.network,
+                            keypair=ephemeral_burner.require_keypair(),
+                            transport=upload_transport,
+                        )
+
+            if strategy == "hybrid":
+                _p("encrypting", 0, 1)
+                container, fid_bytes, merkle_root, wrapped_key_b64, total_chunks = encrypt_hybrid_container(
+                    data=wire_data,
+                    master_aesgcm=self.crypto._require_cipher(),
+                    file_id=file_id,
+                    progress_cb=(lambda done, tot: _p("encrypting", done, tot)),
+                )
+                _p("uploading_arweave", 0, total_chunks)
+                backend = upload_hybrid_backend if upload_hybrid_backend is not None else self._get_hybrid_backend()
+                hybrid_cid = backend.upload_blob(container, f"{fid_hex}.mnth")
+                _p("committing_manifest", total_chunks, total_chunks)
+                n_sec = total_chunks
+                file_entry: dict[str, Any] = {
+                    "id": fid_hex,
+                    "file_id": fid_hex,
+                    "storage": "hybrid",
+                    "backend": backend.name,
+                    "cid": hybrid_cid,
+                    "merkle_root": merkle_root.hex(),
+                    "wrapped_key": wrapped_key_b64,
+                    "chunk_size": 256 * 1024,
+                    "total_chunks": total_chunks,
+                    "ciphertext_size": len(container),
+                    "size": len(data),
+                    "mtime": now_ts,
+                    "updated_at": now_ts,
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                    "n": 0,
+                    "deleted": False,
+                }
+            else:
+                _p("encrypting", 0, 0)
+                if pad_on:
+                    payload, cmp_mode = wire_data, "none"
+                else:
+                    payload, cmp_mode = compress_payload(wire_data)
+                sector_memos = self.crypto.encrypt_sectors(file_id, payload)
+                n_sec = len(sector_memos)
+                _p("sending", 0, n_sec)
+                sector_results = upload_transport.send_memos_parallel(sector_memos, progress_cb=(lambda st, d, t: _p(st, d, n_sec)))
+                sector_sigs = [sig for sig, _sz in sector_results]
+                sector_tx_sizes = [sz for _sig, sz in sector_results]
+                file_entry = {
+                    "id": fid_hex,
+                    "size": len(data),
+                    "mtime": now_ts,
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                    "n": len(sector_sigs),
+                    "deleted": False,
+                }
+                if used_burner:
+                    file_entry["sectors"] = list(sector_sigs)
+                if cmp_mode != "none":
+                    file_entry["cmp"] = cmp_mode
+
+
+            new_files: dict[str, Any] = {}
+            for k, v in self._manifest.get("files", {}).items():
+                if not v.get("deleted", False):
+                    new_files[k] = self._copy_manifest_entry(v)
+            clean_tags = normalize_tags(tags) if tags is not None else normalize_tags(self._manifest.get("files", {}).get(clean_name, {}).get("tags"))
+            if clean_tags:
+                file_entry["tags"] = clean_tags
+            new_files[clean_name] = file_entry
+
+            new_manifest: dict[str, Any] = {
+                "v": 1,
+                "rev": int(self._manifest.get("rev", 0)) + 1,
+                "files": new_files,
             }
-        else:
-            _p("encrypting", 0, 0)
-            payload, cmp_mode = compress_payload(data)
-            sector_memos = self.crypto.encrypt_sectors(file_id, payload)
-            n_sec = len(sector_memos)
-            _p("sending", 0, n_sec)
-            sector_results = self.transport.send_memos_parallel(sector_memos, progress_cb=(lambda st, d, t: _p(st, d, n_sec)))
-            sector_sigs = [sig for sig, _sz in sector_results]
-            sector_tx_sizes = [sz for _sig, sz in sector_results]
-            file_entry = {
-                "id": fid_hex,
-                "size": len(data),
-                "mtime": now_ts,
-                "sha256": hashlib.sha256(data).hexdigest(),
-                "n": len(sector_sigs),
-                "deleted": False,
-            }
-            if cmp_mode != "none":
-                file_entry["cmp"] = cmp_mode
+            if self.blind_index is not None:
+                new_manifest["index_sha256"] = self.blind_index.rebuild_from_manifest(new_manifest)
+            manifest_memos = self.crypto.encrypt_manifest_chunks(new_manifest)
+            n_man = len(manifest_memos)
 
-        new_files: dict[str, Any] = {}
-        for k, v in self._manifest.get("files", {}).items():
-            if not v.get("deleted", False):
-                new_files[k] = self._copy_manifest_entry(v)
-        clean_tags = normalize_tags(tags) if tags is not None else normalize_tags(self._manifest.get("files", {}).get(clean_name, {}).get("tags"))
-        if clean_tags:
-            file_entry["tags"] = clean_tags
-        new_files[clean_name] = file_entry
+            extra_memos = list(manifest_memos)
+            pq_sign_ms = 0.0
+            pq_digest_hex: Optional[str] = None
+            pq_wire_sig: Optional[bytes] = None
+            _p("signing", n_sec, n_sec)
+            if self.pq_signer is not None:
+                pq_res = self.pq_signer.sign_manifest(new_manifest)
+                pq_sign_ms = pq_res.sign_ms
+                pq_digest_hex = pq_res.manifest_sha256.hex()
+                pq_wire_sig = pq_res.wire_sig
+                extra_memos.append(self.crypto.encrypt_pq_sig(pq_res.manifest_sha256, pq_res.wire_sig))
 
-        new_manifest: dict[str, Any] = {
-            "v": 1,
-            "rev": int(self._manifest.get("rev", 0)) + 1,
-            "files": new_files,
-        }
-        if self.blind_index is not None:
-            new_manifest["index_sha256"] = self.blind_index.rebuild_from_manifest(new_manifest)
-        manifest_memos = self.crypto.encrypt_manifest_chunks(new_manifest)
-        n_man = len(manifest_memos)
-
-        extra_memos = list(manifest_memos)
-        pq_sign_ms = 0.0
-        pq_digest_hex: Optional[str] = None
-        pq_wire_sig: Optional[bytes] = None
-        _p("signing", n_sec, n_sec)
-        if self.pq_signer is not None:
-            pq_res = self.pq_signer.sign_manifest(new_manifest)
-            pq_sign_ms = pq_res.sign_ms
-            pq_digest_hex = pq_res.manifest_sha256.hex()
-            pq_wire_sig = pq_res.wire_sig
-            extra_memos.append(self.crypto.encrypt_pq_sig(pq_res.manifest_sha256, pq_res.wire_sig))
-
-        _p("confirming", n_sec, n_sec)
-        extra_results = self.transport.send_memos_parallel(extra_memos)
-        manifest_sig, _manifest_tx_size = extra_results[0]
+            _p("confirming", n_sec, n_sec)
+            manifest_transport = self.transport
+            stealth_epoch: Optional[int] = None
+            stealth_pubkey_short = ""
+            if used_burner and self.stealth_chain is not None and not self.stealth_chain.wiped:
+                stealth_epoch = self.stealth_chain.next_epoch()
+                stealth_kp = self.stealth_chain.derive_keypair(stealth_epoch)
+                stealth_pubkey_short = f"{stealth_kp.pubkey_b58[:6]}..{stealth_kp.pubkey_b58[-5:]}"
+                manifest_transport = prepare_stealth_transport(
+                    self.transport,
+                    stealth_kp,
+                    self.network,
+                    required_lamports=max(1_000_000, len(extra_memos) * 5_000 + 50_000),
+                    allow_main_wallet_funding=allow_main_wallet_funding,
+                    funder_transport=upload_transport,
+                )
+                self.stealth_chain.note_used_epoch(stealth_epoch)
+            extra_results = manifest_transport.send_memos_parallel(extra_memos)
+            manifest_sig, _manifest_tx_size = extra_results[0]
+        finally:
+            if ephemeral_burner is not None:
+                burner_key_wiped = ephemeral_burner.wipe()
         pq_sig_tx = extra_results[n_man][0] if len(extra_results) > n_man else None
         extra_tx_sizes = [sz for _s, sz in extra_results]
 
@@ -864,6 +1028,13 @@ class MantisDrive:
             compression=cmp_mode,
             storage=strategy,
             cid=hybrid_cid,
+            used_burner=used_burner,
+            burner_pubkey=burner_pubkey_short,
+            burner_key_wiped=burner_key_wiped,
+            stealth_epoch=stealth_epoch,
+            stealth_pubkey=stealth_pubkey_short,
+            metadata_stripped=metadata_stripped,
+            metadata_bytes_removed=metadata_bytes_removed,
         )
         self.last_metrics = metrics
         return metrics
@@ -884,7 +1055,7 @@ class MantisDrive:
 
         meta = active[clean_name]
         if meta.get("storage", "inline") == "hybrid":
-            data = download_hybrid_file(meta, self.crypto._require_cipher(), self._get_hybrid_backend())
+            data = unpad_plaintext(download_hybrid_file(meta, self.crypto._require_cipher(), self._get_hybrid_backend()))
             elapsed = time.perf_counter() - t0
             self._file_cache[clean_name] = bytearray(data)
             if elapsed > 0:
@@ -938,7 +1109,7 @@ class MantisDrive:
             raise RuntimeError(f"Incomplete sectors: got {len(sectors)} expected {expected_total}")
 
         raw_assembled = b"".join(sectors[i] for i in range(expected_total))
-        data = zlib.decompress(raw_assembled) if meta.get("cmp") == "zlib" else raw_assembled
+        data = unpad_plaintext(zlib.decompress(raw_assembled) if meta.get("cmp") == "zlib" else raw_assembled)
         elapsed = time.perf_counter() - t0
         self._file_cache[clean_name] = bytearray(data)
         if elapsed > 0:
@@ -983,7 +1154,7 @@ class MantisDrive:
             raise FileNotFoundError(clean_name)
 
         if meta.get("storage", "inline") == "hybrid":
-            data = download_hybrid_file(meta, self.crypto._require_cipher(), self._get_hybrid_backend())
+            data = unpad_plaintext(download_hybrid_file(meta, self.crypto._require_cipher(), self._get_hybrid_backend()))
             elapsed = time.perf_counter() - t0
             metrics = OpMetrics(
                 op="read-snapshot",
@@ -1036,7 +1207,7 @@ class MantisDrive:
             raise RuntimeError(f"Incomplete sectors: got {len(sectors)} expected {expected_total}")
 
         raw_assembled = b"".join(sectors[i] for i in range(expected_total))
-        data = zlib.decompress(raw_assembled) if meta.get("cmp") == "zlib" else raw_assembled
+        data = unpad_plaintext(zlib.decompress(raw_assembled) if meta.get("cmp") == "zlib" else raw_assembled)
         elapsed = time.perf_counter() - t0
         metrics = OpMetrics(
             op="read-snapshot",

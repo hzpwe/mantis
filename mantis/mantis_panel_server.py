@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import base64
+import hmac
 import json
 import mimetypes
 import os
 import re
+import secrets
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,21 +17,31 @@ from typing import Any, Callable, Optional
 from urllib.parse import parse_qs, quote, urlparse
 
 from blind_index import normalize_tags
+from burner_wallet import PendingBurnerStore
+from qr_svg import qr_to_svg
+from solana_transport import SolanaDevnetTransport
 from mantis_drive import MantisDrive
 from pricing import fetch_sol_usd_price
+from privacy import DEFAULT_PRIVACY_SETTINGS, PrivacyState, sanitize_privacy_settings, set_active_privacy
 from solana_transport import LAMPORTS_PER_SOL, Keypair, SolanaDevnetTransport
 from mantis_tun import MantisTun
 from shamir_recovery import parse_shard, recover_vault_from_shards, split_vault_recovery
 from vault_auth import (
     decrypt_vault,
+    decrypt_vault_bundle,
     decrypt_vault_full,
+    derive_drive_master_key,
+    derive_falcon_seed32,
     keypair_from_seed32,
     default_data_dir,
     find_legacy_keypair,
     generate_mnemonic_12,
     mnemonic_to_keypair,
     read_vault_metadata,
+    remove_duress_vault,
     save_encrypted_vault,
+    setup_duress_vault,
+    validate_mnemonic_12,
     vault_file_path,
 )
 
@@ -50,6 +62,33 @@ JSQR_JS_PATH = _pick_resource("assets/jsQR.min.js", "jsQR.min.js")
 FONTS_DIR = _pick_resource("assets/fonts/outfit-400.woff2").parent
 UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024
 HYBRID_UPLOAD_LIMIT_BYTES = 250 * 1024 * 1024
+RAM_PREVIEW_MAX_BYTES = 25 * 1024 * 1024
+_DANGEROUS_PREVIEW_MIMES = {
+    "text/html",
+    "application/xhtml+xml",
+    "image/svg+xml",
+    "application/javascript",
+    "text/javascript",
+    "application/x-javascript",
+    "text/xml",
+    "application/xml",
+}
+_TEXT_PREVIEW_EXTS = {
+    ".txt", ".md", ".markdown", ".json", ".csv", ".tsv", ".log",
+    ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".rs",
+    ".go", ".c", ".h", ".cpp", ".hpp", ".java", ".toml", ".yaml",
+    ".yml", ".ini", ".cfg", ".conf", ".sh", ".bat", ".ps1", ".css",
+    ".sql", ".env", ".gitignore", ".xml", ".svg", ".html", ".htm",
+}
+
+
+def _safe_preview_mime(filename: str) -> tuple[str, str]:
+    """Return (safe_content_type, original_mime) neutralizing HTML/JS/SVG to text/plain to prevent XSS."""
+    ext = Path(filename).suffix.lower()
+    raw_mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    if raw_mime.lower() in _DANGEROUS_PREVIEW_MIMES or ext in _TEXT_PREVIEW_EXTS:
+        return "text/plain; charset=utf-8", raw_mime
+    return raw_mime, raw_mime
 
 
 def _content_disposition(filename: str) -> str:
@@ -109,7 +148,7 @@ def _unique_download_path(downloads_dir: Path, filename: str) -> Path:
         i += 1
 
 
-DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False, "custom_rpc": "", "storage_mode": "auto", "hybrid_threshold_kb": 4}
+DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False, "custom_rpc": "", "storage_mode": "auto", "hybrid_threshold_kb": 4, "privacy": dict(DEFAULT_PRIVACY_SETTINGS)}
 
 
 def settings_file_path(data_dir: Optional[Path] = None) -> Path:
@@ -130,6 +169,8 @@ def load_settings(data_dir: Optional[Path] = None) -> dict[str, Any]:
                     out["tour_seen"] = raw["tour_seen"]
                 if isinstance(raw.get("custom_rpc"), str):
                     out["custom_rpc"] = raw["custom_rpc"].strip()
+                if isinstance(raw.get("privacy"), dict):
+                    out["privacy"] = sanitize_privacy_settings(raw["privacy"])
         except Exception:
             pass
     return out
@@ -143,6 +184,10 @@ def save_settings(data_dir: Optional[Path], updates: dict[str, Any]) -> dict[str
         cur["tour_seen"] = bool(updates["tour_seen"])
     if "custom_rpc" in updates:
         cur["custom_rpc"] = str(updates["custom_rpc"] or "").strip()
+    if "privacy" in updates and isinstance(updates["privacy"], dict):
+        merged_priv = dict(cur.get("privacy") or DEFAULT_PRIVACY_SETTINGS)
+        merged_priv.update(updates["privacy"])
+        cur["privacy"] = sanitize_privacy_settings(merged_priv)
     fp = settings_file_path(data_dir)
     fp.parent.mkdir(parents=True, exist_ok=True)
     tmp = fp.with_suffix(".json.tmp")
@@ -161,14 +206,21 @@ class MantisPanelServer:
         data_dir: Optional[str | Path] = None,
         network: Optional[str] = None,
         drive_factory: Optional[Callable[[Keypair, str, str], MantisDrive]] = None,
+        api_token: Optional[str] = None,
     ):
         self.drive: Optional[MantisDrive] = drive
+        self._is_duress_session: bool = False
+        self._duress_configured: bool = False
+        self.api_token: str = (api_token or os.environ.get("MANTIS_API_TOKEN") or "").strip() or secrets.token_urlsafe(32)
         self.host = host
         self.port = port
         self.mountpoint = mountpoint
         self.data_dir = Path(data_dir) if data_dir is not None else default_data_dir()
         self.vault_path = vault_file_path(self.data_dir)
         self._settings = load_settings(self.data_dir)
+        self.privacy = PrivacyState(self._settings.get("privacy"))
+        set_active_privacy(self.privacy)
+        self.pending_burners = PendingBurnerStore()
         self.network = network if network in ("devnet", "mainnet") else self._settings["network"]
         self._drive_factory = drive_factory or self._default_drive_factory
         self._auth_lock = threading.Lock()
@@ -209,11 +261,58 @@ class MantisPanelServer:
             rate = dn / el if dn else 0.0
             p["eta_sec"] = round((st - dn) / rate, 1) if rate > 0 and st > dn else 0.0
 
-    def _default_drive_factory(self, kp: Keypair, master_key: str, network: str) -> MantisDrive:
-        os.environ["MANTIS_NETWORK"] = network
+    @staticmethod
+    def _derive_or_decode_pq_blob(kp: Keypair, existing_blob_b64: str = "") -> tuple[Optional[bytes], str]:
+        if existing_blob_b64:
+            try:
+                blob = base64.b64decode(existing_blob_b64)
+                if len(blob) >= 4:
+                    return blob, existing_blob_b64
+            except Exception:
+                pass
         try:
             from pq_signer import PqSigner
-            pq = PqSigner(key_path=self.data_dir / "pq-falcon512.key")
+            blob, _info = PqSigner.keygen_from_seed(derive_falcon_seed32(kp.seed))
+            return blob, base64.b64encode(blob).decode("ascii")
+        except Exception:
+            return None, ""
+
+    def _migrate_legacy_pq_keyfile(self) -> Optional[bytes]:
+        """If a legacy plaintext pq-falcon512.key exists on disk, read it and securely remove the plaintext file."""
+        legacy_pq = self.data_dir / "pq-falcon512.key"
+        if not legacy_pq.is_file():
+            return None
+        try:
+            blob = legacy_pq.read_bytes()
+            if len(blob) >= 4:
+                try:
+                    legacy_pq.write_bytes(bytes(len(blob)))
+                except OSError:
+                    pass
+                try:
+                    legacy_pq.unlink()
+                except OSError:
+                    pass
+                return blob
+        except Exception:
+            pass
+        return None
+
+    def _default_drive_factory(
+        self,
+        kp: Keypair,
+        master_key: str,
+        network: str,
+        pq_key_blob: Optional[bytes] = None,
+    ) -> MantisDrive:
+        os.environ["MANTIS_NETWORK"] = network
+        pq = None
+        try:
+            from pq_signer import PqSigner
+            if pq_key_blob is not None:
+                pq = PqSigner(key_blob=pq_key_blob)
+            else:
+                pq, _blob = PqSigner.from_seed(derive_falcon_seed32(kp.seed))
         except Exception:
             pq = None
         tun = MantisTun(fee_mode="cheap", timeout=15.0, network=network, custom_rpc_url=self._settings.get("custom_rpc") or None)
@@ -232,6 +331,7 @@ class MantisPanelServer:
                 "state": "unlocked",
                 "pubkey": self.drive.transport.keypair.pubkey_b58,
                 "network": self.network,
+                "duress_configured": (False if self._is_duress_session else bool(self._duress_configured)),
                 "has_legacy_keypair": False,
             }
         meta = read_vault_metadata(self.vault_path)
@@ -282,8 +382,11 @@ class MantisPanelServer:
                 self._sync_lock.release()
         threading.Thread(target=_run, daemon=True).start()
 
-    def _activate_drive(self, kp: Keypair, password: str) -> None:
-        drv = self._drive_factory(kp, password, self.network)
+    def _activate_drive(self, kp: Keypair, master_key: str, pq_key_blob: Optional[bytes] = None) -> None:
+        if self._drive_factory == self._default_drive_factory:
+            drv = self._default_drive_factory(kp, master_key, self.network, pq_key_blob=pq_key_blob)
+        else:
+            drv = self._drive_factory(kp, master_key, self.network)
         self.drive = drv
         self._start_bg_sync(drv)
 
@@ -391,6 +494,19 @@ class MantisPanelServer:
             "snapshots": self.drive.list_snapshots()[:8],
             "pq_enabled": self.drive.pq_signer is not None,
             "pq_verified": self.drive.latest_pq_verified,
+            "pq_status": (
+                "unavailable"
+                if self.drive.pq_signer is None
+                else (
+                    "verified"
+                    if self.drive.latest_pq_verified
+                    else (
+                        "unverified"
+                        if any(sn.get("pq_sig_tx") for sn in self.drive.list_snapshots())
+                        else "ready"
+                    )
+                )
+            ),
             "pq_verify_ms": round(self.drive.latest_pq_verify_ms, 3),
             "pq_algorithm": "Falcon-512 · solana-pq-wire",
             "sol_usd_price": round(sol_usd, 4),
@@ -442,12 +558,57 @@ class MantisPanelServer:
                     return False
                 return True
 
+            def _check_host(self) -> bool:
+                host_hdr = (self.headers.get("Host") or "").strip().lower()
+                allowed_hosts = {
+                    f"127.0.0.1:{panel_ref.port}",
+                    f"localhost:{panel_ref.port}",
+                }
+                if host_hdr not in allowed_hosts:
+                    self._send_json({"ok": False, "error": "Forbidden Host header"}, code=403)
+                    return False
+                return True
+
+            def _check_api_security(self, parsed) -> bool:
+                if not self._check_host():
+                    return False
+                origin_hdr = (self.headers.get("Origin") or "").strip().lower()
+                if origin_hdr:
+                    allowed_origins = {
+                        f"http://127.0.0.1:{panel_ref.port}",
+                        f"http://localhost:{panel_ref.port}",
+                        "tauri://localhost",
+                        "http://tauri.localhost",
+                        "https://tauri.localhost",
+                    }
+                    if origin_hdr not in allowed_origins:
+                        self._send_json({"ok": False, "error": "Forbidden Origin header"}, code=403)
+                        return False
+                tok = (self.headers.get("X-Mantis-Token") or "").strip()
+                if not tok and parsed.path == "/api/download":
+                    qs = parse_qs(parsed.query)
+                    tok = (qs.get("token") or [""])[0].strip()
+                if not tok or not hmac.compare_digest(tok, panel_ref.api_token):
+                    self._send_json({"ok": False, "error": "Unauthorized: missing or invalid X-Mantis-Token"}, code=401)
+                    return False
+                return True
+
             def do_GET(self) -> None:
                 parsed = urlparse(self.path)
+                if parsed.path.startswith("/api/"):
+                    if not self._check_api_security(parsed):
+                        return
                 if parsed.path in ("/", "/index.html"):
-                    raw = PANEL_HTML_PATH.read_bytes()
+                    if not self._check_host():
+                        return
+                    html = PANEL_HTML_PATH.read_text(encoding="utf-8")
+                    tok_tag = f"<script>window.__MANTIS_TOKEN__ = {json.dumps(panel_ref.api_token)};</script>\n</head>"
+                    if "</head>" in html:
+                        html = html.replace("</head>", tok_tag, 1)
+                    raw = html.encode("utf-8")
                     self.send_response(200)
                     self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
                     self.send_header("Content-Length", str(len(raw)))
                     self.end_headers()
                     self.wfile.write(raw)
@@ -487,6 +648,10 @@ class MantisPanelServer:
                     self.wfile.write(raw)
                 elif parsed.path == "/api/auth/state":
                     self._send_json(panel_ref.auth_state_dict())
+                elif parsed.path == "/api/privacy/status":
+                    st = panel_ref.privacy.status_dict(probe=True)
+                    st["duress_configured"] = (False if panel_ref._is_duress_session else bool(panel_ref._duress_configured))
+                    self._send_json(st)
                 elif parsed.path == "/api/upload-progress":
                     if not self._require_unlocked():
                         return
@@ -575,6 +740,8 @@ class MantisPanelServer:
 
             def do_POST(self) -> None:
                 parsed = urlparse(self.path)
+                if not self._check_api_security(parsed):
+                    return
                 length = int(self.headers.get("Content-Length", "0"))
                 body = self.rfile.read(length) if length > 0 else b"{}"
                 try:
@@ -595,8 +762,18 @@ class MantisPanelServer:
                     with panel_ref._auth_lock:
                         words = generate_mnemonic_12()
                         kp = mnemonic_to_keypair(words)
-                        save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network, drive_master_key=pw, mnemonic=" ".join(words))
-                        panel_ref._activate_drive(kp, pw)
+                        drive_mk = derive_drive_master_key(kp.seed)
+                        pq_blob, pq_b64 = panel_ref._derive_or_decode_pq_blob(kp)
+                        save_encrypted_vault(
+                            kp,
+                            pw,
+                            panel_ref.vault_path,
+                            network=panel_ref.network,
+                            drive_master_key=drive_mk,
+                            mnemonic=" ".join(words),
+                            pq_key_blob_b64=pq_b64 or None,
+                        )
+                        panel_ref._activate_drive(kp, drive_mk, pq_key_blob=pq_blob)
                     self._send_json({"ok": True, "pubkey": kp.pubkey_b58, "mnemonic": words})
                     return
                 elif parsed.path == "/api/auth/restore":
@@ -610,13 +787,24 @@ class MantisPanelServer:
                         self._send_json({"ok": False, "error": "Passwords do not match"}, code=400)
                         return
                     try:
-                        kp = mnemonic_to_keypair(mn)
+                        words = validate_mnemonic_12(mn)
+                        kp = mnemonic_to_keypair(words)
                     except ValueError as exc:
                         self._send_json({"ok": False, "error": str(exc)}, code=400)
                         return
                     with panel_ref._auth_lock:
-                        save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network, drive_master_key=pw, mnemonic=str(mn))
-                        panel_ref._activate_drive(kp, pw)
+                        drive_mk = derive_drive_master_key(kp.seed)
+                        pq_blob, pq_b64 = panel_ref._derive_or_decode_pq_blob(kp)
+                        save_encrypted_vault(
+                            kp,
+                            pw,
+                            panel_ref.vault_path,
+                            network=panel_ref.network,
+                            drive_master_key=drive_mk,
+                            mnemonic=" ".join(words),
+                            pq_key_blob_b64=pq_b64 or None,
+                        )
+                        panel_ref._activate_drive(kp, drive_mk, pq_key_blob=pq_blob)
                     self._send_json({"ok": True, "pubkey": kp.pubkey_b58})
                     return
                 elif parsed.path == "/api/auth/unlock":
@@ -626,17 +814,51 @@ class MantisPanelServer:
                         return
                     try:
                         with panel_ref._auth_lock:
+                            pq_blob: Optional[bytes] = None
                             if panel_ref.vault_path.is_file():
-                                kp, drive_mk, _mn = decrypt_vault_full(panel_ref.vault_path, pw)
+                                bundle = decrypt_vault_bundle(panel_ref.vault_path, pw)
+                                panel_ref._is_duress_session = bool(bundle.get("is_duress", False))
+                                panel_ref._duress_configured = bool(bundle.get("duress_configured", False))
+                                kp = bundle["keypair"]
+                                drive_mk = bundle["drive_master_key"]
+                                mn_saved = bundle["mnemonic"]
+                                pq_b64 = bundle["pq_key_blob_b64"]
+                                if pq_b64:
+                                    pq_blob, _ = panel_ref._derive_or_decode_pq_blob(kp, pq_b64)
+                                else:
+                                    migrated = panel_ref._migrate_legacy_pq_keyfile()
+                                    if migrated is not None:
+                                        pq_blob = migrated
+                                        pq_b64 = base64.b64encode(migrated).decode("ascii")
+                                    else:
+                                        pq_blob, pq_b64 = panel_ref._derive_or_decode_pq_blob(kp)
+                                    if pq_b64:
+                                        save_encrypted_vault(
+                                            kp,
+                                            pw,
+                                            panel_ref.vault_path,
+                                            network=panel_ref.network,
+                                            drive_master_key=drive_mk,
+                                            mnemonic=mn_saved or None,
+                                            pq_key_blob_b64=pq_b64,
+                                        )
                             else:
                                 legacy = find_legacy_keypair(panel_ref.network, panel_ref.data_dir)
                                 if legacy is None:
                                     self._send_json({"ok": False, "error": "Vault has not been created yet"}, code=404)
                                     return
                                 kp = Keypair.load_or_create(legacy)
-                                drive_mk = pw
-                                save_encrypted_vault(kp, pw, panel_ref.vault_path, network=panel_ref.network, drive_master_key=drive_mk)
-                            panel_ref._activate_drive(kp, drive_mk)
+                                drive_mk = derive_drive_master_key(kp.seed)
+                                pq_blob, pq_b64 = panel_ref._derive_or_decode_pq_blob(kp)
+                                save_encrypted_vault(
+                                    kp,
+                                    pw,
+                                    panel_ref.vault_path,
+                                    network=panel_ref.network,
+                                    drive_master_key=drive_mk,
+                                    pq_key_blob_b64=pq_b64 or None,
+                                )
+                            panel_ref._activate_drive(kp, drive_mk, pq_key_blob=pq_blob)
                     except ValueError as exc:
                         self._send_json({"ok": False, "error": str(exc)}, code=401)
                         return
@@ -648,6 +870,152 @@ class MantisPanelServer:
                 elif parsed.path == "/api/auth/lock":
                     panel_ref.lock_vault()
                     self._send_json(panel_ref.auth_state_dict())
+                    return
+                elif parsed.path == "/api/auth/duress/setup":
+                    if not self._require_unlocked():
+                        return
+                    cur_pw = str(data.get("current_password") or "")
+                    dur_pw = str(data.get("duress_password") or "")
+                    vp = panel_ref.vault_path
+                    if not vp.is_file():
+                        self._send_json({"ok": False, "error": "Vault file not found"}, code=404)
+                        return
+                    with panel_ref._auth_lock:
+                        if panel_ref._is_duress_session:
+                            self._send_json({"ok": False, "error": "Incorrect master password"}, code=403)
+                            return
+                        try:
+                            res = setup_duress_vault(vp, cur_pw, dur_pw)
+                            panel_ref._duress_configured = True
+                        except ValueError as exc:
+                            self._send_json({"ok": False, "error": str(exc)}, code=400)
+                            return
+                    self._send_json({
+                        "ok": True,
+                        "duress_configured": True,
+                        "decoy_pubkey_short": res["decoy_pubkey_short"],
+                    })
+                    return
+                elif parsed.path == "/api/auth/duress/remove":
+                    if not self._require_unlocked():
+                        return
+                    cur_pw = str(data.get("current_password") or "")
+                    vp = panel_ref.vault_path
+                    if not vp.is_file():
+                        self._send_json({"ok": False, "error": "Vault file not found"}, code=404)
+                        return
+                    with panel_ref._auth_lock:
+                        if panel_ref._is_duress_session:
+                            self._send_json({"ok": False, "error": "Incorrect master password"}, code=403)
+                            return
+                        try:
+                            remove_duress_vault(vp, cur_pw)
+                            panel_ref._duress_configured = False
+                        except ValueError as exc:
+                            self._send_json({"ok": False, "error": str(exc)}, code=400)
+                            return
+                    self._send_json({"ok": True, "duress_configured": False})
+                    return
+                elif parsed.path == "/api/privacy/settings":
+                    try:
+                        updated = panel_ref.privacy.update(data if isinstance(data, dict) else {})
+                        panel_ref._settings = save_settings(panel_ref.data_dir, {"privacy": updated})
+                        self._send_json(panel_ref.privacy.status_dict(probe=True))
+                    except ValueError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=400)
+                    return
+                elif parsed.path == "/api/privacy/test-tor":
+                    res = panel_ref.privacy.test_tor_circuit()
+                    st = panel_ref.privacy.status_dict(probe=False)
+                    self._send_json({**res, "status": st})
+                    return
+                elif parsed.path == "/api/privacy/burner/prepare":
+                    if not self._require_unlocked():
+                        return
+                    size_bytes = int(data.get("size_bytes") or 0)
+                    smode = str(data.get("storage_mode") or "").strip().lower() or None
+                    est = panel_ref.drive.estimate_upload("pending.bin", max(1, size_bytes), storage_mode=smode)
+                    # Cover file chunks/Irys + stealth manifest epoch gas in ONE single deposit!
+                    req_lamports = max(5_000_000, int(est.get("total_lamports") or 0) * 2 + 1_500_000)
+                    req_sol = round(req_lamports / LAMPORTS_PER_SOL, 6)
+                    sol_usd = float(est.get("sol_usd_price") or 0.0)
+                    req_usd = round(req_sol * sol_usd, 4) if sol_usd > 0 else None
+                    burner_id, bw = panel_ref.pending_burners.create(required_lamports=req_lamports)
+                    solana_uri = f"solana:{bw.pubkey_b58}?amount={req_sol:.6f}"
+                    qr_svg_str = qr_to_svg(solana_uri, border=2)
+                    qr_data_url = "data:image/svg+xml;base64," + base64.b64encode(qr_svg_str.encode("utf-8")).decode("ascii")
+                    stealth_epoch = None
+                    stealth_pubkey = None
+                    if getattr(panel_ref.drive, "stealth_chain", None) is not None and not panel_ref.drive.stealth_chain.wiped:
+                        stealth_epoch = panel_ref.drive.stealth_chain.next_epoch()
+                        stealth_pubkey = panel_ref.drive.stealth_chain.derive_keypair(stealth_epoch).pubkey_b58
+                    self._send_json({
+                        "ok": True,
+                        "burner_id": burner_id,
+                        "pubkey": bw.pubkey_b58,
+                        "burner_pubkey": bw.pubkey_b58,
+                        "short_pubkey": bw.short_pubkey,
+                        "network": panel_ref.network,
+                        "required_lamports": req_lamports,
+                        "required_sol": req_sol,
+                        "required_usd": req_usd,
+                        "solana_uri": solana_uri,
+                        "qr_svg": qr_svg_str,
+                        "qr_data_url": qr_data_url,
+                        "stealth_epoch": stealth_epoch,
+                        "stealth_pubkey": stealth_pubkey,
+                        "single_deposit_covers_stealth": True,
+                        "warning": (
+                            "On Mainnet, fund this one-time address from an external source (exchange or fresh wallet) "
+                            "to keep it unlinked. One transfer covers both the file upload and the stealth manifest commit."
+                            if panel_ref.network == "mainnet"
+                            else "On Devnet, MANTIS automatically requests free test SOL for this one-time address."
+                        ),
+                    })
+                    return
+                elif parsed.path == "/api/privacy/burner/status":
+                    if not self._require_unlocked():
+                        return
+                    bid = str(data.get("burner_id") or "").strip()
+                    bw = panel_ref.pending_burners.peek(bid) if bid else None
+                    if bw is None:
+                        self._send_json({"ok": False, "error": "Pending burner wallet not found or expired"}, code=404)
+                        return
+                    req_lamports = panel_ref.pending_burners.peek_required_lamports(bid)
+                    try:
+                        btr = SolanaDevnetTransport(bw.require_keypair(), tun=panel_ref.drive.transport.tun)
+                        bal_lamports = int(btr.get_balance())
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Balance check failed: {exc}"}, code=502)
+                        return
+                    self._send_json({
+                        "ok": True,
+                        "burner_id": bid,
+                        "burner_pubkey": bw.pubkey_b58,
+                        "balance_lamports": bal_lamports,
+                        "balance_sol": round(bal_lamports / LAMPORTS_PER_SOL, 6),
+                        "required_lamports": req_lamports,
+                        "required_sol": round(req_lamports / LAMPORTS_PER_SOL, 6),
+                        "funded": bal_lamports >= req_lamports,
+                    })
+                    return
+                elif parsed.path == "/api/privacy/burner/cancel":
+                    bid = str(data.get("burner_id") or "").strip()
+                    bw = panel_ref.pending_burners.pop(bid) if bid else None
+                    wiped = bw.wipe() if bw is not None else False
+                    self._send_json({"ok": True, "burner_id": bid, "wiped": wiped})
+                    return
+                elif parsed.path == "/api/wipe-on-exit":
+                    panel_ref.pending_burners.wipe_all()
+                    panel_ref.privacy.shutdown()
+                    if not panel_ref.privacy.auto_wipe_on_exit:
+                        self._send_json({"ok": True, "wiped": False, "skipped": True})
+                        return
+                    if panel_ref.drive is None:
+                        self._send_json({"ok": True, "wiped": False, "locked": True})
+                        return
+                    res = panel_ref.drive.wipe_zero_trace(mountpoint=panel_ref.mountpoint)
+                    self._send_json({"ok": True, "wiped": True, "wipe": res})
                     return
                 elif parsed.path == "/api/recovery/verify":
                     raw_shards = data.get("shards") or []
@@ -689,8 +1057,9 @@ class MantisPanelServer:
                             kp = keypair_from_seed32(base64.b64decode(bundle["seed_b64"]))
                         else:
                             raise ValueError("Recovered bundle contains neither mnemonic nor keypair seed")
-                        drive_mk = str(bundle["master_key"])
+                        drive_mk = str(bundle.get("master_key") or derive_drive_master_key(kp.seed))
                         with panel_ref._auth_lock:
+                            pq_blob, pq_b64 = panel_ref._derive_or_decode_pq_blob(kp)
                             save_encrypted_vault(
                                 kp,
                                 new_pw,
@@ -698,8 +1067,9 @@ class MantisPanelServer:
                                 network=panel_ref.network,
                                 drive_master_key=drive_mk,
                                 mnemonic=bundle.get("mnemonic") or None,
+                                pq_key_blob_b64=pq_b64 or None,
                             )
-                            panel_ref._activate_drive(kp, drive_mk)
+                            panel_ref._activate_drive(kp, drive_mk, pq_key_blob=pq_blob)
                         self._send_json({"ok": True, "pubkey": kp.pubkey_b58})
                     except ValueError as exc:
                         self._send_json({"ok": False, "error": str(exc)}, code=400)
@@ -824,8 +1194,18 @@ class MantisPanelServer:
                             "bytes_total": len(payload) if isinstance(payload, bytes) else int(payload), "started_at": _tm.time()})
                     panel_ref.drive.progress_cb = panel_ref._progress_update
                     try:
+                        burner_id = str(data.get("burner_id") or "").strip()
+                        burner_obj = panel_ref.pending_burners.pop(burner_id) if burner_id else None
+                        allow_main_fund = bool(data.get("allow_main_wallet_funding", False))
                         res = panel_ref.drive.upload_with_guard(
-                            fname, payload, confirm_heavy=confirm_heavy, override_limit=override_limit, storage_mode=smode, tags=up_tags
+                            fname,
+                            payload,
+                            confirm_heavy=confirm_heavy,
+                            override_limit=override_limit,
+                            storage_mode=smode,
+                            tags=up_tags,
+                            burner_wallet=burner_obj,
+                            allow_main_wallet_funding=allow_main_fund,
                         )
                     except Exception as exc:
                         with panel_ref._prog_lock:
@@ -983,6 +1363,63 @@ class MantisPanelServer:
                         self._send_json({"ok": False, "error": str(exc)}, code=403)
                     except Exception as exc:
                         self._send_json({"ok": False, "error": f"Failed to open share: {exc}"}, code=500)
+                elif parsed.path == "/api/preview":
+                    fname = str(data.get("filename") or data.get("name") or "").strip()
+                    if not fname:
+                        self._send_json({"ok": False, "error": "File name is required"}, code=400)
+                        return
+                    slot_raw = data.get("slot")
+                    try:
+                        slot_int = int(slot_raw) if slot_raw not in (None, "") else None
+                    except (TypeError, ValueError):
+                        self._send_json({"ok": False, "error": "Invalid slot"}, code=400)
+                        return
+                    if panel_ref.drive.crypto.wiped:
+                        self._send_json({"ok": False, "error": "Key was wiped from this PC — decryption unavailable"}, code=403)
+                        return
+                    active_meta = panel_ref.drive.list_files().get(fname.lstrip("/"))
+                    if slot_int is None and active_meta and int(active_meta.get("size", 0)) > RAM_PREVIEW_MAX_BYTES:
+                        self._send_json(
+                            {
+                                "ok": False,
+                                "too_large": True,
+                                "error": "File exceeds the 25 MB RAM preview limit — use Download instead.",
+                            },
+                            code=413,
+                        )
+                        return
+                    try:
+                        raw, _m = panel_ref.drive.read_file_at_slot(fname, slot=slot_int)
+                    except FileNotFoundError:
+                        self._send_json({"ok": False, "error": f"File not found: {fname}"}, code=404)
+                        return
+                    except PermissionError as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=403)
+                        return
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Decryption error: {exc}"}, code=500)
+                        return
+                    if len(raw) > RAM_PREVIEW_MAX_BYTES:
+                        self._send_json(
+                            {
+                                "ok": False,
+                                "too_large": True,
+                                "error": "File exceeds the 25 MB RAM preview limit — use Download instead.",
+                            },
+                            code=413,
+                        )
+                        return
+                    safe_mime, orig_mime = _safe_preview_mime(fname)
+                    self.send_response(200)
+                    self.send_header("Content-Type", safe_mime)
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+                    self.send_header("Pragma", "no-cache")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("X-Mantis-Zero-Disk", "true")
+                    self.send_header("X-Mantis-Original-Mime", orig_mime)
+                    self.end_headers()
+                    self.wfile.write(raw)
                 elif parsed.path == "/api/save-download":
                     fname = str(data.get("name") or data.get("filename") or "").strip()
                     if not fname:
@@ -1047,6 +1484,24 @@ class MantisPanelServer:
                         self._send_json({"ok": False, "error": f"Failed to switch network: {exc}"}, code=500)
                         return
                     self._send_json(res)
+                elif parsed.path == "/api/airdrop":
+                    if panel_ref.network != "devnet":
+                        self._send_json({"ok": False, "error": "Devnet airdrop is only available on Solana Devnet"}, code=400)
+                        return
+                    try:
+                        sig = panel_ref.drive.transport.request_airdrop(1_000_000_000)
+                        bal = panel_ref.refresh_balance()
+                        self._send_json({"ok": True, "signature": sig, "amount_sol": 1.0, "balance_sol": bal})
+                    except Exception as exc:
+                        self._send_json(
+                            {
+                                "ok": False,
+                                "rate_limited": True,
+                                "faucet_url": "https://faucet.solana.com",
+                                "error": f"Devnet faucet is busy or rate-limited ({exc}). Use https://faucet.solana.com",
+                            },
+                            code=502,
+                        )
                 elif parsed.path == "/api/custom-rpc":
                     url = str(data.get("url") or "").strip()
                     if url and not url.startswith(("https://", "http://")):
@@ -1082,6 +1537,8 @@ class MantisPanelServer:
         return f"http://{self.host}:{self.port}"
 
     def stop(self) -> None:
+        self.pending_burners.wipe_all()
+        self.privacy.shutdown()
         if self._server is not None:
             self._server.shutdown()
             self._server.server_close()

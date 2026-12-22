@@ -257,6 +257,12 @@ class SolanaDevnetTransport:
         res = self._rpc("getBalance", [self.keypair.pubkey_b58, {"commitment": "confirmed"}])
         return int(res["value"])
 
+    def request_airdrop(self, lamports: int = 1_000_000_000) -> str:
+        """Request free Devnet test SOL via Solana requestAirdrop RPC."""
+        sig = self._rpc("requestAirdrop", [self.keypair.pubkey_b58, int(lamports)])
+        self.confirm_signatures([sig], timeout_s=25.0, raise_on_timeout=False)
+        return str(sig)
+
     def get_slot(self) -> int:
         return int(self._rpc("getSlot", [{"commitment": "confirmed"}]))
 
@@ -514,6 +520,7 @@ class SolanaDevnetTransport:
         self,
         limit_total: Optional[int] = None,
         stop_before: Optional[set[str]] = None,
+        address: Optional[str] = None,
     ) -> list[dict[str, Any]]:
         """Paginate getSignaturesForAddress with the before cursor until history ends or limit/stop_before is hit."""
         all_sigs: list[dict[str, Any]] = []
@@ -523,7 +530,8 @@ class SolanaDevnetTransport:
             opts: dict[str, Any] = {"limit": page_limit, "commitment": "confirmed"}
             if before:
                 opts["before"] = before
-            batch = self._rpc("getSignaturesForAddress", [self.keypair.pubkey_b58, opts])
+            target_addr = address or self.keypair.pubkey_b58
+            batch = self._rpc("getSignaturesForAddress", [target_addr, opts])
             if not batch:
                 break
             hit_known = False

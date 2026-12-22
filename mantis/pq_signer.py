@@ -40,16 +40,17 @@ def find_pq_binary(platform: Optional[str] = None) -> Optional[Path]:
 PQ_BIN = find_pq_binary() or (PROTO_DIR / "bin" / ("mantis-pq.exe" if sys.platform == "win32" else "mantis-pq"))
 
 
-def _run_pq(cmd: list[str]) -> str:
+def _run_pq(cmd: list[str], stdin_data: Optional[str] = None, check: bool = True) -> subprocess.CompletedProcess[str]:
     kwargs: dict[str, Any] = {
         "capture_output": True,
         "text": True,
-        "check": True,
+        "check": check,
     }
+    if stdin_data is not None:
+        kwargs["input"] = stdin_data
     if sys.platform == "win32":
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    res = subprocess.run(cmd, **kwargs)
-    return res.stdout
+    return subprocess.run(cmd, **kwargs)
 
 
 @dataclass
@@ -71,8 +72,14 @@ class PqVerifyResult:
 
 
 class PqSigner:
-    def __init__(self, key_path: Path = DEFAULT_PQ_KEY, bin_path: Optional[Path] = None):
-        self.key_path = Path(key_path)
+    """Falcon-512 signer supporting zero-disk in-memory key blobs (preferred) and legacy key files."""
+
+    def __init__(
+        self,
+        key_path: Optional[Path] = None,
+        bin_path: Optional[Path] = None,
+        key_blob: Optional[bytes] = None,
+    ):
         resolved = Path(bin_path) if bin_path is not None else (find_pq_binary() or PQ_BIN)
         self.bin_path = resolved
         if not self.bin_path.is_file():
@@ -80,12 +87,46 @@ class PqSigner:
                 f"Falcon-512 post-quantum signer binary not found ({self.bin_path.name}); "
                 f"checked path: {self.bin_path}"
             )
-        if not self.key_path.exists():
-            self.keygen()
+        self._key_blob: Optional[bytearray] = bytearray(key_blob) if key_blob is not None else None
+        self.key_path: Optional[Path] = None
+        if self._key_blob is None:
+            self.key_path = Path(key_path) if key_path is not None else DEFAULT_PQ_KEY
+            if not self.key_path.exists():
+                self.keygen()
+
+    @classmethod
+    def keygen_from_seed(cls, seed32: bytes, bin_path: Optional[Path] = None) -> tuple[bytes, dict[str, Any]]:
+        """Deterministically derive a Falcon-512 key blob from a 32-byte seed via stdin (no disk file)."""
+        if len(seed32) != 32:
+            raise ValueError("Falcon-512 seed must be exactly 32 bytes")
+        resolved = Path(bin_path) if bin_path is not None else (find_pq_binary() or PQ_BIN)
+        if not resolved.is_file():
+            raise FileNotFoundError(
+                f"Falcon-512 post-quantum signer binary not found ({resolved.name}); "
+                f"checked path: {resolved}"
+            )
+        res = _run_pq([str(resolved), "keygen-deterministic"], stdin_data=seed32.hex())
+        info = json.loads(res.stdout.strip())
+        blob = bytes.fromhex(info["key_blob_hex"])
+        return blob, info
+
+    @classmethod
+    def from_seed(cls, seed32: bytes, bin_path: Optional[Path] = None) -> tuple["PqSigner", bytes]:
+        """Construct an in-memory PqSigner deterministically from a 32-byte seed without writing to disk."""
+        blob, _info = cls.keygen_from_seed(seed32, bin_path=bin_path)
+        return cls(key_blob=blob, bin_path=bin_path), blob
+
+    def wipe(self) -> None:
+        """Zero out the in-memory Falcon-512 secret key buffer."""
+        if self._key_blob is not None:
+            for i in range(len(self._key_blob)):
+                self._key_blob[i] = 0
+            self._key_blob = bytearray()
 
     def keygen(self) -> dict[str, Any]:
+        assert self.key_path is not None
         self.key_path.parent.mkdir(parents=True, exist_ok=True)
-        out = _run_pq([str(self.bin_path), "keygen", str(self.key_path)])
+        out = _run_pq([str(self.bin_path), "keygen", str(self.key_path)]).stdout
         return json.loads(out.strip())
 
     @staticmethod
@@ -95,7 +136,16 @@ class PqSigner:
 
     def sign_manifest(self, manifest: dict[str, Any]) -> PqSignResult:
         digest = self.canonical_manifest_hash(manifest)
-        out = _run_pq([str(self.bin_path), "sign", str(self.key_path), digest.hex()])
+        if self._key_blob is not None:
+            if not self._key_blob:
+                raise PermissionError("Falcon-512 key was wiped from RAM")
+            out = _run_pq(
+                [str(self.bin_path), "sign-stdin", digest.hex()],
+                stdin_data=bytes(self._key_blob).hex(),
+            ).stdout
+        else:
+            assert self.key_path is not None
+            out = _run_pq([str(self.bin_path), "sign", str(self.key_path), digest.hex()]).stdout
         info = json.loads(out.strip())
         wire_sig = bytes.fromhex(info["wire_sig_hex"])
         return PqSignResult(
@@ -113,8 +163,23 @@ class PqSigner:
         return self.verify_digest(digest, wire_sig)
 
     def verify_digest(self, digest: bytes, wire_sig: bytes) -> PqVerifyResult:
-        out = _run_pq([str(self.bin_path), "verify", str(self.key_path), digest.hex(), wire_sig.hex()])
-        info = json.loads(out.strip())
+        if self._key_blob is not None:
+            if not self._key_blob:
+                return PqVerifyResult(valid=False, verify_ms=0.0, wire_sig_bytes=len(wire_sig))
+            res = _run_pq(
+                [str(self.bin_path), "verify-stdin", digest.hex(), wire_sig.hex()],
+                stdin_data=bytes(self._key_blob).hex(),
+                check=False,
+            )
+        else:
+            assert self.key_path is not None
+            res = _run_pq(
+                [str(self.bin_path), "verify", str(self.key_path), digest.hex(), wire_sig.hex()],
+                check=False,
+            )
+        if not res.stdout.strip():
+            return PqVerifyResult(valid=False, verify_ms=0.0, wire_sig_bytes=len(wire_sig))
+        info = json.loads(res.stdout.strip())
         return PqVerifyResult(
             valid=bool(info["valid"]),
             verify_ms=float(info["verify_ms"]),

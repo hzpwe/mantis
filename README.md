@@ -4,6 +4,8 @@
 
 <p align="center"><a href="https://mantis-drive.vercel.app"><b>Website: mantis-drive.vercel.app</b></a></p>
 
+<p align="center"><b>Status: Experimental / Open-Source Beta</b> — internally audited and tested (77 automated tests), not yet audited by a third-party security firm.</p>
+
 <p align="center"><b>⚠ No official token.</b> MANTIS has no coin, no token and no airdrop. Anything claiming otherwise is a scam.</p>
 
 ---
@@ -14,14 +16,14 @@
 
 | File | What it is |
 |---|---|
-| `MANTIS_0.2.0_x64-setup.exe` | Installer (recommended) |
-| `MANTIS_0.2.0_x64_en-US.msi` | MSI package (for managed installs) |
+| `MANTIS_0.3.0_x64-setup.exe` | Installer (recommended) |
+| `MANTIS_0.3.0_x64_en-US.msi` | MSI package (for managed installs) |
 | `SHA256SUMS.txt` | SHA-256 checksums |
 
 Verify before running. The output must match `SHA256SUMS.txt`:
 
 ```bat
-certutil -hashfile MANTIS_0.2.0_x64-setup.exe SHA256
+certutil -hashfile MANTIS_0.3.0_x64-setup.exe SHA256
 ```
 
 The installers are built by GitHub Actions from this repo and are not code-signed yet. Windows SmartScreen may show *Unknown publisher*. After checking the hash, click **More info → Run anyway**.
@@ -61,6 +63,25 @@ It runs on **Solana Devnet by default** (free test SOL, no real money).
 | **Resilience** | MANTIS-TUN multi-RPC failover, Devnet/Mainnet switch with an explicit confirmation for Mainnet, zero-trace lock and wipe. |
 | **Native app** | Tauri v2 native Windows desktop app (`src-tauri/`), shipped as `.exe` and `.msi` installers. |
 
+## Privacy Shield (v0.3.0)
+
+Open the shield icon next to the network switch. Everything runs locally; there is no MANTIS server.
+
+| Feature | What it does |
+|---|---|
+| **Anonymous Mode (bundled Tor)** | One click starts the bundled official **Tor Expert Bundle** (Windows release builds, no separate install). Solana RPC, Arweave/Irys and price lookups go through `socks5h://`, so DNS is resolved inside Tor. Fail-closed: if Tor is not at 100%, requests are blocked instead of leaking. Uses an already running Tor / Tor Browser (9050/9150) if present. |
+| **One-Time Upload Wallets** | Each upload uses a fresh RAM-only keypair that is zeroed right after use. Devnet funds it automatically. On Mainnet, a Solana Pay QR modal shows one address and one amount; that single deposit covers the upload and the manifest commit. |
+| **HD Stealth Manifest Chain** | With one-time wallets on, each manifest update is committed from a new address derived from your 12-word seed. Restoring from the 12 words walks the chain and recovers everything, with no server. |
+| **File-Size Padding** | Pads files to 64 KiB–256 MiB buckets so on-chain size reveals little. v0.2.0 files still open. |
+| **Strip File Metadata** | On by default. Losslessly removes EXIF, GPS, XMP and comments from JPEG/PNG/WebP and blanks PDF author/creator/date fields in RAM before encryption. |
+| **Zero-Disk RAM Viewer** | The **View** button decrypts images, text, PDF, audio and video in memory only. Nothing is written to `Downloads` or temp folders. |
+| **Auto-Wipe on Exit** | Clears in-memory keys, pending one-time keys, the local tx cache and the Tor temp folder when the app closes. |
+| **Duress Vault** | Set a second decoy password. `vault.enc.json` always holds two identical-size encrypted slots, so the file cannot reveal whether a decoy exists. The decoy password opens a separate, fully working drive. |
+
+**Security hardening in v0.3.0:** the `drive_master_key` and the Falcon-512 key are derived from your 12-word seed (full recovery on any PC; the Falcon key is stored encrypted inside `vault.enc.json`), the local API requires a random 256-bit `X-Mantis-Token` plus strict `Host`/`Origin` checks, and Devnet has a one-click **Get Free SOL** button.
+
+**Honest limits:** funding a Mainnet one-time wallet from a KYC exchange or your main wallet creates a public on-chain link; metadata inside compressed PDF streams is not rewritten; a compromised PC (malware, keylogger) defeats any local encryption. See [SECURITY.md](SECURITY.md).
+
 ## Platform support
 
 **Windows 10/11 x64 is the supported platform right now.** The Python core runs on Linux and macOS for development and tests, but there are no packaged macOS or Linux builds yet. They are planned via CI.
@@ -69,7 +90,7 @@ It runs on **Solana Devnet by default** (free test SOL, no real money).
 
 Prefer to build it yourself? Every line is in this repo.
 
-**Requirements:** Windows and [Python 3.12](https://www.python.org/). [WinFsp](https://winfsp.dev/) is only needed for the optional CLI drive-letter mount.
+**Requirements:** Windows and [Python 3.11+](https://www.python.org/). [WinFsp](https://winfsp.dev/) is only needed for the optional CLI drive-letter mount.
 
 ```bat
 git clone https://github.com/hzpwe/mantis.git
@@ -102,7 +123,7 @@ copy /Y target\release\mantis-pq.exe ..\mantis\bin\mantis-pq.exe
 
 ### CI
 
-[`.github/workflows/build-tauri-windows.yml`](.github/workflows/build-tauri-windows.yml) runs on GitHub Actions. It runs the tests, builds `pq-helper` from source, builds the backend, and produces the Tauri NSIS/MSI installers with SHA-256 checksums. Version tags (`v*`) attach the installers to a GitHub Release automatically.
+[`.github/workflows/build-tauri-windows.yml`](.github/workflows/build-tauri-windows.yml) runs on GitHub Actions. It runs the tests, builds `pq-helper` from source, builds the backend, and downloads and SHA-256-verifies the official Tor Expert Bundle into `src-tauri/resources/tor/`, and produces the Tauri NSIS/MSI installers with SHA-256 checksums. Version tags (`v*`) attach the installers to a GitHub Release automatically.
 
 ## Tests
 
