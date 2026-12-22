@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -15,12 +16,15 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from pq_signer import find_pq_binary
 from qr_svg import qr_to_svg
-from zip321 import Zip321Error, build_zip321_uri, parse_zip321_uri, validate_unified_address
+from zip321 import build_zip321_uri, parse_zip321_uri
 
 ADDR_BYTES = 1584
 CT_BYTES = 1584
 ENVELOPE_MAGIC = b"MSK1"
 DEFAULT_AD = hashlib.sha256(b"mantis-stealthkem-v0.4-label").digest()
+MAX_ATTACH_BYTES = 25 * 1024 * 1024
+SKEM_FORMAT = "mantis-skem-v1"
+SKEM_ALGORITHM = "StealthKEM-ML-KEM-1024+AES-256-GCM"
 
 
 class StealthKemError(RuntimeError):
@@ -185,6 +189,130 @@ def short_ghost_id(addr_hex: str) -> str:
     return "skem1_" + addr_hex[:4]
 
 
+def encode_payload(
+    *,
+    uri: str = "",
+    amount: str = "",
+    address: str = "",
+    filename: str = "",
+    file_bytes: Optional[bytes] = None,
+    attachment_label: str = "",
+) -> bytes:
+    raw = file_bytes or b""
+    if len(raw) > MAX_ATTACH_BYTES:
+        raise StealthKemError("Attachment exceeds the 25 MB inline limit")
+    payload = {
+        "v": 1,
+        "uri": uri or "",
+        "amount": amount or "",
+        "address": address or "",
+        "filename": filename or "",
+        "size": len(raw),
+        "file_b64": base64.b64encode(raw).decode("ascii") if raw else "",
+        "attachment": attachment_label or filename or "",
+    }
+    return json.dumps(payload, separators=(",", ":")).encode("utf-8")
+
+
+def decode_payload(plain: bytes) -> dict[str, Any]:
+    text = (plain or b"").decode("utf-8", errors="replace")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = None
+    if not isinstance(data, dict):
+        return {
+            "v": 0,
+            "uri": text if text.startswith("zcash:") else "",
+            "amount": "",
+            "address": "",
+            "filename": "",
+            "size": 0,
+            "file_bytes": b"",
+            "attachment": text,
+            "has_file": False,
+        }
+    file_bytes = b""
+    b64 = str(data.get("file_b64") or "")
+    if b64:
+        try:
+            file_bytes = base64.b64decode(b64, validate=True)
+        except Exception as exc:
+            raise StealthKemError("Envelope attachment is not valid base64") from exc
+        if len(file_bytes) > MAX_ATTACH_BYTES:
+            raise StealthKemError("Decrypted attachment exceeds the 25 MB inline limit")
+    filename = str(data.get("filename") or "")
+    size = int(data.get("size") or len(file_bytes) or 0)
+    if file_bytes:
+        size = len(file_bytes)
+    return {
+        "v": int(data.get("v") or 0),
+        "uri": str(data.get("uri") or ""),
+        "amount": str(data.get("amount") or ""),
+        "address": str(data.get("address") or ""),
+        "filename": filename,
+        "size": size,
+        "file_bytes": file_bytes,
+        "attachment": str(data.get("attachment") or filename or ""),
+        "has_file": bool(file_bytes),
+    }
+
+
+def pack_skem_bundle(sealed: dict[str, Any]) -> str:
+    bundle = {
+        "format": SKEM_FORMAT,
+        "magic": "MSK1",
+        "algorithm": SKEM_ALGORITHM,
+        "kem_bytes": CT_BYTES,
+        "envelope_hex": sealed["envelope_hex"],
+        "ct_hex": sealed.get("ct_hex") or "",
+        "envelope_bytes": sealed.get("envelope_bytes") or 0,
+    }
+    return json.dumps(bundle, indent=2) + "\n"
+
+
+def unpack_skem_bytes(raw: bytes) -> bytes:
+    if not raw:
+        raise StealthKemError("Empty .skem envelope")
+    blob = raw
+    stripped = raw.lstrip()
+    if stripped.startswith(b"{") or stripped.startswith(b"["):
+        try:
+            data = json.loads(stripped.decode("utf-8"))
+        except Exception as exc:
+            raise StealthKemError("The .skem file is not valid JSON") from exc
+        if not isinstance(data, dict):
+            raise StealthKemError("The .skem file is not a StealthKEM bundle")
+        hex_blob = str(data.get("envelope_hex") or data.get("envelope") or "")
+        if not hex_blob:
+            raise StealthKemError("The .skem bundle is missing envelope_hex")
+        try:
+            blob = bytes.fromhex(hex_blob)
+        except ValueError as exc:
+            raise StealthKemError("The .skem envelope_hex is not valid hex") from exc
+    elif not raw.startswith(ENVELOPE_MAGIC):
+        text = raw.decode("ascii", errors="ignore").strip()
+        if text and all(ch in "0123456789abcdefABCDEF" for ch in text) and len(text) % 2 == 0:
+            blob = bytes.fromhex(text)
+    if not blob.startswith(ENVELOPE_MAGIC):
+        raise StealthKemError("Not a MANTIS .skem envelope")
+    return blob
+
+
+def unseal_envelope(dk: bytes, raw: bytes, ad: bytes = DEFAULT_AD) -> dict[str, Any]:
+    blob = unpack_skem_bytes(raw)
+    plain = open_envelope(dk, blob, ad)
+    if plain is None:
+        raise StealthKemError(
+            "This envelope is not sealed to your viewing key, or the AEAD tag failed"
+        )
+    meta = decode_payload(plain)
+    meta["verified"] = True
+    meta["kem_bytes"] = CT_BYTES
+    meta["envelope_bytes"] = len(blob)
+    return meta
+
+
 def build_payment(
     address: str,
     amount: Optional[str] = None,
@@ -205,5 +333,5 @@ def helper_status() -> dict[str, Any]:
         "algorithm": "StealthKEM Diversified ML-KEM-1024",
         "addr_bytes": ADDR_BYTES,
         "ct_bytes": CT_BYTES,
-        "version": "0.4.0",
+        "version": "0.4.1",
     }

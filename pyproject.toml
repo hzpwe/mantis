@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mantis-drive"
-version = "0.4.0"
+version = "0.4.1"
 description = "Zero-trace post-quantum encrypted personal drive on Solana + Arweave"
 readme = "README.md"
 license = { file = "LICENSE" }
