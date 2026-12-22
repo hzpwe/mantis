@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 # Ensure sibling modules inside the mantis package resolve identically whether
 # launched from a git checkout or installed into site-packages via pip / pipx.

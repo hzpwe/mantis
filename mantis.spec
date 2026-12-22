@@ -25,6 +25,8 @@ hiddenimports = [
     "privacy",
     "burner_wallet",
     "stealth_chain",
+    "stealthkem",
+    "zip321",
     "padding",
     "metadata_scrubber",
     "sqlite3",

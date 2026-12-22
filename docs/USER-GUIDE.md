@@ -59,6 +59,10 @@ Your **master password** only locks your local vault file on this PC. Your actua
 
 ---
 
-## 4. Devnet vs Mainnet & Why Uploads Cost ~0.001 SOL
+## 4. StealthKEM × Zcash Payment Envelopes (v0.4)
+
+After you unlock the vault, click **STEALTHKEM** on the top bar. MANTIS loads a viewing key in RAM (never shown in full, never logged) and can mint unlimited unlinkable 1,584-byte StealthKEM addresses from that one key. Enter a Zcash Unified Address (`u1…`), an optional ZEC amount, and seal the ZIP-321 URI into a 1,584-byte envelope. The QR code is generated locally from the `zcash:` URI. **Run Trial Scan** asks the native Rust `pq-helper` to try every inbox packet and reports real scan latency. **OPEN IN ZASHI / ZINGO** hands the same URI to a Zcash wallet. Click **SHIELD v0.4** to review the anonymity pack and the StealthKEM vs NU8 Bonsai size comparison.
+
+## 5. Devnet vs Mainnet & Why Uploads Cost ~0.001 SOL
 
 **Devnet** is a free practice network where you can click **"Get Free SOL"** inside MANTIS to test uploading, sharing, and restoring files without spending a cent of real money. **Mainnet** is the permanent real network where your encrypted files live forever, and uploading a file costs a tiny network fee (typically around **0.001 SOL**, a fraction of a dollar) paid directly to the Solana and Arweave networks to store your encrypted data — MANTIS itself takes zero fees. Start on Devnet until you feel comfortable, then switch the top toggle to Mainnet whenever you are ready to store real files.

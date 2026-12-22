@@ -15,6 +15,9 @@ use solana_pq_wire::{
     FALCON512_PK_BYTES, FALCON512_SIG_BYTES,
 };
 
+mod stealth_tables;
+mod stealthkem;
+
 fn to_hex(bytes: &[u8]) -> String {
     let mut s = String::with_capacity(bytes.len() * 2);
     for b in bytes {
@@ -31,6 +34,46 @@ fn from_hex(s: &str) -> Result<Vec<u8>, String> {
     (0..s.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|e| e.to_string()))
+        .collect()
+}
+
+fn json_str(buf: &str, key: &str) -> Option<String> {
+    let pat = format!("\"{}\"", key);
+    let i = buf.find(&pat)?;
+    let rest = &buf[i + pat.len()..];
+    let colon = rest.find(':')?;
+    let after = rest[colon + 1..].trim_start();
+    if !after.starts_with('"') {
+        return None;
+    }
+    let body = &after[1..];
+    let end = body.find('"')?;
+    Some(body[..end].to_string())
+}
+
+fn json_str_array(buf: &str, key: &str) -> Vec<String> {
+    let pat = format!("\"{}\"", key);
+    let Some(i) = buf.find(&pat) else {
+        return Vec::new();
+    };
+    let rest = &buf[i + pat.len()..];
+    let Some(lb) = rest.find('[') else {
+        return Vec::new();
+    };
+    let Some(rb) = rest[lb..].find(']') else {
+        return Vec::new();
+    };
+    let inner = &rest[lb + 1..lb + rb];
+    inner
+        .split(',')
+        .filter_map(|part| {
+            let t = part.trim();
+            if t.starts_with('"') && t.ends_with('"') && t.len() >= 2 {
+                Some(t[1..t.len() - 1].to_string())
+            } else {
+                None
+            }
+        })
         .collect()
 }
 
@@ -110,7 +153,7 @@ fn do_verify(blob: &[u8], msg: &[u8], wire_sig: &[u8]) {
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Usage: mantis-pq <keygen|keygen-deterministic|sign|sign-stdin|verify|verify-stdin> ...");
+        eprintln!("Usage: mantis-pq <keygen|keygen-deterministic|sign|sign-stdin|verify|verify-stdin|stealth-keygen|stealth-addr|stealth-enc|stealth-dec|stealth-scan> ...");
         std::process::exit(2);
     }
 
@@ -212,6 +255,173 @@ fn main() {
             let msg = from_hex(&args[2]).expect("invalid msg hex");
             let wire_sig = from_hex(&args[3]).expect("invalid wire_sig hex");
             do_verify(&blob, &msg, &wire_sig);
+        }
+        "stealth-keygen" => {
+            let t0 = Instant::now();
+            let dk = stealthkem::keygen();
+            let ms = t0.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "{{\"ok\":true,\"algorithm\":\"StealthKEM Diversified ML-KEM-1024\",\"dk_bytes\":32,\"dk_hex\":\"{}\",\"keygen_ms\":{:.3}}}",
+                to_hex(&dk),
+                ms
+            );
+        }
+        "stealth-addr" => {
+            // stdin: dk hex; optional arg: 16-byte diversifier hex (else random)
+            let dk_vec = read_stdin_hex().expect("failed to read viewing key hex from stdin");
+            if dk_vec.len() != 32 {
+                eprintln!("viewing key must be exactly 32 bytes");
+                std::process::exit(2);
+            }
+            let mut dk = [0u8; 32];
+            dk.copy_from_slice(&dk_vec);
+            let d = if args.len() >= 3 {
+                let dv = from_hex(&args[2]).expect("invalid diversifier hex");
+                if dv.len() != 16 {
+                    eprintln!("diversifier must be exactly 16 bytes");
+                    std::process::exit(2);
+                }
+                let mut d = [0u8; 16];
+                d.copy_from_slice(&dv);
+                d
+            } else {
+                stealthkem::random_d()
+            };
+            let t0 = Instant::now();
+            let addr = stealthkem::addr(&dk, &d);
+            let ms = t0.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "{{\"ok\":true,\"addr_bytes\":{},\"d_hex\":\"{}\",\"g_hex\":\"{}\",\"addr_hex\":\"{}\",\"addr_ms\":{:.3}}}",
+                addr.len(),
+                to_hex(&d),
+                to_hex(&addr[16..48]),
+                to_hex(&addr),
+                ms
+            );
+        }
+        "stealth-enc" => {
+            // args: addr_hex mu_hex ad_hex [cx_hex]
+            if args.len() < 5 {
+                eprintln!("Usage: mantis-pq stealth-enc <addr_hex> <mu_hex> <ad_hex> [cx_hex]");
+                std::process::exit(2);
+            }
+            let addr = from_hex(&args[2]).expect("invalid addr hex");
+            let mu_v = from_hex(&args[3]).expect("invalid mu hex");
+            let ad_v = from_hex(&args[4]).expect("invalid ad hex");
+            if mu_v.len() != 32 || ad_v.len() != 32 {
+                eprintln!("mu and ad must be 32 bytes");
+                std::process::exit(2);
+            }
+            let mut mu = [0u8; 32];
+            let mut ad = [0u8; 32];
+            mu.copy_from_slice(&mu_v);
+            ad.copy_from_slice(&ad_v);
+            let cx = if args.len() >= 6 {
+                Some(from_hex(&args[5]).expect("invalid cx hex"))
+            } else {
+                None
+            };
+            let t0 = Instant::now();
+            match stealthkem::enc(&addr, &mu, &ad, cx.as_deref()) {
+                Some((ct, k)) => {
+                    let ms = t0.elapsed().as_secs_f64() * 1000.0;
+                    println!(
+                        "{{\"ok\":true,\"ct_bytes\":{},\"ct_hex\":\"{}\",\"k_hex\":\"{}\",\"enc_ms\":{:.3}}}",
+                        ct.len(),
+                        to_hex(&ct),
+                        to_hex(&k),
+                        ms
+                    );
+                }
+                None => {
+                    eprintln!("encapsulation refused");
+                    std::process::exit(1);
+                }
+            }
+        }
+        "stealth-dec" => {
+            // stdin: dk hex; args: ct_hex ad_hex [cx_hex]
+            if args.len() < 4 {
+                eprintln!("Usage: mantis-pq stealth-dec <ct_hex> <ad_hex> [cx_hex]  (reads dk hex from stdin)");
+                std::process::exit(2);
+            }
+            let dk_vec = read_stdin_hex().expect("failed to read viewing key hex from stdin");
+            if dk_vec.len() != 32 {
+                eprintln!("viewing key must be exactly 32 bytes");
+                std::process::exit(2);
+            }
+            let mut dk = [0u8; 32];
+            dk.copy_from_slice(&dk_vec);
+            let ct = from_hex(&args[2]).expect("invalid ct hex");
+            let ad_v = from_hex(&args[3]).expect("invalid ad hex");
+            if ad_v.len() != 32 {
+                eprintln!("ad must be 32 bytes");
+                std::process::exit(2);
+            }
+            let mut ad = [0u8; 32];
+            ad.copy_from_slice(&ad_v);
+            let cx = if args.len() >= 5 {
+                Some(from_hex(&args[4]).expect("invalid cx hex"))
+            } else {
+                None
+            };
+            let t0 = Instant::now();
+            let out = stealthkem::dec(&dk, &ct, &ad, cx.as_deref());
+            let ms = t0.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "{{\"ok\":true,\"matched\":{},\"d_hex\":\"{}\",\"mu_hex\":\"{}\",\"k_hex\":\"{}\",\"dec_ms\":{:.3}}}",
+                out.ok,
+                if out.ok { to_hex(&out.d) } else { String::new() },
+                if out.ok { to_hex(&out.mu) } else { String::new() },
+                if out.ok { to_hex(&out.key) } else { String::new() },
+                ms
+            );
+            if !out.ok {
+                std::process::exit(1);
+            }
+        }
+        "stealth-scan" => {
+            // stdin JSON: {"dk_hex":"...","ad_hex":"...","packets":["cthex",...]}
+            let mut buf = String::new();
+            io::stdin().read_to_string(&mut buf).expect("failed to read scan JSON from stdin");
+            let dk_hex = json_str(&buf, "dk_hex").unwrap_or_default();
+            let ad_hex = json_str(&buf, "ad_hex").unwrap_or_default();
+            let packets = json_str_array(&buf, "packets");
+            let dk_vec = from_hex(&dk_hex).expect("invalid dk hex");
+            let ad_v = from_hex(&ad_hex).expect("invalid ad hex");
+            if dk_vec.len() != 32 || ad_v.len() != 32 {
+                eprintln!("dk and ad must be 32 bytes");
+                std::process::exit(2);
+            }
+            let mut dk = [0u8; 32];
+            let mut ad = [0u8; 32];
+            dk.copy_from_slice(&dk_vec);
+            ad.copy_from_slice(&ad_v);
+            let t0 = Instant::now();
+            let mut matched = Vec::new();
+            for (i, phex) in packets.iter().enumerate() {
+                let ct = match from_hex(phex) {
+                    Ok(v) => v,
+                    Err(_) => continue,
+                };
+                let out = stealthkem::dec(&dk, &ct, &ad, None);
+                if out.ok {
+                    matched.push(format!(
+                        "{{\"index\":{},\"d_hex\":\"{}\",\"mu_hex\":\"{}\"}}",
+                        i,
+                        to_hex(&out.d),
+                        to_hex(&out.mu)
+                    ));
+                }
+            }
+            let ms = t0.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "{{\"ok\":true,\"packets\":{},\"matched\":{},\"matches\":[{}],\"scan_ms\":{:.3},\"native_rust\":true}}",
+                packets.len(),
+                matched.len(),
+                matched.join(","),
+                ms
+            );
         }
         other => {
             eprintln!("Unknown command: {}", other);
