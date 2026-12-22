@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MANTIS · Legal</title>
+<meta name="description" content="MANTIS: an encrypted personal drive backed by Solana and Arweave. No servers. No accounts. Only your key opens it. No official token.">
+<link rel="icon" href="assets/favicon.png">
+<style>
+@font-face{font-family:Outfit;src:url(assets/fonts/outfit-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Outfit;src:url(assets/fonts/outfit-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Outfit;src:url(assets/fonts/outfit-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:JBM;src:url(assets/fonts/jetbrains-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:JBM;src:url(assets/fonts/jetbrains-mono-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:dark;--bg:#050605;--bg2:#0b0d0a;--line:rgba(165,193,132,.18);--ink:#eef2e4;--dim:#93a08a;--olive:#7a9b57;--hi:#a5c184;--glow:#e0b04f;--mono:JBM,ui-monospace,Consolas,monospace;--sans:Outfit,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:clip}
+a{color:inherit}code,pre,.mono{font-family:var(--mono)}code{overflow-wrap:anywhere}pre{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+h2{font:600 clamp(30px,4.4vw,48px)/1.05 var(--mono);margin:0 0 18px;letter-spacing:-.02em}
+h2::before{content:"> ";color:var(--olive)}
+.lede{color:var(--dim);max-width:62ch;margin:0 0 40px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border-radius:2px;border:1px solid var(--hi);background:rgba(5,6,5,.75);color:var(--ink);text-decoration:none;font:600 15px var(--mono);cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.btn:hover{border-color:var(--hi);transform:translateY(-1px)}.btn.go{background:var(--hi);color:#050605}.btn.go:hover{background:#c3dca6}
+:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+.lg{max-width:860px;margin:0 auto;padding:40px clamp(16px,4vw,40px) 80px}
+.lg h1{font:600 clamp(28px,4vw,40px)/1.15 var(--mono);margin:0 0 14px}
+.lg h2{font-size:clamp(22px,3vw,30px);margin:34px 0 12px}
+.lg p,.lg li{color:#c9ccc2}.lg b{color:var(--ink)}.lg code{color:var(--hi)}.lg i{color:var(--dim)}
+.lg hr{border:0;border-top:1px solid var(--line);margin:30px 0}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:64px;border-bottom:1px solid var(--line)}
+.top a{text-decoration:none;font:600 14px var(--mono);color:var(--dim)}.top a:hover{color:var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px var(--sans)!important;letter-spacing:.14em;color:var(--ink)!important}.brand img{width:28px}
+</style>
+</head>
+<body>
+<div class="wrap top"><a class="brand" href="./"><img src="assets/mascot.webp" alt="">MANTIS</a><a href="./">&larr; back to site</a></div>
+<main class="lg">
+<h1>MANTIS Legal Notice (Privacy Policy, Terms of Service &amp; Export Control)</h1>
+<p><i>Last updated: December 22, 2026</i></p>
+<p><i>Applies to the MANTIS desktop application, CLI, source repository (<code>hzpwe/mantis</code>), and website (<code>mantis-drive.vercel.app</code>).</i></p>
+<hr>
+<h2 id="privacy">1. Privacy Policy</h2>
+<p><b>Zero Telemetry. Zero Accounts. Local-Only Execution.</b></p>
+<ul>
+<li><b>No data collection:</b> MANTIS does not collect, store, sell, or transmit analytics, crash reports, usage telemetry, IP logs, email addresses, or personal identifiers. There are no user accounts and no MANTIS backend servers.</li>
+<li><b>Local cryptography:</b> All file encryption (AES-256-GCM), post-quantum signing (Falcon-512), metadata scrubbing, Shamir 3-of-5 QR generation, and QR photo decoding happen 100% locally on your own device.</li>
+<li><b>Decentralized networks you choose to use:</b> When you upload or sync files, your computer connects directly to public or user-configured <b>Solana RPC nodes</b> and <b>Arweave / Irys gateways</b> (or through <b>Tor</b> when you enable Anonymous Mode). Those third-party network operators may see standard network metadata (such as your IP address if Tor is off, and public on-chain transaction timestamps/sizes). Your file contents and filenames remain encrypted end-to-end before leaving your device.</li>
+<li><b>Website:</b> The static informational website (<code>mantis-drive.vercel.app</code>) does not use tracking cookies, advertising pixels, or third-party analytics. Hosting infrastructure (Vercel) may process standard transient HTTP connection logs to serve web pages.</li>
+</ul>
+<hr>
+<h2 id="terms">2. Terms of Service</h2>
+<ul>
+<li><b>Open-Source License:</b> MANTIS is released under the <b>MIT License</b>. You are free to inspect, run, modify, and redistribute the software in accordance with the <code>LICENSE</code> file in the repository.</li>
+<li><b>Provided "As Is" (Experimental Software):</b> MANTIS is experimental open-source software and has <b>not yet undergone an independent third-party security audit</b>. It is provided <b>"AS IS"</b>, without warranty of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose, or non-infringement.</li>
+<li><b>No Recovery by Developers:</b> Because MANTIS is non-custodial and has no central servers, the developers <b>cannot</b> reset your password, recover your 12-word seed phrase, reconstruct lost Shamir QR shards, reverse blockchain transactions, or refund SOL spent on network fees. <b>You are solely responsible</b> for backing up your 12-word recovery phrase, safeguarding your 3-of-5 QR shards, and managing any SOL funds in your wallet.</li>
+<li><b>Limitation of Liability:</b> In no event shall the authors or copyright holders be liable for any claim, damages, data loss, or financial loss arising from or in connection with the use of MANTIS.</li>
+<li><b>Lawful Use:</b> You agree to use MANTIS only in compliance with all applicable laws and regulations in your jurisdiction.</li>
+</ul>
+<hr>
+<h2 id="export">3. Export Control &amp; Cryptography Notice (ECCN 5D002)</h2>
+<p>MANTIS is publicly available, open-source software that implements strong cryptographic algorithms (including <b>AES-256-GCM</b>, <b>Ed25519</b>, <b>X25519</b>, and post-quantum <b>Falcon-512</b>).</p>
+<ul>
+<li>Under U.S. Export Administration Regulations (EAR), cryptographic software may fall under <b>ECCN 5D002</b>; publicly available open-source encryption source code and corresponding object code are generally eligible for the <b>TSU (Technology and Software — Unrestricted)</b> exception under 15 CFR § 742.15(b) / § 740.13(e), subject to applicable export control rules.</li>
+<li>Laws governing the import, export, possession, and use of strong encryption software vary by country. <b>You are solely responsible</b> for checking and complying with the encryption and export-control laws of your country before downloading, using, or redistributing MANTIS.</li>
+</ul>
+</main>
+<div class="wrap" style="border-top:1px solid var(--line);padding:28px clamp(16px,4vw,40px) 50px;font:13px var(--mono);color:var(--dim)">MIT license · open source · no official token · <a href="https://github.com/hzpwe/mantis/blob/main/docs/LEGAL.md">source of this page</a></div>
+</body>
+</html>

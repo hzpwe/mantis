@@ -82,7 +82,7 @@ body.pre .hero .wrap>*{opacity:0;transform:translateY(18px)}
     <a class="btn go" href="https://github.com/hzpwe/mantis/releases/latest">download for windows</a>
     <a class="btn" href="https://github.com/hzpwe/mantis">source on github</a>
   </div>
-  <div class="meta">v0.2.0 / Windows 10/11 x64 / MIT / Devnet by default</div>
+  <div class="meta">v0.3.0 / Windows 10/11 x64 installer · source on macOS &amp; Linux / MIT / Devnet by default</div>
   <div class="status" id="term" aria-hidden="true"></div>
   <div class="hint">click the mantis to re-encrypt it</div>
 </div></section>
@@ -91,7 +91,7 @@ body.pre .hero .wrap>*{opacity:0;transform:translateY(18px)}
 .warn{border-block:1px solid rgba(224,176,79,.35);background:rgba(20,17,8,.92)}
 .warn p{margin:0;padding:16px 0;text-align:center;font:14px var(--mono)}.warn b{color:var(--glow)}
 </style>
-<div class="warn"><div class="wrap"><p><b>No official token.</b> No coin, no airdrop, no presale. Anyone selling one is running a scam.</p></div></div>
+<div class="warn"><div class="wrap"><p><b>No official token.</b> No coin, no airdrop, no presale. Anyone selling one is running a scam.<br><span style="color:var(--dim)">Experimental open-source beta &middot; not yet third-party audited.</span></p></div></div>
 
 <style>
 .qs{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(16px,3vw,32px);align-items:start}
@@ -154,7 +154,7 @@ body.pre .hero .wrap>*{opacity:0;transform:translateY(18px)}
     <div class="win" aria-hidden="true">
       <div class="wt"><b><img src="assets/mascot.webp" alt="">MANTIS</b><span>devnet &nbsp;—&nbsp; ▢ &nbsp;✕</span></div>
       <div class="wb2">
-        <div class="qsc"><h4>Installing MANTIS</h4><span>MANTIS_0.2.0_x64-setup.exe</span><div class="pbar"><b></b></div><span class="okl">✓ hash matches SHA256SUMS.txt</span><span class="okl l2">✓ installed. Launch MANTIS</span></div>
+        <div class="qsc"><h4>Installing MANTIS</h4><span>MANTIS_0.3.0_x64-setup.exe</span><div class="pbar"><b></b></div><span class="okl">✓ hash matches SHA256SUMS.txt</span><span class="okl l2">✓ installed. Launch MANTIS</span></div>
         <div class="qsc"><h4>Create a master password</h4><div class="fake-in" id="pw"></div><div class="pbar"><b></b></div><span style="color:var(--dim)">at least 6 characters</span><button class="fake-btn" tabindex="-1">Continue</button></div>
         <div class="qsc"><h4>Your 12-word recovery phrase</h4><div class="wgrid" id="wg"></div><span class="warn2">Shown once. Write it on paper. Never share it.</span><button class="mini" tabindex="-1" style="align-self:flex-start">Make QR recovery kit (optional)</button></div>
         <div class="qsc"><h4>Your wallet</h4><div class="addr"><span class="rd"></span><button tabindex="-1">Copy</button></div><span class="chipf">faucet.solana.com → paste → request</span><div class="bal"><b>Devnet</b><span class="okl">✓ free test SOL received. Click Refresh</span></div></div>
@@ -379,12 +379,12 @@ section.band{padding:clamp(72px,10vw,120px) 0}
 </style>
 <section class="band" id="app" style="background:linear-gradient(180deg,transparent,rgba(5,6,5,.94) 18%,rgba(5,6,5,.94) 82%,transparent)"><div class="wrap">
   <h2 class="scr">The desktop app</h2>
-  <p class="lede">A native Windows app built on Tauri v2. Seven themes. Fonts ship inside, so the interface makes zero web requests. Opened files land in <code>Downloads\MANTIS</code>, and no WinFsp is needed.</p>
-  <div class="shot"><figure id="shot"><img src="assets/disk-panel.webp" alt="MANTIS Files tab: encrypted objects, storage meter and crypto engine" loading="lazy"></figure></div>
+  <p class="lede">A native Windows app built on Tauri v2. Your files stay on one clean screen; Security, Time Machine, Share, 3-of-5 QR and Settings open as centered panels, and every feature explains itself with a short animated guide the first time you click it. Seven themes. Fonts ship inside, so the interface makes zero web requests. Opened files land in <code>Downloads\MANTIS</code>, and no WinFsp is needed.</p>
+  <div class="shot"><figure id="shot"><img src="assets/v3-files.webp" alt="MANTIS v0.3.0 Files screen: encrypted file table, wallet, ingest bay and privacy shield" loading="lazy" width="1280" height="820"></figure></div>
   <div class="thumbs">
-    <figure><img src="assets/timetravel-panel.webp" alt="Time Machine tab" loading="lazy"><figcaption><b>Time Machine.</b> Every write is an on-chain snapshot you can browse and restore.</figcaption></figure>
-    <figure><img src="assets/recovery-qr.webp" alt="QR recovery kit" loading="lazy"><figcaption><b>QR Recovery.</b> 3-of-5 shard kit, offline photo scan, dry-run verifier.</figcaption></figure>
-    <figure><img src="assets/share-panel.webp" alt="Encrypted share tab" loading="lazy"><figcaption><b>Share.</b> Encrypted wallet-to-wallet drops only the recipient can open.</figcaption></figure>
+    <figure><img src="assets/v3-security.webp" alt="Security panel with Tor card and switches" loading="lazy" width="1280" height="820"><figcaption><b>Security.</b> One-click Tor with a live 3-hop route, plus every privacy switch on one screen.</figcaption></figure>
+    <figure><img src="assets/v3-tooltips.webp" alt="Hover tooltip explaining a security switch" loading="lazy" width="1280" height="820"><figcaption><b>Plain-English hints.</b> Hover any switch to see what it does.</figcaption></figure>
+    <figure><img src="assets/v3-unlock.webp" alt="MANTIS vault unlock screen" loading="lazy" width="1280" height="820"><figcaption><b>Vault.</b> Unlock with your password, or restore from 12 words or 3 QR shards.</figcaption></figure>
   </div>
 </div></section>
 
@@ -460,7 +460,7 @@ section.band{padding:clamp(72px,10vw,120px) 0}
 </style>
 <section class="band" id="features"><div class="wrap">
   <h2 class="scr">Everything inside</h2>
-  <p class="lede">All the features of v0.2.0, each in one line.</p>
+  <p class="lede">All the features of v0.3.0, each in one line.</p>
   <div class="fxg" id="fxg">
     <article class="fx"><div class="vz v-share"><i class="ln"></i><i class="n a">you</i><i class="n b">friend</i><i class="pk"></i><span class="x">others: ✕</span></div><h3>Wallet-to-wallet sharing</h3><p>Send an encrypted file to another Solana wallet. Only that wallet's key can open it.</p></article>
     <article class="fx"><div class="vz v-time"><span class="lb">older</span><span class="lb2">now</span><i class="ln"></i><i class="d" style="--p:6%"></i><i class="d" style="--p:27%"></i><i class="d" style="--p:48%"></i><i class="d" style="--p:69%"></i><i class="d" style="--p:90%"></i><i class="ph"></i><span class="cap2">every write = a snapshot</span></div><h3>Time Machine</h3><p>Every change is an on-chain snapshot. Scroll back and download any earlier version.</p></article>
@@ -492,6 +492,21 @@ section.band{padding:clamp(72px,10vw,120px) 0}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.row{grid-template-columns:minmax(0,1fr);gap:4px}}
 </style>
+<section class="band" id="privacy"><div class="wrap">
+  <h2 class="scr">Privacy shield</h2>
+  <p class="lede">New in v0.3.0. Optional switches on top of end-to-end encryption, all in the Security panel.</p>
+  <div class="rows">
+    <div class="row"><code class="scr">Tor 16.0.4</code><span>Bundled Tor. All RPC, Arweave and price traffic goes through 3 relays (socks5h). Fail-closed: no Tor, no request.</span></div>
+    <div class="row"><code class="scr">Size padding</code><span>Files are padded to 64 KiB &ndash; 256 MiB buckets, so their size on-chain says little.</span></div>
+    <div class="row"><code class="scr">Burner wallets</code><span>Each upload is paid from a fresh one-time wallet whose key lives only in RAM.</span></div>
+    <div class="row"><code class="scr">Stealth chain</code><span>Each file-list update comes from a new address derived from your 12 words. Restore still finds everything.</span></div>
+    <div class="row"><code class="scr">Metadata scrub</code><span>Removes EXIF, GPS, Office and PDF author data in RAM before encryption. On by default.</span></div>
+    <div class="row"><code class="scr">RAM viewer</code><span>Open images, text, PDF, audio and video in memory only. Nothing touches the disk.</span></div>
+    <div class="row"><code class="scr">Duress vault</code><span>A second decoy password opens a harmless drive. The vault file never shows whether one exists.</span></div>
+    <div class="row"><code class="scr">Auto-wipe</code><span>Keys, one-time wallets, caches and Tor temp files are wiped when the app closes.</span></div>
+  </div>
+</div></section>
+
 <section class="band" id="stack"><div class="wrap">
   <h2 class="scr">What guards your files</h2>
   <p class="lede">Six layers, all in the open source. Hover the <span class="redact" tabindex="0">black bars</span> if you like secrets.</p>
@@ -541,13 +556,13 @@ details p{margin:10px 0 0}
   <div class="panel" role="tabpanel" id="p-install" aria-labelledby="t-install">
     <h3>Install on Windows</h3>
     <ol>
-      <li>Grab <b>MANTIS_0.2.0_x64-setup.exe</b> (or the <b>.msi</b> for managed installs) from the <a href="https://github.com/hzpwe/mantis/releases/latest">latest release</a>.</li>
+      <li>Grab <b>MANTIS_0.3.0_x64-setup.exe</b> (or the <b>.msi</b> for managed installs) from the <a href="https://github.com/hzpwe/mantis/releases/latest">latest release</a>.</li>
       <li>Check the hash. It must match <b>SHA256SUMS.txt</b>:</li>
     </ol>
-    <div class="code"><pre>certutil -hashfile MANTIS_0.2.0_x64-setup.exe SHA256</pre><button class="copy">Copy</button></div>
+    <div class="code"><pre>certutil -hashfile MANTIS_0.3.0_x64-setup.exe SHA256</pre><button class="copy">Copy</button></div>
     <div class="tty" id="tty" aria-label="What a matching check looks like"></div>
     <p class="note">The installers are built by GitHub Actions from the repo and are not code-signed yet. SmartScreen may say <i>Unknown publisher</i>. After the hash matches, click <b>More info → Run anyway</b>.</p>
-    <p>Supported: Windows 10/11 x64. macOS and Linux builds are planned.</p>
+    <p>Installer: Windows 10/11 x64. On macOS and Linux, run from source: <code>pipx install git+https://github.com/hzpwe/mantis.git &amp;&amp; mantis</code>. Step-by-step help (SmartScreen, hashes, recovery) is in the <a href="https://github.com/hzpwe/mantis/blob/main/docs/USER-GUIDE.md">User Guide</a>.</p>
   </div>
 
   <div class="panel" role="tabpanel" id="p-start" aria-labelledby="t-start" hidden>
@@ -567,7 +582,7 @@ details p{margin:10px 0 0}
       <li>Files are encrypted on your PC. Solana and Arweave only store encrypted bytes.</li>
       <li>Your keys sit in a vault encrypted with <b>scrypt + AES-256-GCM</b>. The 12-word seed can rebuild everything.</li>
       <li>The file list carries a <b>Falcon-512</b> post-quantum signature, made by the Rust <code>pq-helper</code>.</li>
-      <li>The UI is fully offline. The app only talks to your Solana RPC, Irys/Arweave and a price source.</li>
+      <li>The UI is fully offline. The app only talks to your Solana RPC, Irys/Arweave and a price source, optionally through the bundled Tor.</li>
     </ul>
     <p class="note">Protect your <b>seed</b>, your <b>master password</b> and your <b>QR shards</b>. Lose them all and the data is gone. Nobody can recover it for you. Data on-chain is permanent and public in encrypted form. MANTIS has <b>not had a third-party audit</b> yet.</p>
     <p>Found a bug? Report it privately via <a href="https://github.com/hzpwe/mantis/security/advisories/new">GitHub Security Advisories</a>.</p>
@@ -594,7 +609,8 @@ pytest -q</pre><button class="copy">Copy</button></div>
     <details><summary>What does it cost?</summary><p>The app is free and MIT-licensed. On Devnet everything is free. On Mainnet you pay only Solana and Arweave network costs, and you see the price before each upload.</p></details>
     <details><summary>Can someone recover my files if I lose my keys?</summary><p>No. Without the seed, the password or 3 of your 5 QR shards, nobody can open the vault. Not even the author.</p></details>
     <details><summary>Can I mount it as a drive letter?</summary><p>Yes, optionally, from the CLI: <code>python mantis/mantis_cli.py mount</code> gives you <code>M:\</code> through WinFsp. The desktop app doesn't need it.</p></details>
-    <details><summary>Mac or Linux?</summary><p>Not packaged yet. The Python core runs there for development, and builds are planned through CI.</p></details>
+    <details><summary>Mac or Linux?</summary><p>No installer yet, but it runs from source on macOS and Linux (Python 3.10+): <code>pipx install git+https://github.com/hzpwe/mantis.git</code>, or clone the repo and run <code>./run.sh</code>.</p></details>
+    <details><summary>I forgot my master password. Now what?</summary><p>Use your 12 words, or any 3 of your 5 QR shards, on the unlock screen and set a new password. Your files re-sync from Solana and Arweave. Full steps are in the <a href="https://github.com/hzpwe/mantis/blob/main/docs/USER-GUIDE.md">User Guide</a>.</p></details>
     <details><summary>Has it been audited?</summary><p>Not yet. It's an independent open-source project. Use Devnet, and put on Mainnet only what you accept the risk for.</p></details>
   </div>
 </div></section>
@@ -611,7 +627,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 60px;background:rgba(5,6,
 <footer><div class="wrap">
   <div class="foot">
     <a class="brand" href="#top"><img src="assets/mascot.webp" alt="">MANTIS</a>
-    <nav><a href="https://github.com/hzpwe/mantis">GitHub</a><a href="https://github.com/hzpwe/mantis/releases/latest">Releases</a><a href="https://github.com/hzpwe/mantis/blob/main/SECURITY.md">Security</a><a href="https://github.com/hzpwe/mantis/security/advisories/new">Report a vulnerability</a></nav>
+    <nav><a href="https://github.com/hzpwe/mantis">GitHub</a><a href="https://github.com/hzpwe/mantis/releases/latest">Releases</a><a href="https://github.com/hzpwe/mantis/blob/main/SECURITY.md">Security</a><a href="https://github.com/hzpwe/mantis/security/advisories/new">Report a vulnerability</a><a href="https://github.com/hzpwe/mantis/blob/main/docs/USER-GUIDE.md">User Guide</a><a href="legal.html#privacy">Privacy</a><a href="legal.html#terms">Terms</a><a href="legal.html#export">Export Control</a></nav>
   </div>
   <div class="fine">MIT license · open source · no official token</div>
 </div></footer>
@@ -919,7 +935,7 @@ show(0);
 /* ---------- docs: animated hash check + first-launch stepper ---------- */
 const tty = $('#tty');
 function runTTY() {
-  const L = [['p', 'C:\\Users\\you\\Downloads> '], ['c', 'certutil -hashfile MANTIS_0.2.0_x64-setup.exe SHA256'], ['n', 'SHA256 hash of MANTIS_0.2.0_x64-setup.exe:'], ['bar', ''], ['n', 'CertUtil: -hashfile command completed successfully.'], ['ok', '✓ same as the line in SHA256SUMS.txt. Safe to run.']];
+  const L = [['p', 'C:\\Users\\you\\Downloads> '], ['c', 'certutil -hashfile MANTIS_0.3.0_x64-setup.exe SHA256'], ['n', 'SHA256 hash of MANTIS_0.3.0_x64-setup.exe:'], ['bar', ''], ['n', 'CertUtil: -hashfile command completed successfully.'], ['ok', '✓ same as the line in SHA256SUMS.txt. Safe to run.']];
   tty.innerHTML = '<span class="p">' + L[0][1].replace(/\\/g, '&#92;') + '</span><span id="tc"></span>';
   let k = 0; const cmd = L[1][1];
   const t = setInterval(() => {
