@@ -1233,7 +1233,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 
 /* ===== MANTIS v0.4.1 StealthKEM × Zcash + Privacy Shield modal ===== */
 .zcash-gold{color:#F4B728}
-.zcash-mark{width:16px;height:16px;display:block;flex-shrink:0;color:#F4B728}
+.zcash-mark{width:18px;height:18px;display:block;flex-shrink:0;color:#F4B728}
 .zcash-mark.lg{width:28px;height:28px}
 .skem-entry{height:32px;padding:0 10px;border-radius:9px;background:var(--surf-well);border:1px solid var(--border-well);color:var(--accent-hi,var(--text));font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;cursor:pointer}
 .zcash-entry{display:inline-flex;align-items:center;gap:7px;padding:0 11px 0 8px;border-color:rgba(244,183,40,.48);background:linear-gradient(180deg,rgba(244,183,40,.16),rgba(122,155,87,.12));color:#F4B728;box-shadow:inset 0 1px 0 rgba(244,183,40,.18)}
@@ -1263,6 +1263,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .skem-inp{width:100%;box-sizing:border-box;background:var(--surf-oled);border:1px solid var(--border-well);color:var(--text);border-radius:8px;padding:8px 10px;font-family:var(--font-mono);font-size:11px}
 .skem-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .skem-qr{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
+.skem-qr .skem-acts{justify-content:flex-start;padding-top:2px}
 .skem-qrbox{width:132px;height:132px;background:#fff;border-radius:8px;padding:6px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
 .skem-qrbox svg{width:100%;height:100%;display:block}
 .skem-qr-empty{width:132px;min-height:132px;border-radius:8px;border:1px dashed var(--border-well);background:var(--surf-oled);color:var(--text-muted);font-family:var(--font-mono);font-size:10px;line-height:1.35;padding:10px;box-sizing:border-box;display:flex;align-items:center;text-align:center}
@@ -4191,6 +4192,7 @@ function mantisFillLoaders(root){
             <div class="skem-acts">
               <button class="skem-open" id="skem-open-wallet" type="button">OPEN IN ZASHI / ZINGO</button>
               <button class="skem-linkish" id="skem-launch-uri" type="button">Launch zcash: link if a desktop wallet is installed</button>
+              <div class="skem-help">Copies the ZIP-321 payment link. Scan the QR with Zashi on your phone, or paste the link in Zingo.</div>
             </div>
           </div>
           <div class="skem-banner" id="skem-copy-banner">Copied Zcash payment link — scan the QR code with Zashi on your phone, or paste the link in Zingo.</div>
