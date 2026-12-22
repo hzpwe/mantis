@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import io
 import re
 import struct
+import xml.etree.ElementTree as ET
+import zipfile
 import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -246,6 +249,105 @@ def _scrub_pdf(data: bytes) -> tuple[bytes, ScrubResult]:
     return bytes(buf), ScrubResult(True, "pdf", removed_bytes, removed_fields, status="scrubbed")
 
 
+
+_OOXML_EXTS = {".docx": "docx", ".xlsx": "xlsx", ".pptx": "pptx"}
+_OOXML_CORE_STRIP = {
+    "creator",
+    "lastModifiedBy",
+    "title",
+    "subject",
+    "description",
+    "keywords",
+    "category",
+    "created",
+    "modified",
+    "lastPrinted",
+    "contentStatus",
+    "revision",
+}
+_OOXML_APP_STRIP = {
+    "Company",
+    "Manager",
+    "Application",
+    "AppVersion",
+    "Template",
+    "HyperlinkBase",
+}
+
+
+def _strip_ooxml_xml(xml_bytes: bytes, strip_local_names: set[str]) -> tuple[bytes, list[str]]:
+    """Strip sensitive metadata element text from an OOXML XML part while preserving namespaces/structure."""
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError:
+        return xml_bytes, []
+    removed: list[str] = []
+    for elem in root.iter():
+        tag = elem.tag
+        local = tag.split("}", 1)[1] if "}" in tag else tag
+        if local in strip_local_names and (elem.text and elem.text.strip()):
+            elem.text = ""
+            if local not in removed:
+                removed.append(local)
+    if not removed:
+        return xml_bytes, []
+    out = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    return out, removed
+
+
+def _scrub_ooxml(data: bytes, ext: str) -> tuple[bytes, ScrubResult]:
+    """Losslessly sanitize docProps/core.xml, docProps/app.xml, and remove docProps/custom.xml in RAM."""
+    ftype = _OOXML_EXTS.get(ext, "ooxml")
+    src_buf = io.BytesIO(data)
+    if not zipfile.is_zipfile(src_buf):
+        return data, ScrubResult(False, ftype, 0, [], status="clean")
+    src_buf.seek(0)
+    out_buf = io.BytesIO()
+    removed_fields: list[str] = []
+    removed_bytes = 0
+    modified = False
+
+    with zipfile.ZipFile(src_buf, "r") as zin, zipfile.ZipFile(out_buf, "w") as zout:
+        for info in zin.infolist():
+            name_low = info.filename.lower()
+            raw_item = zin.read(info.filename)
+            if name_low == "docprops/custom.xml":
+                modified = True
+                removed_bytes += len(raw_item)
+                if "custom.xml" not in removed_fields:
+                    removed_fields.append("custom.xml")
+                continue
+            elif name_low == "docprops/core.xml":
+                cleaned, fields = _strip_ooxml_xml(raw_item, _OOXML_CORE_STRIP)
+                if fields:
+                    modified = True
+                    removed_bytes += max(0, len(raw_item) - len(cleaned)) + sum(len(f) for f in fields)
+                    for f in fields:
+                        lbl = f"core:{f}"
+                        if lbl not in removed_fields:
+                            removed_fields.append(lbl)
+                    raw_item = cleaned
+            elif name_low == "docprops/app.xml":
+                cleaned, fields = _strip_ooxml_xml(raw_item, _OOXML_APP_STRIP)
+                if fields:
+                    modified = True
+                    removed_bytes += max(0, len(raw_item) - len(cleaned)) + sum(len(f) for f in fields)
+                    for f in fields:
+                        lbl = f"app:{f}"
+                        if lbl not in removed_fields:
+                            removed_fields.append(lbl)
+                    raw_item = cleaned
+
+            new_info = zipfile.ZipInfo(filename=info.filename, date_time=(1980, 1, 1, 0, 0, 0))
+            new_info.compress_type = info.compress_type
+            new_info.external_attr = info.external_attr
+            zout.writestr(new_info, raw_item)
+
+    if not modified:
+        return data, ScrubResult(False, ftype, 0, [], status="clean")
+    return out_buf.getvalue(), ScrubResult(True, ftype, removed_bytes, removed_fields, status="scrubbed")
+
+
 def scrub_metadata_bytes(filename: str, data: bytes) -> tuple[bytes, ScrubResult]:
     """Losslessly strip EXIF/GPS/XMP/Author metadata strictly in RAM. Fails safe by returning original bytes."""
     if not data:
@@ -260,6 +362,8 @@ def scrub_metadata_bytes(filename: str, data: bytes) -> tuple[bytes, ScrubResult
             return _scrub_webp(data)
         if ext == ".pdf" or data.startswith(b"%PDF-"):
             return _scrub_pdf(data)
+        if ext in _OOXML_EXTS:
+            return _scrub_ooxml(data, ext)
     except Exception:
         return data, ScrubResult(False, "other", 0, [])
     ext_lbl = ext.lstrip(".").upper() if ext else "UNKNOWN"
@@ -271,6 +375,6 @@ def scrub_metadata_bytes(filename: str, data: bytes) -> tuple[bytes, ScrubResult
         status="unsupported_format",
         warning=(
             f"Metadata scrubber does not support {ext_lbl} files automatically "
-            "(supported: JPEG, PNG, WebP, uncompressed PDF). Any embedded metadata in this file was not stripped."
+            "(supported: JPEG, PNG, WebP, DOCX, XLSX, PPTX, uncompressed PDF). Any embedded metadata in this file was not stripped."
         ),
     )

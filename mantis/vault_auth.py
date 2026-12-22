@@ -9,7 +9,7 @@ import json
 import os
 import struct
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -312,6 +312,7 @@ def decrypt_vault_bundle(vault_path: Path, password: str) -> dict[str, Any]:
         "is_duress": is_duress,
         "duress_configured": duress_configured,
         "slot_index": slot_index,
+        "vault_version": int(doc.get("v", 1)),
         "network": doc.get("network", "devnet"),
     }
 
@@ -326,6 +327,7 @@ def setup_duress_vault(
     current_password: str,
     duress_password: str,
     decoy_pq_key_blob_b64: Optional[str] = None,
+    pq_deriver: Optional[Callable[[Keypair], Optional[str]]] = None,
 ) -> dict[str, Any]:
     """Create or replace an indistinguishable decoy vault in slot 2 using a distinct duress password."""
     if len(duress_password) < 6:
@@ -361,6 +363,11 @@ def setup_duress_vault(
         "drive_master_key": decoy_mk,
         "mnemonic": " ".join(decoy_mnemonic) if isinstance(decoy_mnemonic, (list, tuple)) else str(decoy_mnemonic).strip(),
     }
+    if decoy_pq_key_blob_b64 is None and pq_deriver is not None:
+        try:
+            decoy_pq_key_blob_b64 = pq_deriver(decoy_kp)
+        except Exception:
+            decoy_pq_key_blob_b64 = None
     if decoy_pq_key_blob_b64:
         decoy_inner["pq_key_blob_b64"] = decoy_pq_key_blob_b64
 
