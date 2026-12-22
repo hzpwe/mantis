@@ -962,13 +962,17 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   box-shadow: inset 0 1px 0 var(--inset-hi), 0 24px 70px rgba(0,0,0,.55); animation: modalPop .22s var(--ease-spring); max-height: calc(100vh - 40px); overflow: auto; }
 .ob-opsec { border: 1px solid rgba(196,154,74,.55); background: rgba(196,154,74,.12); color: #E8D7A8; border-radius: 10px; padding: 12px 14px; font-size: 12.5px; line-height: 1.5; }
 .ob-opsec b { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; color: #F4B728; margin-bottom: 6px; }
+.ob-net { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ob-net-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surf-row); }
+.ob-net-card b { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; color: var(--accent-hi); margin-bottom: 4px; }
+.ob-net-card span { display: block; font-size: 12.5px; line-height: 1.45; color: var(--text-muted); }
 .ob-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 .ob-feat { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surf-row); display: flex; flex-direction: column; gap: 8px; }
 .ob-feat h3 { margin: 0; font-size: 13.5px; }
 .ob-feat p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
 .ob-hide { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); cursor: pointer; }
 .opsec-line { margin-top: 8px; padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(196,154,74,.4); background: rgba(196,154,74,.1); color: #E8D7A8; font-family: var(--font-mono); font-size: 10px; line-height: 1.4; }
-@media (max-width: 860px) { .ob-cards { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .ob-cards, .ob-net { grid-template-columns: 1fr; } }
 .ob-head { display: flex; align-items: center; gap: 12px; }
 .ob-head img { width: 40px; height: 40px; object-fit: contain; }
 .ob-kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; color: var(--accent); }
@@ -1307,6 +1311,13 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .skem-sub,.pshield-sub{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:3px;letter-spacing:.04em}
 .skem-hd-r{display:flex;gap:6px;align-items:center}
 .skem-badge{font-family:var(--font-mono);font-size:10px;padding:4px 8px;border-radius:999px;border:1px solid var(--accent-border);color:var(--accent-hi);background:var(--accent-soft)}
+.skem-guide{margin-top:12px;border:1px solid var(--border-well);border-radius:12px;padding:10px 12px;background:rgba(0,0,0,.16)}
+.skem-guide[hidden]{display:none!important}
+.skem-guide-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.skem-guide-h b{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;color:var(--accent-hi)}
+.skem-guide ol{margin:0;padding-left:18px;display:grid;gap:6px}
+.skem-guide li{font-size:12.5px;line-height:1.45;color:var(--text-muted)}
+.skem-guide li b{color:var(--text)}
 .skem-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin-top:12px}
 .skem-col{background:rgba(0,0,0,.18);border:1px solid var(--border);border-radius:12px;padding:12px}
 .skem-k{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:var(--text-muted);display:flex;justify-content:space-between;margin-bottom:6px}
@@ -1422,8 +1433,8 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
         SHIELD
       </button>
       <div class="net-seg" id="net-toggle" role="group" aria-label="Solana Network">
-        <button class="net-seg-btn on" id="net-btn-devnet" data-net="devnet" type="button" title="Switch to Solana Devnet"><span class="net-seg-dot"></span>DEVNET</button>
-        <button class="net-seg-btn" id="net-btn-mainnet" data-net="mainnet" type="button" title="Switch to Solana Mainnet"><span class="net-seg-dot"></span>MAINNET</button>
+        <button class="net-seg-btn on" id="net-btn-devnet" data-net="devnet" type="button" title="DEVNET is a free sandbox with faucet test SOL. Ideal for trying MANTIS at zero cost; Solana devnet data is temporary and can be wiped on network resets."><span class="net-seg-dot"></span>DEVNET</button>
+        <button class="net-seg-btn" id="net-btn-mainnet" data-net="mainnet" type="button" title="MAINNET is permanent encrypted storage on Solana + Arweave using real SOL. Never fund from a KYC exchange or personal wallet."><span class="net-seg-dot"></span>MAINNET</button>
       </div>
       <button class="unmount-btn" id="btn-wipe" type="button" title="Erase your encryption key and cache from this PC now. Files stay safe on-chain">
         <span class="unmount-dot"></span><span id="unm-label">UNMOUNT &amp; WIPE</span>
@@ -1460,7 +1471,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
       </div>
       <div class="or-mid">
         <span class="or-val" id="or-used">0 B</span>
-        <span class="or-cap" id="or-cap">of 1 GB · 0.0%</span>
+        <span class="or-cap" id="or-cap">Unlimited vault · 1 GB/file</span>
       </div>
       <div class="or-bar"><div class="or-seg" id="or-seg"></div></div>
       <div class="or-ascii-bar" id="or-ascii-bar">████████<span>░░░░░░░░░░░░</span></div>
@@ -2006,7 +2017,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
       <span>SWITCH TO SOLANA MAINNET</span>
       <button class="modal-x" id="mn-x" type="button" aria-label="Close Mainnet confirmation dialog">×</button>
     </div>
-    <div class="card-sub">Mainnet transactions spend real SOL and write permanent encrypted data to Solana and Arweave. Make sure you have backed up your 12 recovery words or 3-of-5 Shamir QR kit.</div>
+    <div class="card-sub">MAINNET is permanent encrypted storage on Solana + Arweave using real SOL. DEVNET is a free sandbox with faucet test SOL; Solana devnet data is temporary and can be wiped on network resets. Make sure you have backed up your 12 recovery words or 3-of-5 Shamir QR kit.</div>
     <div class="opsec-line" id="mainnet-opsec">OPSEC WARNING: Never fund your MANTIS wallet from a KYC exchange (Binance, Coinbase, Kraken, OKX) or any personal wallet linked to your identity. On-chain transfers permanently link your vault to you. Use the free Devnet faucet for testing, or a fresh non-KYC source on Mainnet.</div>
     <div id="mn-err" class="err-txt" style="font-family:var(--font-mono);font-size:10.5px"></div>
     <div class="modal-acts">
@@ -2057,11 +2068,15 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   <div class="ob-card">
     <div class="ob-head"><img src="/assets/mantis-mascot.png" alt="MANTIS"><div><div class="ob-kicker" id="ob-count">WELCOME &amp; OPSEC BRIEFING</div><div class="ob-title" id="ob-title">Welcome to MANTIS</div></div></div>
     <div class="ob-opsec" id="ob-opsec"><b>OPSEC WARNING</b>OPSEC WARNING: Never fund your MANTIS wallet from a KYC exchange (Binance, Coinbase, Kraken, OKX) or any personal wallet linked to your identity. On-chain transfers permanently link your vault to you. Use the free Devnet faucet for testing, or a fresh non-KYC source on Mainnet.</div>
+    <div class="ob-net" id="ob-net">
+      <div class="ob-net-card"><b>DEVNET (Free Sandbox)</b><span>Uses free test SOL from the faucet — ideal for trying MANTIS at zero cost; Solana devnet data is temporary and can be wiped on network resets.</span></div>
+      <div class="ob-net-card"><b>MAINNET (Permanent Storage)</b><span>Real permanent encrypted storage on Solana + Arweave using real SOL — never fund from a KYC exchange or personal wallet.</span></div>
+    </div>
     <div class="ob-cards">
       <div class="ob-feat">
         <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
         <h3>Encrypted Drive M:\</h3>
-        <p>Store any file (photos, audio, video, docs, archives) up to <b>1 GB</b> in Hybrid mode, encrypted locally before it leaves your PC.</p>
+        <p>Drive M:\ capacity is <b>unlimited</b> — store as many files as you want. Each Hybrid file can be up to <b>1 GB</b>, encrypted locally in chunks before it leaves your PC. Pure on-chain mode and <b>.skem</b> envelopes stay capped at 25 MB per file.</p>
       </div>
       <div class="ob-feat">
         <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 9.8-4.6-1.2-8-5-8-9.8V5.5z"/></svg></div>
@@ -2556,13 +2571,14 @@ function renderStatus(){
   if($("priv-rpc-net")) $("priv-rpc-net").textContent = net.toUpperCase();
 
   var used = st.total_bytes || 0;
-  var lim = st.upload_limit_bytes || 1073741824;
-  var pct = Math.min(100, (used / lim) * 100);
+  var fileCount = (st.files && st.files.length) || 0;
   $("or-used").textContent = fmtB(used);
-  var capLabel = lim >= 1073741824 ? "1 GB" : (Math.round(lim / 1048576) + " MB");
-  $("or-cap").textContent = "of " + capLabel + " · " + pct.toFixed(1) + "%";
-  $("or-seg").style.width = Math.max(2, pct).toFixed(1) + "%";
-  var blocks = Math.max(1, Math.min(20, Math.round(pct / 5)));
+  $("or-cap").textContent = (st.storage_mode === "inline")
+    ? "Unlimited vault · 25 MB/file"
+    : "Unlimited vault · 1 GB/file";
+  var fill = fileCount ? Math.min(100, 12 + fileCount * 6) : 2;
+  $("or-seg").style.width = fill.toFixed(1) + "%";
+  var blocks = Math.max(1, Math.min(20, Math.round(fill / 5)));
   $("or-ascii-bar").innerHTML = "█".repeat(blocks) + "<span>" + "░".repeat(20 - blocks) + "</span>";
   $("or-count").textContent = (st.files ? st.files.length : 0) + " encrypted objects" + (st.syncing ? " · syncing…" : "");
   var usd = st.sol_usd_price ? (" · $" + (st.balance_sol * st.sol_usd_price).toFixed(2)) : "";
@@ -4220,8 +4236,20 @@ function mantisFillLoaders(root){
       </div>
       <div class="skem-hd-r">
         <span class="skem-badge" id="skem-helper-badge">PQ-HELPER 0.4.1</span>
+        <button class="mx-btn" id="skem-guide-toggle" type="button" title="Show or hide the Zcash × StealthKEM quick-start guide" aria-label="Toggle Zcash StealthKEM guide">?</button>
         <button class="mx-btn" id="skem-close" type="button">ESC ×</button>
       </div>
+    </div>
+    <div class="skem-guide" id="skem-guide">
+      <div class="skem-guide-h">
+        <b>HOW ZCASH × STEALTHKEM WORKS (3 STEPS)</b>
+        <button class="kcap" id="skem-guide-hide" type="button">Hide guide</button>
+      </div>
+      <ol>
+        <li><b>1. Receive privately:</b> Click <b>+ Mint</b> and give that one-time address to a sender. <b>Never share your Root Viewing Key</b> — that's your private mailbox key.</li>
+        <li><b>2. Seal &amp; send:</b> Pick any file (optional), optionally enter a Zcash <b>u1...</b> address + ZEC amount to create a scannable <b>Zashi</b> QR code, then click <b>Seal</b> &amp; <b>Download .skem</b> to send via Telegram, email, or Drive.</li>
+        <li><b>3. Open an envelope:</b> Drop or select any <b>.skem</b> file under <b>Unseal</b> on the left — MANTIS decrypts it locally with your key.</li>
+      </ol>
     </div>
     <div class="skem-grid">
       <div class="skem-col">
@@ -4422,9 +4450,16 @@ function mantisFillLoaders(root){
     }
     return btoa(s);
   }
+  function skemGuideHidden(){
+    try { return !!localStorage.getItem("mantis_skem_guide_hidden_v041"); } catch(e){ return false; }
+  }
+  function setSkemGuide(show){
+    if(el("skem-guide")) el("skem-guide").hidden = !show;
+  }
   function openSkem(){
     el("skem-scrim").classList.add("on");
     el("skem-scrim").setAttribute("aria-hidden","false");
+    setSkemGuide(!skemGuideHidden());
     refreshSkem();
     refreshZip();
   }
@@ -4508,6 +4543,16 @@ function mantisFillLoaders(root){
     }catch(e){ el("skem-msg").textContent = String(e); }
   }
   if(el("btn-stealthkem")) el("btn-stealthkem").onclick = openSkem;
+  if(el("skem-guide-hide")) el("skem-guide-hide").onclick = function(){
+    try { localStorage.setItem("mantis_skem_guide_hidden_v041", "1"); } catch(e){}
+    setSkemGuide(false);
+  };
+  if(el("skem-guide-toggle")) el("skem-guide-toggle").onclick = function(){
+    var show = !!(el("skem-guide") && el("skem-guide").hidden);
+    if(show){ try { localStorage.removeItem("mantis_skem_guide_hidden_v041"); } catch(e){} }
+    else { try { localStorage.setItem("mantis_skem_guide_hidden_v041", "1"); } catch(e){} }
+    setSkemGuide(show);
+  };
   if(el("skem-close")) el("skem-close").onclick = closeSkem;
   if(el("skem-scrim")) el("skem-scrim").onclick = function(ev){ if(ev.target === el("skem-scrim")) closeSkem(); };
   if(el("btn-pshield-v04")) el("btn-pshield-v04").onclick = openShield;

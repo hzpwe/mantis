@@ -194,6 +194,9 @@ def test_pricing_hybrid_vs_inline() -> None:
     assert est_big["arweave_lamports"] == 210_000
     assert est_big["hard_limit_mb"] == 1024
     assert est_big["blocked"] is False
+    html = (Path(__file__).resolve().parents[1] / "mantis" / "panel.html").read_text(encoding="utf-8")
+    assert "Unlimited vault · 1 GB/file" in html
+    assert "of 1 GB" not in html
 
     est_forced_inline = estimate_upload("photo.jpg", 30 * 1024 * 1024, storage_mode="inline", sol_usd_price=100.0)
     assert est_forced_inline["storage"] == "inline"

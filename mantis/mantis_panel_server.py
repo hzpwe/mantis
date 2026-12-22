@@ -811,6 +811,8 @@ class MantisPanelServer:
             "storage_mode": self.drive.storage_mode,
             "hybrid_threshold_kb": max(1, self.drive.hybrid_threshold_bytes // 1024),
             "upload_limit_bytes": (HYBRID_UPLOAD_LIMIT_BYTES if self.drive.storage_mode != "inline" else UPLOAD_LIMIT_BYTES),
+            "per_file_limit_bytes": (HYBRID_UPLOAD_LIMIT_BYTES if self.drive.storage_mode != "inline" else UPLOAD_LIMIT_BYTES),
+            "vault_unlimited": True,
             "latest_pq_sig_tx": next((sn.get("pq_sig_tx") for sn in self.drive.list_snapshots() if sn.get("pq_sig_tx")), None),
             "latest_manifest_sig": next((sn.get("manifest_sig") for sn in self.drive.list_snapshots()), None),
         }

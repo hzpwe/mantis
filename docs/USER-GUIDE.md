@@ -65,4 +65,10 @@ After you unlock the vault, click **ZCASH · STEALTH** on the top bar. MANTIS lo
 
 ## 5. Devnet vs Mainnet & Why Uploads Cost ~0.001 SOL
 
-**Devnet** is a free practice network where you can click **"Get Free SOL"** inside MANTIS to test uploading, sharing, and restoring files without spending a cent of real money. **Mainnet** is the permanent real network where your encrypted files live forever, and uploading a file costs a tiny network fee (typically around **0.001 SOL**, a fraction of a dollar) paid directly to the Solana and Arweave networks to store your encrypted data — MANTIS itself takes zero fees. Start on Devnet until you feel comfortable, then switch the top toggle to Mainnet whenever you are ready to store real files.
+**DEVNET (Free Sandbox)** uses free test SOL from the faucet — ideal for trying MANTIS at zero cost. Solana devnet data is temporary and can be wiped on network resets. Click **"Get Free SOL"** inside MANTIS to test uploading, sharing, and restoring files without spending real money.
+
+**MAINNET (Permanent Storage)** is real permanent encrypted storage on Solana + Arweave using real SOL. Never fund a Mainnet wallet from a KYC exchange or a personal wallet linked to your identity. Uploading a file costs a tiny network fee (typically around **0.001 SOL**) paid directly to Solana and Arweave — MANTIS itself takes zero fees.
+
+Drive M:\ vault capacity is **unlimited**: you can store as many files as you want. In Hybrid mode each individual file can be up to **1 GB**, encrypted in 256 KiB chunks so large files do not need extra full copies in RAM. Pure on-chain mode and `.skem` envelopes stay capped at **25 MB per file**.
+
+Start on Devnet until you feel comfortable, then switch the top toggle to Mainnet whenever you are ready to store real files.

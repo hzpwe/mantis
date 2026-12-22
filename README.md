@@ -60,14 +60,17 @@ build-tauri-windows.bat
 
 ---
 
-### Option 3 — Prebuilt Windows Release Installer
+### Option 3 — Prebuilt Release Installers
 
 **[⬇ Latest release](https://github.com/hzpwe/mantis/releases/latest)**
 
 | File | What it is |
 |---|---|
-| `MANTIS_0.4.1_x64-setup.exe` | NSIS installer (with bundled Tor Expert Bundle) |
-| `MANTIS_0.4.1_x64_en-US.msi` | MSI package (for managed installs) |
+| `MANTIS_0.4.1_x64-setup.exe` | Windows NSIS installer (with bundled Tor Expert Bundle) |
+| `MANTIS_0.4.1_x64_en-US.msi` | Windows MSI package (for managed installs) |
+| `MANTIS_0.4.1_aarch64.dmg` / `MANTIS_0.4.1_x64.dmg` | macOS disk image |
+| `MANTIS_0.4.1_amd64.AppImage` | Linux portable AppImage |
+| `MANTIS_0.4.1_amd64.deb` | Linux Debian/Ubuntu package |
 | `SHA256SUMS.txt` | SHA-256 checksums |
 
 Verify before running:
@@ -120,7 +123,7 @@ flowchart LR
 | **UI & Onboarding** | Clean 6-tab Studio Deck interface (`FILES`, `TIME MACHINE`, `SHARE`, `3-OF-5 QR`, `SECURITY`, `SETTINGS`) with 8 hardware themes (**Olive** default, Mono, Bone, Titan, Sand, Oxblood, ASCII, Zcash Gold), a first-run Welcome & OPSEC briefing, and a 7-step interactive Spotlight Tour. Outfit and JetBrains Mono fonts ship locally — zero external UI requests. |
 | **Fast Sync** | Inline SPL-Memo decoding + JSON-RPC batching + primary-first two-phase sync loads your encrypted file list in ~1–2 seconds after unlock or `DEVNET ↔ MAINNET` switch. |
 | **Encryption** | AES-256-GCM on every file *before* it leaves your PC. Vault key is protected with `scrypt` + AES-256-GCM and backed by a BIP-39 12-word seed. |
-| **Storage** | Hybrid routing: small objects go on-chain on Solana, large ones go to Arweave via Irys. Up to 25 MB on-chain only, 1 GB in hybrid mode. Live SOL/USD cost preview before each upload. |
+| **Storage** | Drive M:\ vault capacity is unlimited — store as many files as you want. Hybrid mode accepts up to **1 GB per file** with chunked streaming; pure on-chain mode and `.skem` envelopes stay capped at 25 MB per file. Live SOL/USD cost preview before each upload. |
 | **Post-quantum integrity** | The SHA-256 file manifest is signed with **Falcon-512** by the Rust `pq-helper` (`fn-dsa` crate, [hzpwe/solana-pq-wire](https://github.com/hzpwe/solana-pq-wire)). |
 | **Recovery** | 3-of-5 Shamir QR Recovery Kit: any 3 of 5 shards restore your vault. **Scan QR Image** reads a shard from a photo fully offline (bundled `jsQR`, no webcam, no internet). A dry-run verifier checks shards without touching your vault. |
 | **Sharing** | Encrypted wallet-to-wallet file sharing (Ed25519 → X25519 key agreement). Only the recipient's key can open a share. |

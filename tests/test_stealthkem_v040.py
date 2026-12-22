@@ -167,6 +167,10 @@ def test_panel_exposes_v04_modals_and_endpoints():
     assert "vault_blueprint.pdf" not in html
     assert "STEP 01" in html and "STEP 02" in html and "STEP 03" in html
     assert "UNSEAL .SKEM ENVELOPE" in html
+    assert "HOW ZCASH × STEALTHKEM WORKS (3 STEPS)" in html
+    assert 'id="skem-guide-hide"' in html
+    assert 'id="skem-guide-toggle"' in html
+    assert 'localStorage.setItem("mantis_skem_guide_hidden_v041", "1")' in html
     server = (ROOT / "mantis" / "mantis_panel_server.py").read_text(encoding="utf-8")
     for path in (
         "/api/stealth/status",

@@ -140,7 +140,7 @@ def estimate_upload(
             requires_confirmation = True
             blocked = True
             message = (
-                f"File size ({raw_bytes / (1024*1024):.1f} MB) exceeds the 1 GB Hybrid Storage cap. "
+                f"File size ({raw_bytes / (1024*1024):.1f} MB) exceeds the 1 GB per-file Hybrid limit. "
                 f"Estimated cost: ~{total_sol:.5f} SOL (~$" + usd_2 + ")."
             )
         elif raw_bytes > HYBRID_WARN_THRESHOLD_BYTES:
