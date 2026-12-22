@@ -35,6 +35,34 @@ fn kill_process_tree(child: &mut Child) {
     let _ = child.wait();
 }
 
+/// Kill any orphaned sidecar / Tor processes by image name (Windows only).
+fn kill_orphan_processes() {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        for im in ["mantis-backend.exe", "mantis-backend-x86_64-pc-windows-msvc.exe", "tor.exe"] {
+            let _ = Command::new("taskkill")
+                .args(["/F", "/T", "/IM", im])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .creation_flags(CREATE_NO_WINDOW)
+                .status();
+        }
+    }
+}
+
+const TRAY_ID: &str = "mantis-tray";
+
+/// Hide and remove the tray icon so no ghost icon stays after quit.
+fn remove_tray(app: &AppHandle) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        let _ = tray.set_visible(false);
+    }
+    let _ = app.remove_tray_by_id(TRAY_ID);
+}
+
 impl BackendState {
     fn wipe_and_kill_child(&self) {
         trigger_wipe_on_exit_api(self.port, &self.api_token);
@@ -43,6 +71,7 @@ impl BackendState {
                 kill_process_tree(&mut c);
             }
         }
+        kill_orphan_processes();
         clear_webview2_cache();
     }
 }
@@ -273,7 +302,7 @@ pub fn run() {
             let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_i, &wipe_i, &quit_i])?;
 
-            let mut tray_builder = TrayIconBuilder::new()
+            let mut tray_builder = TrayIconBuilder::with_id(TRAY_ID)
                 .menu(&menu)
                 .tooltip("MANTIS — Zero-Trace Virtual Drive")
                 .on_menu_event(move |app, event| match event.id.as_ref() {
@@ -286,6 +315,7 @@ pub fn run() {
                         show_main_window(app);
                     }
                     "quit" => {
+                        remove_tray(app);
                         app.state::<BackendState>().wipe_and_kill_child();
                         app.exit(0);
                     }
@@ -329,14 +359,16 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building MANTIS Tauri application");
 
-    app.run(move |_app_handle, event| {
+    app.run(move |app_handle, event| {
         if let RunEvent::Exit = event {
+            remove_tray(app_handle);
             trigger_wipe_on_exit_api(port, &token_for_exit);
             if let Ok(mut guard) = child_for_exit.lock() {
                 if let Some(mut c) = guard.take() {
                     kill_process_tree(&mut c);
                 }
             }
+            kill_orphan_processes();
             clear_webview2_cache();
         }
     });

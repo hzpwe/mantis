@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "MANTIS \u2014 Zero-Trace Virtual Drive",
+        "title": "MANTIS — Zero-Trace Virtual Drive",
         "width": 1280,
         "height": 820,
         "minWidth": 1024,
@@ -45,6 +45,9 @@
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installerHooks": "nsis/hooks.nsh"
       }
     },
     "resources": [
