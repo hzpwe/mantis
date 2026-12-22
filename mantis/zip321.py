@@ -8,6 +8,7 @@ from typing import Any, Optional
 from urllib.parse import quote, unquote
 
 _BECH32 = set("qpzry9x8gf2tvdw0s3jn54khce6mua7l")
+_BASE58 = set("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz")
 _AMOUNT_RE = re.compile(r"^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,8})?$")
 _ADDR_RE = re.compile(r"^[A-Za-z0-9]+$")
 
@@ -42,6 +43,26 @@ def validate_unified_address(address: str) -> str:
     return addr
 
 
+def validate_transparent_address(address: str) -> str:
+    addr = (address or "").strip()
+    if not addr.startswith("t1"):
+        raise Zip321Error("Zcash transparent address must start with t1")
+    if len(addr) != 35:
+        raise Zip321Error("Zcash transparent address length is invalid")
+    if any(ch not in _BASE58 for ch in addr):
+        raise Zip321Error("Zcash transparent address contains invalid Base58 characters")
+    return addr
+
+
+def validate_zcash_address(address: str) -> str:
+    addr = (address or "").strip()
+    if addr.startswith("u1"):
+        return validate_unified_address(addr)
+    if addr.startswith("t1"):
+        return validate_transparent_address(addr)
+    raise Zip321Error("Zcash address must start with u1 or t1")
+
+
 def validate_amount(amount: Optional[str]) -> Optional[str]:
     if amount is None:
         return None
@@ -63,7 +84,7 @@ def build_zip321_uri(
     memo: Optional[str] = None,
     message: Optional[str] = None,
 ) -> str:
-    ua = validate_unified_address(address)
+    ua = validate_zcash_address(address)
     amt = validate_amount(amount)
     params: list[str] = []
     if amt is not None:
@@ -143,8 +164,8 @@ def parse_zip321_uri(uri: str) -> dict[str, Any]:
     for idx, slot in payments.items():
         if "address" not in slot:
             raise Zip321Error("payment parameter is missing a matching address")
-        if idx == "" and slot["address"].startswith("u1"):
-            validate_unified_address(slot["address"])
+        if idx == "" and (slot["address"].startswith("u1") or slot["address"].startswith("t1")):
+            validate_zcash_address(slot["address"])
     primary = payments.get("", next(iter(payments.values())))
     return {
         "uri": text,

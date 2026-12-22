@@ -1231,17 +1231,24 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 #mx-tip.below::after{bottom:auto;top:-5px;border-right:none;border-bottom:none;border-left:1px solid var(--accent-hi,#A8C587);border-top:1px solid var(--accent-hi,#A8C587)}
 @media (max-width:860px){.sec-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* ===== MANTIS v0.4 StealthKEM × Zcash + Privacy Shield modal ===== */
+/* ===== MANTIS v0.4.1 StealthKEM × Zcash + Privacy Shield modal ===== */
+.zcash-gold{color:#F4B728}
+.zcash-mark{width:16px;height:16px;display:block;flex-shrink:0;color:#F4B728}
+.zcash-mark.lg{width:28px;height:28px}
 .skem-entry{height:32px;padding:0 10px;border-radius:9px;background:var(--surf-well);border:1px solid var(--border-well);color:var(--accent-hi,var(--text));font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;cursor:pointer}
+.zcash-entry{display:inline-flex;align-items:center;gap:7px;padding:0 11px 0 8px;border-color:rgba(244,183,40,.48);background:linear-gradient(180deg,rgba(244,183,40,.16),rgba(122,155,87,.12));color:#F4B728;box-shadow:inset 0 1px 0 rgba(244,183,40,.18)}
+.zcash-entry:hover{border-color:#F4B728;color:#F4B728}
 #skem-scrim,#pshield-scrim{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(5,7,5,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 #skem-scrim.on,#pshield-scrim.on{display:flex}
-.skem-card,.pshield-card{width:min(980px,96vw);max-height:calc(100vh - 40px);overflow:auto;border-radius:18px;background:linear-gradient(180deg,var(--surf-bar),var(--surf-well));border:1px solid var(--border-bar);box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 var(--inset-hi);color:var(--text);padding:16px 18px 12px}
+.skem-card,.pshield-card{width:min(1080px,96vw);max-height:calc(100vh - 40px);overflow:auto;border-radius:18px;background:linear-gradient(180deg,var(--surf-bar),var(--surf-well));border:1px solid var(--border-bar);box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 var(--inset-hi);color:var(--text);padding:16px 18px 12px}
+.pshield-card{width:min(980px,96vw)}
 .skem-hd,.pshield-hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding-bottom:10px;border-bottom:1px solid var(--border-well)}
+.skem-ttl-row{display:flex;align-items:center;gap:10px}
 .skem-ttl,.pshield-ttl{font-family:var(--font-mono);font-weight:800;letter-spacing:.12em;font-size:15px}
 .skem-sub,.pshield-sub{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:3px;letter-spacing:.04em}
 .skem-hd-r{display:flex;gap:6px;align-items:center}
 .skem-badge{font-family:var(--font-mono);font-size:10px;padding:4px 8px;border-radius:999px;border:1px solid var(--accent-border);color:var(--accent-hi);background:var(--accent-soft)}
-.skem-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.skem-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin-top:12px}
 .skem-col{background:rgba(0,0,0,.18);border:1px solid var(--border);border-radius:12px;padding:12px}
 .skem-k{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:var(--text-muted);display:flex;justify-content:space-between;margin-bottom:6px}
 .skem-k b{color:var(--accent-hi);font-weight:700}
@@ -1255,14 +1262,32 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .skem-bar i{display:block;height:100%;width:25%;background:var(--accent)}
 .skem-inp{width:100%;box-sizing:border-box;background:var(--surf-oled);border:1px solid var(--border-well);color:var(--text);border-radius:8px;padding:8px 10px;font-family:var(--font-mono);font-size:11px}
 .skem-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.skem-qr{display:flex;gap:12px;align-items:center;margin-top:10px}
-.skem-qrbox{width:132px;height:132px;background:#fff;border-radius:8px;padding:6px;box-sizing:border-box}
+.skem-qr{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
+.skem-qrbox{width:132px;height:132px;background:#fff;border-radius:8px;padding:6px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
 .skem-qrbox svg{width:100%;height:100%;display:block}
+.skem-qr-empty{width:132px;min-height:132px;border-radius:8px;border:1px dashed var(--border-well);background:var(--surf-oled);color:var(--text-muted);font-family:var(--font-mono);font-size:10px;line-height:1.35;padding:10px;box-sizing:border-box;display:flex;align-items:center;text-align:center}
 .skem-acts{display:flex;flex-direction:column;gap:8px;flex:1}
 .skem-seal{height:36px;border:none;border-radius:9px;background:linear-gradient(180deg,var(--accent-btn-top),var(--accent-btn-bot));color:var(--accent-btn-txt);font-family:var(--font-mono);font-weight:800;cursor:pointer}
 .skem-open{height:34px;border-radius:9px;border:1px solid var(--border-well);background:var(--surf-well);color:var(--text);font-family:var(--font-mono);font-weight:700;cursor:pointer}
 .skem-uri{margin-top:8px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);word-break:break-all}
 .skem-ft,.pshield-ft{display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid var(--border-well);font-family:var(--font-mono);font-size:10px;color:var(--text-muted)}
+.skem-step{border:1px solid var(--border-well);border-radius:10px;padding:10px;margin-top:8px;background:rgba(0,0,0,.12)}
+.skem-step-h{font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;color:#F4B728;font-weight:800;margin-bottom:8px}
+.skem-drop{border:1px dashed rgba(244,183,40,.42);border-radius:9px;padding:12px;background:var(--surf-oled);text-align:center}
+.skem-drop.drag{border-color:#F4B728;background:rgba(244,183,40,.08)}
+.skem-file-meta{font-family:var(--font-mono);font-size:11px;color:var(--text);margin-top:8px}
+.skem-file-acts{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.skem-amt-wrap{display:flex;align-items:center;gap:6px}
+.skem-zec{font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.08em;padding:6px 8px;border-radius:7px;border:1px solid rgba(244,183,40,.4);color:#F4B728;background:rgba(244,183,40,.1)}
+.skem-help{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:6px;line-height:1.35}
+.skem-qr-cap{display:flex;align-items:center;gap:6px;margin-top:6px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted)}
+.skem-banner{display:none;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(244,183,40,.4);background:rgba(244,183,40,.1);color:#F4B728;font-family:var(--font-mono);font-size:10px;line-height:1.4}
+.skem-banner.on{display:block}
+.skem-linkish{background:none;border:none;color:var(--accent-hi);font-family:var(--font-mono);font-size:10px;cursor:pointer;text-decoration:underline;padding:0}
+.skem-unseal{margin-top:12px;padding-top:10px;border-top:1px solid var(--border-well)}
+.skem-unseal-meta{margin-top:8px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);line-height:1.4}
+.skem-dl{height:34px;border-radius:9px;border:1px solid rgba(244,183,40,.4);background:rgba(244,183,40,.1);color:#F4B728;font-family:var(--font-mono);font-weight:700;cursor:pointer}
+.skem-dl:disabled,.skem-open:disabled,.skem-seal:disabled{opacity:.45;cursor:not-allowed}
 .pshield-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
 .pshield-tile{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surf-row)}
 .pshield-tile b{display:block;font-size:12px}
@@ -1324,7 +1349,10 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 9.8-4.6-1.2-8-5-8-9.8V5.5z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></svg>
       </button>
       <button class="tor-pill" id="btn-tor-pill" type="button" title="Tor status. Click to open the Security tab"><span class="tor-pill-dot"></span>TOR</button>
-      <button class="skem-entry" id="btn-stealthkem" type="button" title="Open StealthKEM × Zcash post-quantum payment envelopes">STEALTHKEM</button>
+      <button class="skem-entry zcash-entry" id="btn-stealthkem" type="button" title="Send &amp; receive post-quantum Zcash StealthKEM envelopes and shielded payment QR codes" aria-label="Zcash StealthKEM">
+        <svg class="zcash-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="none" stroke="currentColor" stroke-width="2.1"/><path fill="currentColor" d="M9.6 9.15h12.8v2.45h-7.05l7.2 8.85H9.6v-2.45h7.05L9.6 9.15z"/><rect x="14.85" y="5.15" width="2.3" height="4.35" rx=".4" fill="currentColor"/><rect x="14.85" y="22.5" width="2.3" height="4.35" rx=".4" fill="currentColor"/></svg>
+        <span>ZCASH · STEALTH</span>
+      </button>
       <button class="skem-entry" id="btn-pshield-v04" type="button" title="Open Privacy Shield v0.4">SHIELD v0.4</button>
       <div class="net-seg" id="net-toggle" role="group" aria-label="Solana Network">
         <button class="net-seg-btn on" id="net-btn-devnet" data-net="devnet" type="button" title="Switch to Solana Devnet"><span class="net-seg-dot"></span>DEVNET</button>
@@ -4094,18 +4122,21 @@ function mantisFillLoaders(root){
 <div id="skem-scrim" aria-hidden="true">
   <div class="skem-card" role="dialog" aria-modal="true" aria-labelledby="skem-ttl">
     <div class="skem-hd">
-      <div>
-        <div class="skem-ttl" id="skem-ttl">STEALTHKEM × ZCASH</div>
-        <div class="skem-sub">ANTHROPIC 000012 · DIVERSIFIED ML-KEM-1024 · 1,584 B</div>
+      <div class="skem-ttl-row">
+        <svg class="zcash-mark lg" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="none" stroke="currentColor" stroke-width="2.1"/><path fill="currentColor" d="M9.6 9.15h12.8v2.45h-7.05l7.2 8.85H9.6v-2.45h7.05L9.6 9.15z"/><rect x="14.85" y="5.15" width="2.3" height="4.35" rx=".4" fill="currentColor"/><rect x="14.85" y="22.5" width="2.3" height="4.35" rx=".4" fill="currentColor"/></svg>
+        <div>
+          <div class="skem-ttl" id="skem-ttl">ZCASH × STEALTHKEM</div>
+          <div class="skem-sub">STEALTHKEM × ZCASH · DIVERSIFIED ML-KEM-1024 · 1,584 B</div>
+        </div>
       </div>
       <div class="skem-hd-r">
-        <span class="skem-badge" id="skem-helper-badge">PQ-HELPER 0.4.0</span>
+        <span class="skem-badge" id="skem-helper-badge">PQ-HELPER 0.4.1</span>
         <button class="mx-btn" id="skem-close" type="button">ESC ×</button>
       </div>
     </div>
     <div class="skem-grid">
       <div class="skem-col">
-        <div class="skem-k"><span>UNLINKABLE POST-QUANTUM IDENTITY</span><b>B1</b></div>
+        <div class="skem-k"><span>YOUR STEALTH IDENTITY &amp; INBOX</span><b>B1</b></div>
         <div class="skem-k"><span>ROOT VIEWING KEY</span><b>NEVER SHARED</b></div>
         <div class="skem-key"><span id="skem-vk">skvk1 •••• •••• •••• •••• ----</span><button class="kcap" id="skem-copy" type="button">COPY</button><button class="kcap" id="skem-rotate" type="button">ROTATE</button></div>
         <button class="skem-mint" id="skem-mint" type="button">+ MINT UNLINKABLE 1,584 B ADDRESS</button>
@@ -4117,23 +4148,61 @@ function mantisFillLoaders(root){
           <div class="skem-bar"><i id="skem-scan-fill"></i></div>
           <button class="kcap" id="skem-scan" type="button" style="margin-top:8px">Run Trial Scan</button>
         </div>
+        <div class="skem-unseal">
+          <div class="skem-k"><span>UNSEAL .SKEM ENVELOPE</span><b>LOCAL</b></div>
+          <input type="file" id="skem-unseal-input" accept=".skem,application/json,application/octet-stream" hidden>
+          <button class="skem-open" id="skem-unseal" type="button" style="width:100%">UNSEAL .SKEM ENVELOPE</button>
+          <div class="skem-unseal-meta" id="skem-unseal-meta">Pick a .skem file sealed to one of your minted addresses. MANTIS verifies ML-KEM-1024 and the AEAD tag locally.</div>
+          <button class="skem-dl" id="skem-save-plain" type="button" style="width:100%;margin-top:8px" disabled>SAVE DECRYPTED FILE</button>
+        </div>
       </div>
       <div class="skem-col">
-        <div class="skem-k"><span>ZCASH SHIELDED PAYMENT ENVELOPE</span><b>ZIP-321</b></div>
-        <div class="skem-k"><span>ZCASH UNIFIED ADDRESS</span></div>
-        <input class="skem-inp" id="skem-ua" value="u1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" spellcheck="false" aria-label="Zcash Unified Address">
-        <div class="skem-two">
-          <div><div class="skem-k"><span>AMOUNT</span></div><input class="skem-inp" id="skem-amt" value="0.25" aria-label="Amount in ZEC"><div class="skem-sub">ZEC</div></div>
-          <div><div class="skem-k"><span>OPTIONAL ENCRYPTED ATTACHMENT</span></div><input class="skem-inp" id="skem-file" value="vault_blueprint.pdf · 4.2 MB" aria-label="Optional encrypted attachment reference"></div>
-        </div>
-        <div class="skem-qr">
-          <div class="skem-qrbox" id="skem-qr" aria-label="ZIP-321 payment QR code"></div>
-          <div class="skem-acts">
-            <button class="skem-seal" id="skem-seal" type="button">SEAL IN 1,584 B ENVELOPE</button>
-            <button class="skem-open" id="skem-open-wallet" type="button">OPEN IN ZASHI / ZINGO</button>
+        <div class="skem-k"><span>CREATE &amp; SEAL ENVELOPE</span><b>ZIP-321</b></div>
+        <div class="skem-step">
+          <div class="skem-step-h">STEP 01 · ATTACH FILE (OPTIONAL)</div>
+          <input type="file" id="skem-file-input" hidden>
+          <div class="skem-drop" id="skem-drop">
+            <div class="skem-file-acts">
+              <button class="kcap" id="skem-choose-file" type="button">CHOOSE FILE</button>
+              <button class="kcap" id="skem-clear-file" type="button">CLEAR</button>
+            </div>
+            <div class="skem-file-meta" id="skem-file-meta">No file attached — payment request only</div>
+            <div class="skem-help">Drop any file here, up to 25 MB. The bytes are sealed inside the .skem envelope.</div>
           </div>
         </div>
-        <div class="skem-uri" id="skem-uri">zcash:u1…?amount=0.25</div>
+        <div class="skem-step">
+          <div class="skem-step-h">STEP 02 · ZCASH PAYMENT DETAILS (OPTIONAL)</div>
+          <div class="skem-k"><span>ZCASH ADDRESS</span></div>
+          <input class="skem-inp" id="skem-ua" value="" placeholder="Paste Zcash Unified Address (u1...)" spellcheck="false" aria-label="Zcash Unified Address">
+          <div class="skem-k" style="margin-top:8px"><span>AMOUNT</span></div>
+          <div class="skem-amt-wrap">
+            <input class="skem-inp" id="skem-amt" value="" placeholder="0.00 (optional)" aria-label="Amount in ZEC">
+            <span class="skem-zec">ZEC</span>
+          </div>
+          <div class="skem-help">Leave empty for a free encrypted drop, or enter ZEC to request payment</div>
+          <div class="skem-qr">
+            <div>
+              <div class="skem-qrbox" id="skem-qr" aria-label="ZIP-321 payment QR code"><div class="skem-qr-empty" id="skem-qr-empty">Enter a Zcash u1... address to generate a scannable Zashi QR</div></div>
+              <div class="skem-qr-cap">
+                <svg class="zcash-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="none" stroke="currentColor" stroke-width="2.1"/><path fill="currentColor" d="M9.6 9.15h12.8v2.45h-7.05l7.2 8.85H9.6v-2.45h7.05L9.6 9.15z"/><rect x="14.85" y="5.15" width="2.3" height="4.35" rx=".4" fill="currentColor"/><rect x="14.85" y="22.5" width="2.3" height="4.35" rx=".4" fill="currentColor"/></svg>
+                <span>Scan with Zashi (iOS/Android) or Zingo</span>
+              </div>
+            </div>
+            <div class="skem-acts">
+              <button class="skem-open" id="skem-open-wallet" type="button">OPEN IN ZASHI / ZINGO</button>
+              <button class="skem-linkish" id="skem-launch-uri" type="button">Launch zcash: link if a desktop wallet is installed</button>
+            </div>
+          </div>
+          <div class="skem-banner" id="skem-copy-banner">Copied Zcash payment link — scan the QR code with Zashi on your phone, or paste the link in Zingo.</div>
+          <div class="skem-uri" id="skem-uri">Payment QR appears after you enter a valid Zcash address.</div>
+        </div>
+        <div class="skem-step">
+          <div class="skem-step-h">STEP 03 · SEAL, SAVE &amp; SHARE</div>
+          <div class="skem-acts">
+            <button class="skem-seal" id="skem-seal" type="button">SEAL .SKEM ENVELOPE</button>
+            <button class="skem-dl" id="skem-download" type="button" disabled>DOWNLOAD .SKEM FILE</button>
+          </div>
+        </div>
         <div class="skem-sub" id="skem-msg"></div>
       </div>
     </div>
@@ -4179,6 +4248,87 @@ function mantisFillLoaders(root){
 (function(){
   function el(id){ return document.getElementById(id); }
   var lastUri = "";
+  var attachedFile = null;
+  var attachedBytes = null;
+  var lastSkemJson = "";
+  var lastSkemName = "mantis-envelope.skem";
+  var lastPlainName = "";
+  var lastPlainB64 = "";
+  var MAX_ATTACH = 25 * 1024 * 1024;
+  function fmtBytes(n){
+    n = Number(n || 0);
+    if(n < 1024) return n + " B";
+    if(n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    return (n / (1024 * 1024)).toFixed(1) + " MB";
+  }
+  function looksLikeZcashAddr(s){
+    s = String(s || "").trim();
+    return /^u1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{18,}$/.test(s) || /^t1[1-9A-HJ-NP-Za-km-z]{33}$/.test(s);
+  }
+  function showQrEmpty(){
+    lastUri = "";
+    if(el("skem-qr")) el("skem-qr").innerHTML = '<div class="skem-qr-empty" id="skem-qr-empty">Enter a Zcash u1... address to generate a scannable Zashi QR</div>';
+    if(el("skem-uri")) el("skem-uri").textContent = "Payment QR appears after you enter a valid Zcash address.";
+  }
+  function downloadBlob(name, blob){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  }
+  function b64ToBytes(b64){
+    var bin = atob(b64);
+    var out = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function copyTextSafe(text){
+    try{
+      if(navigator.clipboard && window.isSecureContext){
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    }catch(e){}
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch(e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function setAttached(file, bytes){
+    attachedFile = file;
+    attachedBytes = bytes;
+    if(!file){
+      el("skem-file-meta").textContent = "No file attached — payment request only";
+      return;
+    }
+    el("skem-file-meta").textContent = file.name + " · " + fmtBytes(file.size);
+  }
+  async function readFileBytes(file){
+    if(!file) return null;
+    if(file.size > MAX_ATTACH){
+      el("skem-msg").textContent = "Attachments must be 25 MB or smaller.";
+      return null;
+    }
+    var buf = await file.arrayBuffer();
+    return new Uint8Array(buf);
+  }
+  function bytesToB64(bytes){
+    var chunk = 0x8000;
+    var s = "";
+    for(var i = 0; i < bytes.length; i += chunk){
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(s);
+  }
   function openSkem(){
     el("skem-scrim").classList.add("on");
     el("skem-scrim").setAttribute("aria-hidden","false");
@@ -4229,7 +4379,7 @@ function mantisFillLoaders(root){
       var r = await skApi("/api/stealth/status");
       if(!r || !r.ok){ el("skem-msg").textContent = (r && r.error) || "Unlock the vault to use StealthKEM."; return; }
       el("skem-vk").textContent = r.viewing_key_hint || "skvk1 ••••";
-      el("skem-helper-badge").textContent = r.pq_helper_ready ? "PQ-HELPER 0.4.0" : "PQ-HELPER NOT BUILT";
+      el("skem-helper-badge").textContent = r.pq_helper_ready ? "PQ-HELPER 0.4.1" : "PQ-HELPER NOT BUILT";
       var pct = Number(r.linkability_pct || 0);
       el("skem-link").textContent = "LINKABILITY: " + pct.toFixed(3) + "%";
       var list = el("skem-list");
@@ -4243,13 +4393,22 @@ function mantisFillLoaders(root){
     }catch(e){ el("skem-msg").textContent = String(e); }
   }
   async function refreshZip(){
+    var addr = (el("skem-ua") && el("skem-ua").value || "").trim();
+    if(!addr){ showQrEmpty(); return; }
+    if(!looksLikeZcashAddr(addr)){
+      showQrEmpty();
+      if(el("skem-msg")) el("skem-msg").textContent = "Enter a valid Zcash u1 or t1 address to generate the QR code.";
+      return;
+    }
     try{
-      var r = await skApi("/api/stealth/zip321", {address: el("skem-ua").value, amount: el("skem-amt").value, memo: "skem-envelope"});
+      var r = await skApi("/api/stealth/zip321", {address: addr, amount: el("skem-amt").value, memo: "skem-envelope"});
       if(r && r.ok){
         lastUri = r.uri;
         el("skem-uri").textContent = r.uri;
         el("skem-qr").innerHTML = r.qr_svg || "";
+        if(el("skem-msg") && /valid Zcash/.test(el("skem-msg").textContent || "")) el("skem-msg").textContent = "";
       } else {
+        showQrEmpty();
         el("skem-msg").textContent = (r && r.error) || "Invalid ZIP-321 payment request";
       }
     }catch(e){ el("skem-msg").textContent = String(e); }
@@ -4281,25 +4440,112 @@ function mantisFillLoaders(root){
       el("skem-scan-fill").style.width = Math.max(8, Math.round(100 * (r.matched || 0) / Math.max(1, r.packets || 1))) + "%";
     } else el("skem-msg").textContent = (r && r.error) || "Trial scan failed";
   };
+  if(el("skem-choose-file")) el("skem-choose-file").onclick = function(){ if(el("skem-file-input")) el("skem-file-input").click(); };
+  if(el("skem-file-input")) el("skem-file-input").onchange = async function(){
+    var file = this.files && this.files[0];
+    var bytes = await readFileBytes(file);
+    if(file && !bytes){ this.value = ""; setAttached(null, null); return; }
+    setAttached(file || null, bytes);
+  };
+  if(el("skem-clear-file")) el("skem-clear-file").onclick = function(){
+    if(el("skem-file-input")) el("skem-file-input").value = "";
+    setAttached(null, null);
+  };
+  if(el("skem-drop")){
+    ["dragenter","dragover"].forEach(function(evn){
+      el("skem-drop").addEventListener(evn, function(ev){ ev.preventDefault(); el("skem-drop").classList.add("drag"); });
+    });
+    ["dragleave","drop"].forEach(function(evn){
+      el("skem-drop").addEventListener(evn, function(ev){ ev.preventDefault(); el("skem-drop").classList.remove("drag"); });
+    });
+    el("skem-drop").addEventListener("drop", async function(ev){
+      var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      var bytes = await readFileBytes(file);
+      if(file && bytes) setAttached(file, bytes);
+    });
+  }
   if(el("skem-seal")) el("skem-seal").onclick = async function(){
     var minted = await skApi("/api/stealth/status");
     if(!minted || !(minted.addresses || []).length){
       var m = await skApi("/api/stealth/mint", {});
       if(!m || !m.ok){ el("skem-msg").textContent = (m && m.error) || "Mint an address first"; return; }
     }
-    var r = await skApi("/api/stealth/seal", {address: el("skem-ua").value, amount: el("skem-amt").value, memo: "skem-envelope", attachment: el("skem-file").value, address_index: 0});
+    var body = {
+      address: (el("skem-ua").value || "").trim(),
+      amount: (el("skem-amt").value || "").trim(),
+      memo: "skem-envelope",
+      address_index: 0
+    };
+    if(attachedFile && attachedBytes){
+      body.filename = attachedFile.name;
+      body.file_b64 = bytesToB64(attachedBytes);
+      body.attachment = attachedFile.name;
+    }
+    var r = await skApi("/api/stealth/seal", body);
     if(r && r.ok){
-      lastUri = r.uri;
-      el("skem-uri").textContent = r.uri;
-      if(r.qr_svg) el("skem-qr").innerHTML = r.qr_svg;
-      el("skem-msg").textContent = "Sealed " + (r.kem_bytes || 1584) + " B StealthKEM envelope";
+      lastUri = r.uri || lastUri;
+      if(r.uri){
+        el("skem-uri").textContent = r.uri;
+        if(r.qr_svg) el("skem-qr").innerHTML = r.qr_svg;
+      }
+      lastSkemJson = r.skem_json || "";
+      lastSkemName = r.download_name || "mantis-envelope.skem";
+      if(el("skem-download")) el("skem-download").disabled = !lastSkemJson;
+      el("skem-msg").textContent = "Sealed " + (r.kem_bytes || 1584) + " B StealthKEM envelope" + (r.filename ? (" with " + r.filename) : "");
       refreshSkem();
     } else el("skem-msg").textContent = (r && r.error) || "Seal failed";
   };
-  if(el("skem-open-wallet")) el("skem-open-wallet").onclick = function(){
-    if(lastUri) window.location.href = lastUri;
+  if(el("skem-download")) el("skem-download").onclick = function(){
+    if(!lastSkemJson){ el("skem-msg").textContent = "Seal an envelope first."; return; }
+    downloadBlob(lastSkemName, new Blob([lastSkemJson], {type: "application/json"}));
   };
-  ["skem-ua","skem-amt"].forEach(function(id){ if(el(id)) el(id).addEventListener("change", refreshZip); });
+  if(el("skem-open-wallet")) el("skem-open-wallet").onclick = async function(){
+    if(!lastUri){ el("skem-msg").textContent = "Enter a Zcash address to build a payment link first."; return; }
+    var ok = await copyTextSafe(lastUri);
+    if(el("skem-copy-banner")) el("skem-copy-banner").classList.toggle("on", !!ok);
+    el("skem-msg").textContent = ok ? "Copied Zcash payment link — scan the QR code with Zashi on your phone, or paste the link in Zingo." : "Could not copy automatically. Select the zcash: URI below and copy it manually.";
+  };
+  if(el("skem-launch-uri")) el("skem-launch-uri").onclick = function(){
+    if(!lastUri){ el("skem-msg").textContent = "Enter a Zcash address to build a payment link first."; return; }
+    try { window.location.href = lastUri; } catch(e) {}
+    el("skem-msg").textContent = "Tried to open the zcash: link. If nothing happened, scan the QR with Zashi or paste the copied link in Zingo.";
+  };
+  if(el("skem-unseal")) el("skem-unseal").onclick = function(){ if(el("skem-unseal-input")) el("skem-unseal-input").click(); };
+  if(el("skem-unseal-input")) el("skem-unseal-input").onchange = async function(){
+    var file = this.files && this.files[0];
+    if(!file) return;
+    var buf = new Uint8Array(await file.arrayBuffer());
+    var body = { skem_b64: bytesToB64(buf) };
+    var r = await skApi("/api/stealth/unseal", body);
+    if(r && r.ok){
+      lastPlainName = r.filename || "";
+      lastPlainB64 = r.file_b64 || "";
+      var bits = ["Verified ML-KEM-1024 + AEAD tag"];
+      if(r.filename) bits.push(r.filename + " · " + fmtBytes(r.size || 0));
+      else bits.push("No file attached — payment request only");
+      if(r.uri) bits.push(r.uri);
+      if(r.amount) bits.push(r.amount + " ZEC");
+      el("skem-unseal-meta").textContent = bits.join(" · ");
+      if(el("skem-save-plain")) el("skem-save-plain").disabled = !lastPlainB64;
+      el("skem-msg").textContent = "Unsealed .skem envelope successfully.";
+    } else {
+      lastPlainName = "";
+      lastPlainB64 = "";
+      if(el("skem-save-plain")) el("skem-save-plain").disabled = true;
+      el("skem-unseal-meta").textContent = (r && r.error) || "Unseal failed";
+      el("skem-msg").textContent = (r && r.error) || "Unseal failed";
+    }
+    this.value = "";
+  };
+  if(el("skem-save-plain")) el("skem-save-plain").onclick = function(){
+    if(!lastPlainB64){ el("skem-msg").textContent = "Unseal a .skem envelope with an attachment first."; return; }
+    downloadBlob(lastPlainName || "mantis-attachment.bin", new Blob([b64ToBytes(lastPlainB64)]));
+  };
+  ["skem-ua","skem-amt"].forEach(function(id){
+    if(!el(id)) return;
+    el(id).addEventListener("input", refreshZip);
+    el(id).addEventListener("change", refreshZip);
+  });
   [["ps-tg-tor","tg-tor"],["ps-tg-padding","tg-padding"],["ps-tg-wipe","tg-wipe"],["ps-tg-burner","tg-burner"],["ps-tg-meta","tg-meta"]].forEach(function(pair){
     if(el(pair[0])) el(pair[0]).onclick = function(){ if(el(pair[1])) el(pair[1]).click(); setTimeout(syncShieldModal, 50); };
   });
