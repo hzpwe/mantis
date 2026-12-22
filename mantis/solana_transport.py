@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import os
 import struct
 import time
@@ -227,6 +228,35 @@ def build_transfer_transaction(
     return encode_shortvec(1) + sig + message
 
 
+
+_INLINE_MEMO_RE = re.compile(r"^\[(\d+)\] (.*)$", re.DOTALL)
+
+
+def extract_inline_memo(sig_info: dict[str, Any]) -> tuple[bool, Optional[str]]:
+    """Extract SPL Memo text directly from a getSignaturesForAddress entry.
+
+    Returns (resolved, memo_text):
+      - (True, payload) when Solana RPC returned the complete untruncated memo inline
+      - (True, None)    when Solana RPC explicitly returned memo=None / "" (no SPL Memo in tx)
+      - (False, None)   when the entry omits 'memo' (e.g. minimal mocks) or memo appears truncated
+    """
+    if "memo" not in sig_info:
+        return False, None
+    raw = sig_info.get("memo")
+    if raw is None or raw == "":
+        return True, None
+    if not isinstance(raw, str):
+        return False, None
+    m = _INLINE_MEMO_RE.match(raw)
+    if not m:
+        return False, None
+    declared_bytes = int(m.group(1))
+    payload = m.group(2)
+    if len(payload.encode("utf-8")) == declared_bytes:
+        return True, payload
+    return False, None
+
+
 class SolanaDevnetTransport:
     """Solana devnet transport backed by MANTIS-TUN multi-RPC failover."""
 
@@ -440,18 +470,9 @@ class SolanaDevnetTransport:
             raise TimeoutError(f"Timed out confirming {len(pending)} signatures: {list(pending)[:3]}")
         return list(pending)
 
-    def get_transaction_memo_and_fee(self, sig: str) -> tuple[Optional[str], int, int]:
-        res = None
-        for attempt in range(3):
-            res = self._rpc(
-                "getTransaction",
-                [sig, {"encoding": "jsonParsed", "commitment": "confirmed", "maxSupportedTransactionVersion": 0}],
-            )
-            if res is not None:
-                break
-            if attempt < 2:
-                time.sleep(0.35 * (attempt + 1))
-        if res is None:
+    @staticmethod
+    def _parse_tx_memo_and_fee(res: Optional[dict[str, Any]]) -> tuple[Optional[str], int, int]:
+        if not isinstance(res, dict):
             return None, 0, 0
         slot = int(res.get("slot", 0))
         fee = int((res.get("meta") or {}).get("fee", 0))
@@ -473,6 +494,19 @@ class SolanaDevnetTransport:
                         break
         return memo_text, fee, slot
 
+    def get_transaction_memo_and_fee(self, sig: str) -> tuple[Optional[str], int, int]:
+        res = None
+        for attempt in range(3):
+            res = self._rpc(
+                "getTransaction",
+                [sig, {"encoding": "jsonParsed", "commitment": "confirmed", "maxSupportedTransactionVersion": 0}],
+            )
+            if res is not None:
+                break
+            if attempt < 2:
+                time.sleep(0.35 * (attempt + 1))
+        return self._parse_tx_memo_and_fee(res)
+
     def fetch_memos_parallel(
         self,
         sigs: list[str],
@@ -484,25 +518,60 @@ class SolanaDevnetTransport:
             return []
         tun = getattr(self, "tun", None)
         paced = tun is not None and not getattr(tun, "has_dedicated_rpc", True)
+
+        # Fast path: JSON-RPC batching (8-16 getTransaction calls per single HTTP POST)
+        if tun is not None and hasattr(tun, "rpc_batch_call"):
+            rpc_chunk = 8 if paced else 16
+            pace_s = 0.25 if paced else 0.0
+            results: list[tuple[str, Optional[str], int, int]] = []
+            tx_opts = {"encoding": "jsonParsed", "commitment": "confirmed", "maxSupportedTransactionVersion": 0}
+            for start in range(0, len(sigs), rpc_chunk):
+                rl_before = getattr(tun, "rate_limit_hits", 0)
+                if paced and start > 0:
+                    time.sleep(pace_s)
+                chunk = sigs[start : start + rpc_chunk]
+                calls = [("getTransaction", [sig, tx_opts]) for sig in chunk]
+                raw_batch = tun.rpc_batch_call(calls)
+                batch_out: list[tuple[str, Optional[str], int, int]] = []
+                for sig, raw in zip(chunk, raw_batch):
+                    if raw is None:
+                        memo, fee, slot = self.get_transaction_memo_and_fee(sig)
+                    else:
+                        memo, fee, slot = self._parse_tx_memo_and_fee(raw)
+                    item = (sig, memo, fee, slot)
+                    results.append(item)
+                    batch_out.append(item)
+                if on_batch_cb is not None and batch_out:
+                    try:
+                        on_batch_cb(batch_out)
+                    except Exception:
+                        pass
+                if paced:
+                    if getattr(tun, "rate_limit_hits", 0) > rl_before:
+                        pace_s = min(max(pace_s, 0.4) * 2.0, 4.0)
+                    else:
+                        pace_s = max(0.25, pace_s * 0.85)
+            return results
+
         pace_s = 0.0
         if paced:
             max_workers = min(max_workers, 3)
             batch_size = min(batch_size, 25)
             pace_s = 0.65
-        results: list[Optional[tuple[str, Optional[str], int, int]]] = [None] * len(sigs)
+        results_opt: list[Optional[tuple[str, Optional[str], int, int]]] = [None] * len(sigs)
         for start in range(0, len(sigs), batch_size):
             rl_before = getattr(tun, "rate_limit_hits", 0) if tun is not None else 0
             if paced and start > 0:
                 time.sleep(pace_s)
             end = min(start + batch_size, len(sigs))
-            batch_out: list[tuple[str, Optional[str], int, int]] = []
+            batch_out = []
             with ThreadPoolExecutor(max_workers=min(max_workers, max(1, end - start))) as pool:
                 futs = {pool.submit(self.get_transaction_memo_and_fee, sigs[i]): i for i in range(start, end)}
                 for fut in as_completed(futs):
                     idx = futs[fut]
                     memo, fee, slot = fut.result()
                     item = (sigs[idx], memo, fee, slot)
-                    results[idx] = item
+                    results_opt[idx] = item
                     batch_out.append(item)
             if on_batch_cb is not None and batch_out:
                 try:
@@ -514,7 +583,33 @@ class SolanaDevnetTransport:
                     pace_s = min(pace_s * 2.0, 6.0)
                 else:
                     pace_s = max(0.65, pace_s * 0.85)
-        return [r for r in results if r is not None]
+        return [r for r in results_opt if r is not None]
+
+    def list_signatures_batch(
+        self,
+        addresses: list[str],
+        limit_total: Optional[int] = None,
+    ) -> dict[str, list[dict[str, Any]]]:
+        """Fetch getSignaturesForAddress for multiple addresses in a single JSON-RPC batch."""
+        if not addresses:
+            return {}
+        tun = getattr(self, "tun", None)
+        page_limit = 1000 if limit_total is None else min(1000, limit_total)
+        if tun is None or not hasattr(tun, "rpc_batch_call"):
+            return {addr: self.list_all_signatures(limit_total=limit_total, address=addr) for addr in addresses}
+        calls = [
+            ("getSignaturesForAddress", [addr, {"limit": page_limit, "commitment": "confirmed"}])
+            for addr in addresses
+        ]
+        raw_pages = tun.rpc_batch_call(calls)
+        out: dict[str, list[dict[str, Any]]] = {}
+        for addr, page in zip(addresses, raw_pages):
+            rows = list(page) if isinstance(page, list) else []
+            # If this address had a full page and needs pagination, fetch remaining pages
+            if len(rows) >= page_limit and (limit_total is None or len(rows) < limit_total):
+                rows = self.list_all_signatures(limit_total=limit_total, address=addr)
+            out[addr] = rows
+        return out
 
     def list_all_signatures(
         self,

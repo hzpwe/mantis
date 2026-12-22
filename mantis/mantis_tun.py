@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import random
+from concurrent.futures import ThreadPoolExecutor
 import threading
 import time
 from dataclasses import dataclass, field
@@ -140,18 +141,19 @@ class MantisTun:
         self.fee_mode = mode
         return self.fee_mode
 
-    def probe_all(self, select_best: bool = True) -> list[dict[str, Any]]:
-        """Probe every RPC node with getSlot and record RTT in ms."""
-        for node in self.nodes:
+    def probe_all(self, select_best: bool = True, timeout: float = 2.5) -> list[dict[str, Any]]:
+        """Probe every RPC node in parallel with getSlot and record RTT in ms."""
+        proxies = get_active_privacy().get_proxies_or_raise()
+        if proxies is not None:
+            self.session.trust_env = False
+
+        def _probe_one(node: RpcNode) -> None:
             t0 = time.perf_counter()
             try:
-                proxies = get_active_privacy().get_proxies_or_raise()
-                if proxies is not None:
-                    self.session.trust_env = False
                 r = self.session.post(
                     node.url,
                     json={"jsonrpc": "2.0", "id": 1, "method": "getSlot", "params": [{"commitment": "confirmed"}]},
-                    timeout=5.0,
+                    timeout=timeout,
                     proxies=proxies,
                 )
                 elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -162,7 +164,7 @@ class MantisTun:
                         node.latency_ms = elapsed_ms
                         node.last_slot = int(body["result"])
                         node.last_error = None
-                        continue
+                        return
                 node.healthy = False
                 node.latency_ms = None
                 node.last_error = f"HTTP {r.status_code}"
@@ -171,6 +173,13 @@ class MantisTun:
                 node.latency_ms = None
                 # Sanitize any accidental URL/key from exception message
                 node.last_error = type(exc).__name__
+
+        if len(self.nodes) <= 1:
+            for node in self.nodes:
+                _probe_one(node)
+        else:
+            with ThreadPoolExecutor(max_workers=min(len(self.nodes), 6)) as pool:
+                list(pool.map(_probe_one, self.nodes))
 
         if select_best:
             healthy_indices = [i for i, n in enumerate(self.nodes) if n.healthy and n.latency_ms is not None]
@@ -315,6 +324,108 @@ class MantisTun:
                     failed_reason = last_err or "timeout"
 
         raise RuntimeError(f"MANTIS-TUN: all {n_nodes} RPC nodes failed for {method} (last: {last_err})")
+
+
+    def rpc_batch_call(
+        self,
+        calls: list[tuple[str, list[Any]]],
+        retries_per_node: int = 3,
+        max_rounds: int = 3,
+    ) -> list[Any]:
+        """Execute multiple JSON-RPC calls in a single HTTP POST batch with graceful fallback to single calls."""
+        if not calls:
+            return []
+        if len(calls) == 1:
+            return [self.rpc_call(calls[0][0], calls[0][1])]
+
+        n_nodes = len(self.nodes)
+        start_idx = self.active_idx
+        payload = [
+            {"jsonrpc": "2.0", "id": i, "method": method, "params": params}
+            for i, (method, params) in enumerate(calls)
+        ]
+        backoffs = [0.8, 1.8, 3.5]
+
+        for round_idx in range(max_rounds):
+            if round_idx > 0:
+                time.sleep(backoffs[min(round_idx - 1, len(backoffs) - 1)] + random.uniform(0, 0.25))
+            for offset in range(n_nodes):
+                idx = (start_idx + offset) % n_nodes
+                node = self.nodes[idx]
+                for attempt in range(retries_per_node):
+                    t0 = time.perf_counter()
+                    try:
+                        proxies = get_active_privacy().get_proxies_or_raise()
+                        if proxies is not None:
+                            self.session.trust_env = False
+                        resp = self.session.post(node.url, json=payload, timeout=self.timeout, proxies=proxies)
+                        rtt_ms = (time.perf_counter() - t0) * 1000.0
+                        if resp.status_code == 429:
+                            node.last_error = "Rate-limited (auto-pacing)"
+                            with self._lock:
+                                self.rate_limit_hits += 1
+                            if attempt < retries_per_node - 1:
+                                ra = resp.headers.get("Retry-After")
+                                base_delay = backoffs[min(attempt, len(backoffs) - 1)]
+                                try:
+                                    wait = float(ra) if ra else base_delay + random.uniform(0, 0.3)
+                                except ValueError:
+                                    wait = base_delay + random.uniform(0, 0.3)
+                                time.sleep(min(max(wait, 0.2), 8.0))
+                                continue
+                            break
+                        if resp.status_code in (400, 405, 413, 415, 422):
+                            # Node does not support JSON-RPC batching -> fallback cleanly
+                            return [self.rpc_call(m, p) for m, p in calls]
+                        resp.raise_for_status()
+                        body = resp.json()
+                        if not isinstance(body, list):
+                            return [self.rpc_call(m, p) for m, p in calls]
+
+                        by_id: dict[int, dict[str, Any]] = {}
+                        for item in body:
+                            if isinstance(item, dict) and isinstance(item.get("id"), int):
+                                by_id[item["id"]] = item
+
+                        node.healthy = True
+                        node.latency_ms = rtt_ms
+                        node.last_error = None
+                        node.success_count += 1
+                        if offset > 0:
+                            with self._lock:
+                                self.active_idx = idx
+
+                        results: list[Any] = [None] * len(calls)
+                        retry_indices: list[int] = []
+                        for i, (m, _p) in enumerate(calls):
+                            entry = by_id.get(i)
+                            if entry is None:
+                                retry_indices.append(i)
+                                continue
+                            if "error" in entry:
+                                err_obj = entry["error"]
+                                if self._is_non_transient_rpc_error(err_obj):
+                                    raise RuntimeError(f"RPC {m} chain error: {err_obj}")
+                                if self._is_rate_limit_error(err_obj):
+                                    with self._lock:
+                                        self.rate_limit_hits += 1
+                                retry_indices.append(i)
+                                continue
+                            results[i] = entry.get("result")
+
+                        for i in retry_indices:
+                            m, p = calls[i]
+                            results[i] = self.rpc_call(m, p)
+                        return results
+                    except RuntimeError:
+                        raise
+                    except TorProxyUnavailableError:
+                        raise
+                    except Exception:
+                        if attempt < retries_per_node - 1:
+                            time.sleep(0.15)
+        # Final graceful fallback to individual calls
+        return [self.rpc_call(m, p) for m, p in calls]
 
     def status_dict(self) -> dict[str, Any]:
         healthy_count = sum(1 for n in self.nodes if n.healthy)
