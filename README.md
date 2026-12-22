@@ -4,7 +4,7 @@
 
 <p align="center"><a href="https://mantis-drive.vercel.app"><b>Website: mantis-drive.vercel.app</b></a></p>
 
-<p align="center"><b>Status: Experimental / Open-Source Beta</b> — internally audited and tested (77 automated tests), not yet audited by a third-party security firm.</p>
+<p align="center"><b>Status: Experimental / Open-Source Beta</b> — internally audited and tested (90+ automated tests), not yet audited by a third-party security firm.</p>
 
 <p align="center"><b>⚠ No official token.</b> MANTIS has no coin, no token and no airdrop. Anything claiming otherwise is a scam.</p>
 
@@ -35,6 +35,21 @@ The installers are built by GitHub Actions from this repo and are not code-signe
 MANTIS encrypts your files on your own PC, then stores them on Solana (small files, directly on-chain) or on Arweave via Irys (larger files). Every change to your file list is signed with a **Falcon-512 post-quantum signature**. The desktop app is a self-contained encrypted file manager. Downloaded files are decrypted into `Downloads\MANTIS`, and **no WinFsp is required**.
 
 It runs on **Solana Devnet by default** (free test SOL, no real money).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph PC["Your PC (RAM-Only · Zero Disk Trace)"]
+        A["Metadata Scrubber<br/>(EXIF/GPS/Office/PDF)"] --> B["File-Size Padding<br/>(64 KiB – 256 MiB)"]
+        B --> C["AES-256-GCM<br/>+ Falcon-512 Manifest Sig"]
+    end
+
+    C --> D["Bundled Tor 16.0.4<br/>(3-Hop socks5h · Fail-Closed)"]
+    D --> E["One-Time Burner Wallet<br/>(RAM-Only Keypair)"]
+    E -->|"< 4 KB & HD Stealth Manifest"| F["Solana Blockchain<br/>(SPL Memo v2)"]
+    E -->|"≥ 4 KB Encrypted Blob"| G["Arweave / Irys<br/>(Permanent Storage)"]
+```
 
 ## Interface
 

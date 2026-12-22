@@ -180,8 +180,28 @@ class MantisTun:
                     self.active_idx = best
         return [n.public_dict() for n in self.nodes]
 
-    def rpc_call(self, method: str, params: list[Any], retries_per_node: int = 2, max_rounds: int = 5) -> Any:
-        """Execute JSON-RPC call on active node; automatically fail over to next nodes on error/429/timeout."""
+    @staticmethod
+    def _is_rate_limit_error(err_obj: Any) -> bool:
+        if isinstance(err_obj, dict):
+            code = err_obj.get("code")
+            if code in (-32005, 429):
+                return True
+            msg = str(err_obj.get("message") or "").lower()
+            return any(tok in msg for tok in ("too many requests", "rate limit", "rate-limit", "429"))
+        low = str(err_obj or "").lower()
+        return any(tok in low for tok in ("too many requests", "rate limit", "rate-limit", "429"))
+
+    @staticmethod
+    def _is_non_transient_rpc_error(err_obj: Any) -> bool:
+        if isinstance(err_obj, dict):
+            code = err_obj.get("code")
+            if code in (-32002, -32600, -32601, -32602):
+                return True
+        low = str(err_obj or "").lower()
+        return any(tok in low for tok in ("invalidaccountforfee", "insufficientfunds", "may not be used to pay transaction fees"))
+
+    def rpc_call(self, method: str, params: list[Any], retries_per_node: int = 4, max_rounds: int = 5) -> Any:
+        """Execute JSON-RPC call on active node; exponential backoff on HTTP 429 / -32005 / rate-limit and failover across nodes."""
         n_nodes = len(self.nodes)
         start_idx = self.active_idx
         last_err: Optional[str] = None
@@ -189,7 +209,7 @@ class MantisTun:
         failed_from_name: Optional[str] = None
         failed_reason: Optional[str] = None
 
-        backoffs = [1.5, 3.0, 6.0, 10.0, 10.0]
+        backoffs = [1.2, 2.5, 5.0, 8.0]
         round_rate_limited = False
         for round_idx in range(max_rounds):
             if round_idx > 0:
@@ -221,21 +241,32 @@ class MantisTun:
                                 self.rate_limit_hits += 1
                             if attempt < retries_per_node - 1:
                                 ra = resp.headers.get("Retry-After")
+                                base_delay = backoffs[min(attempt, len(backoffs) - 1)]
                                 try:
-                                    wait = float(ra) if ra else backoffs[attempt] + random.uniform(0, 0.4)
+                                    wait = float(ra) if ra else base_delay + random.uniform(0, 0.35)
                                 except ValueError:
-                                    wait = backoffs[attempt]
-                                time.sleep(min(max(wait, 0.5), 12.0))
+                                    wait = base_delay + random.uniform(0, 0.35)
+                                time.sleep(min(max(wait, 0.2), 12.0))
                                 continue
                             break
                         resp.raise_for_status()
                         body = resp.json()
                         if "error" in body:
                             err_obj = body["error"]
-                            # Transaction simulation / invalid tx errors are chain-level, not RPC outage
-                            code = err_obj.get("code") if isinstance(err_obj, dict) else None
-                            if code == -32002:
+                            if self._is_non_transient_rpc_error(err_obj):
                                 raise RuntimeError(f"RPC {method} chain error: {err_obj}")
+                            if self._is_rate_limit_error(err_obj):
+                                last_err = "Rate-limited (auto-pacing)"
+                                node.last_error = last_err
+                                node_rate_limited = True
+                                round_rate_limited = True
+                                with self._lock:
+                                    self.rate_limit_hits += 1
+                                if attempt < retries_per_node - 1:
+                                    base_delay = backoffs[min(attempt, len(backoffs) - 1)]
+                                    time.sleep(base_delay + random.uniform(0, 0.35))
+                                    continue
+                                break
                             last_err = f"RPC error: {err_obj}"
                             node.last_error = last_err
                             break

@@ -331,19 +331,74 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .th-btn.on { background: var(--th-on-bg); color: var(--th-on-txt); }
 
 .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.net-pill {
-  font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: 0.09em;
-  color: var(--text); background: var(--surf-well); border: 1px solid var(--border-well);
-  padding: 7px 10px; border-radius: var(--rad-sm); display: flex; align-items: center; gap: 6px;
-  white-space: nowrap; transition: border-color 0.2s ease, transform 0.12s ease;
+.net-seg {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+  background: var(--surf-well); border: 1px solid var(--border-well);
+  border-radius: var(--rad-sm); flex-shrink: 0;
 }
-.net-pill:hover { border-color: var(--accent-border); }
-.net-pill:active { transform: scale(0.96); }
-.net-dot {
-  width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
-  transition: background 0.2s ease, box-shadow 0.2s ease;
+.net-seg-btn {
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.07em;
+  color: var(--text-muted); background: transparent; border: none;
+  padding: 5px 9px; border-radius: calc(var(--rad-sm) - 2px);
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+  white-space: nowrap; transition: background .15s, color .15s;
 }
-.net-pill.mainnet .net-dot { background: #B84244; box-shadow: 0 0 6px #B84244; }
+.net-seg-btn:hover { color: var(--text); }
+.net-seg-btn.on { background: var(--th-on-bg, var(--accent-soft)); color: var(--th-on-txt, var(--accent)); }
+.net-seg-btn.on[data-net="mainnet"] { background: rgba(184,66,68,.20); color: #E26D6F; }
+.net-seg-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .85; }
+
+/* Universal Flat 2D Loading System (works across all 7 themes) */
+.mantis-spinner {
+  display: inline-block; width: 12px; height: 12px; flex-shrink: 0;
+  border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: mantis-spin .65s linear infinite;
+  vertical-align: -2px;
+}
+.mantis-spinner.lg { width: 22px; height: 22px; border-width: 2.5px; color: var(--accent); }
+.btn-loading {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 6px;
+  opacity: .85; pointer-events: none;
+}
+.mantis-progress-bar {
+  position: relative; width: 100%; max-width: 240px; height: 4px;
+  background: var(--surf-well, rgba(255,255,255,.08));
+  border-radius: 999px; overflow: hidden;
+}
+.mantis-progress-bar i {
+  position: absolute; top: 0; left: -40%; width: 42%; height: 100%;
+  background: var(--accent); border-radius: 999px;
+  animation: mantis-indet 1.15s ease-in-out infinite;
+}
+.mantis-progress-bar.det i {
+  left: 0; animation: none; transition: width .22s ease;
+}
+@keyframes mantis-indet {
+  0% { left: -42%; width: 38%; }
+  50% { left: 32%; width: 46%; }
+  100% { left: 102%; width: 38%; }
+}
+.mantis-table-loader {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 34px 20px; border: 1px dashed var(--border);
+  border-radius: var(--rad-md); color: var(--text-muted);
+  font-family: var(--font-mono); font-size: 11.5px; text-align: center;
+}
+.up-prog-wrap {
+  display: none; flex-direction: column; gap: 5px; margin: 4px 0 6px;
+}
+.up-prog-wrap.on { display: flex; }
+.up-prog-step {
+  font-family: var(--font-mono); font-size: 10px; color: var(--accent);
+  display: flex; align-items: center; gap: 6px;
+}
+.priv-route.bootstrapping .priv-hop {
+  animation: mantis-hop-pulse 1.1s ease-in-out infinite;
+}
+@keyframes mantis-hop-pulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
 .unmount-btn {
   font-family: var(--font-mono); font-size: 9.8px; font-weight: 700; letter-spacing: 0.09em;
   color: var(--unm-txt); background: linear-gradient(180deg, var(--unm-top) 0%, var(--unm-bot) 100%);
@@ -1006,9 +1061,10 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
       <button class="shield-btn" id="btn-shield" type="button" title="Privacy &amp; Tor Routing" aria-expanded="false" aria-controls="privacy-popover">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 9.8-4.6-1.2-8-5-8-9.8V5.5z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></svg>
       </button>
-      <button class="net-pill" id="net-toggle" type="button" title="Toggle Solana Devnet / Mainnet">
-        <span class="net-dot"></span><span id="net-label">DEVNET</span>
-      </button>
+      <div class="net-seg" id="net-toggle" role="group" aria-label="Solana Network">
+        <button class="net-seg-btn on" id="net-btn-devnet" data-net="devnet" type="button" title="Switch to Solana Devnet"><span class="net-seg-dot"></span>DEVNET</button>
+        <button class="net-seg-btn" id="net-btn-mainnet" data-net="mainnet" type="button" title="Switch to Solana Mainnet"><span class="net-seg-dot"></span>MAINNET</button>
+      </div>
       <button class="unmount-btn" id="btn-wipe" type="button">
         <span class="unmount-dot"></span><span id="unm-label">UNMOUNT &amp; WIPE</span>
       </button>
@@ -1292,6 +1348,10 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
         <div class="pending-box" id="pending-box">
           <div class="pend-file" id="pend-file">—</div>
           <div class="pend-cost" id="pend-cost">Estimating…</div>
+          <div class="up-prog-wrap" id="up-prog-wrap">
+            <div class="up-prog-step"><span class="mantis-spinner"></span><span id="up-prog-step-txt">Scrubbing metadata…</span></div>
+            <div class="mantis-progress-bar det" style="max-width:none"><i id="up-prog-fill" style="width:12%"></i></div>
+          </div>
           <div class="pend-note" id="pend-note"></div>
           <input class="pend-input" id="up-tags" placeholder="Optional tags (e.g. photo, tax, music)">
           <div class="pend-acts">
@@ -2035,6 +2095,23 @@ function startMatrixLoop(){
 /* ==========================================================================
    CORE STATUS, FILES & BLIND SEARCH RENDERING
    ========================================================================== */
+var FILES_LOADING = false;
+async function withBtnLoading(btn, label, asyncFn){
+  if(!btn) return await asyncFn();
+  var origHtml = btn.innerHTML;
+  var origDisabled = btn.disabled;
+  btn.disabled = true;
+  btn.classList.add("btn-loading");
+  btn.innerHTML = '<span class="mantis-spinner"></span><span>' + esc(label || "Working…") + '</span>';
+  try {
+    return await asyncFn();
+  } finally {
+    btn.classList.remove("btn-loading");
+    btn.innerHTML = origHtml;
+    btn.disabled = origDisabled;
+  }
+}
+
 async function refresh(){
   try {
     var [st, sn] = await Promise.all([api("/api/status"), api("/api/snapshots")]);
@@ -2048,8 +2125,9 @@ async function refresh(){
 function renderStatus(){
   var st = ST; if(!st) return;
   var net = (st.network || "devnet").toLowerCase();
-  $("net-label").textContent = net.toUpperCase();
-  $("net-toggle").classList.toggle("mainnet", net === "mainnet");
+  if($("net-btn-devnet")) $("net-btn-devnet").classList.toggle("on", net !== "mainnet");
+  if($("net-btn-mainnet")) $("net-btn-mainnet").classList.toggle("on", net === "mainnet");
+  if($("net-toggle")) $("net-toggle").classList.toggle("mainnet", net === "mainnet");
   $("ft-net").textContent = "SOLANA " + net.toUpperCase();
   if($("priv-rpc-net")) $("priv-rpc-net").textContent = net.toUpperCase();
 
@@ -2141,6 +2219,10 @@ function renderFiles(){
     });
   }
   if(!list.length){
+    if(FILES_LOADING || (ST && ST.syncing)){
+      box.innerHTML = '<div class="mantis-table-loader"><span class="mantis-spinner lg"></span><div>Syncing encrypted files from Solana…</div><div class="mantis-progress-bar"><i></i></div></div>';
+      return;
+    }
     box.innerHTML = '<div class="empty-bay"><div>No encrypted objects match your query</div><div style="font-size:10px;color:var(--text-dim)">Drop a file into INGEST BAY or click + Load File to M:\\</div></div>';
     return;
   }
@@ -2255,14 +2337,35 @@ $("btn-upload-cancel").onclick = clearPending;
 async function executeUpload(extraOpts){
   if(!PENDING) return;
   var opts = extraOpts || {};
-  var b = $("btn-upload-go"); b.disabled = true; b.textContent = "Encrypting…";
+  var b = $("btn-upload-go");
+  var origUpHtml = b.innerHTML;
+  b.disabled = true; b.classList.add("btn-loading");
+  b.innerHTML = '<span class="mantis-spinner"></span><span>Uploading…</span>';
+  if($("up-prog-wrap")) $("up-prog-wrap").classList.add("on");
+  if($("up-prog-step-txt")) $("up-prog-step-txt").textContent = "Scrubbing metadata & encrypting AES-256-GCM…";
+  if($("up-prog-fill")) $("up-prog-fill").style.width = "14%";
   LIVE_PROG = { active: true, stage: "encrypting", filename: PENDING.file.name, pct: 4, sectors_done: 0, sectors_total: 144, bytes_total: PENDING.file.size };
   renderOledMatrix(LIVE_PROG); startMatrixLoop();
   clearInterval(UPLOAD_POLL);
+  var _stageLabel = function(st){
+    if(st === "encrypting") return "Encrypting AES-256-GCM…";
+    if(st === "uploading_arweave") return "Uploading encrypted blob to Arweave…";
+    if(st === "sending") return "Streaming encrypted sectors to Solana…";
+    if(st === "signing") return "Signing manifest with Falcon-512…";
+    if(st === "committing_manifest" || st === "confirming") return "Committing encrypted manifest on Solana…";
+    return "Uploading to Solana / Arweave…";
+  };
   UPLOAD_POLL = setInterval(async function(){
     try {
       var pr = await fetch("/api/upload-progress", { headers: { "X-Mantis-Token": (window.__MANTIS_TOKEN__ || "") } });
-      if(pr.ok){ var pj = await pr.json(); if(pj && pj.stage && pj.stage !== "idle"){ LIVE_PROG = pj; renderOledMatrix(LIVE_PROG); } }
+      if(pr.ok){
+        var pj = await pr.json();
+        if(pj && pj.stage && pj.stage !== "idle"){
+          LIVE_PROG = pj; renderOledMatrix(LIVE_PROG);
+          if($("up-prog-step-txt")) $("up-prog-step-txt").textContent = _stageLabel(pj.stage);
+          if($("up-prog-fill")) $("up-prog-fill").style.width = Math.max(12, Math.min(98, Math.round(pj.pct || 18))) + "%";
+        }
+      }
     } catch(e){}
   }, 250);
   try {
@@ -2298,7 +2401,9 @@ async function executeUpload(extraOpts){
   } catch(e){ $("pend-note").textContent = String(e); }
   finally {
     clearInterval(UPLOAD_POLL); LIVE_PROG = null; renderOledMatrix(null);
-    b.disabled = false; b.textContent = "Encrypt & Upload";
+    if($("up-prog-wrap")) $("up-prog-wrap").classList.remove("on");
+    b.classList.remove("btn-loading");
+    b.disabled = false; b.innerHTML = origUpHtml;
   }
 }
 
@@ -2436,7 +2541,7 @@ if($("bqr-refund-btn")) $("bqr-refund-btn").onclick = async function(){
   if(!BQR_STATE || !BQR_STATE.burner_id) return;
   var dest = ($("bqr-refund-dest").value || "").trim();
   if(!dest){ $("bqr-refund-msg").textContent = "Enter a valid Solana destination address."; return; }
-  $("bqr-refund-btn").disabled = true;
+  $("bqr-refund-btn").disabled = true; $("bqr-refund-btn").classList.add("btn-loading"); $("bqr-refund-btn").innerHTML = '<span class="mantis-spinner"></span><span>Sweeping…</span>';
   $("bqr-refund-msg").textContent = "Sweeping SOL…";
   try {
     var r = await api("/api/privacy/burner/refund", { burner_id: BQR_STATE.burner_id, destination: dest });
@@ -2449,7 +2554,7 @@ if($("bqr-refund-btn")) $("bqr-refund-btn").onclick = async function(){
       $("bqr-refund-msg").textContent = (r && r.error) || "Refund failed";
     }
   } catch(e){ $("bqr-refund-msg").textContent = String(e); }
-  finally { $("bqr-refund-btn").disabled = false; }
+  finally { $("bqr-refund-btn").classList.remove("btn-loading"); $("bqr-refund-btn").disabled = false; $("bqr-refund-btn").textContent = "Refund / Sweep SOL"; }
 };
 
 $("btn-upload-go").onclick = async function(){
@@ -2467,15 +2572,14 @@ $("btn-upload-go").onclick = async function(){
    DOWNLOAD, DELETE, TAGS
    ========================================================================== */
 async function downloadFile(name, slot, btn){
-  var orig = btn ? btn.textContent : "";
-  if(btn){ btn.disabled = true; btn.textContent = "…"; }
-  try {
-    var body = { name: name }; if(slot != null) body.slot = slot;
-    var r = await api("/api/save-download", body);
-    if(r && r.ok){ showSavedToast(r); log("Saved to Downloads\\MANTIS: " + r.filename); }
-    else log("Download error: " + ((r && r.error) || "failed"));
-  } catch(e){ log("Download error: " + e); }
-  finally { if(btn){ btn.disabled = false; btn.textContent = orig; } }
+  await withBtnLoading(btn, "…", async function(){
+    try {
+      var body = { name: name }; if(slot != null) body.slot = slot;
+      var r = await api("/api/save-download", body);
+      if(r && r.ok){ showSavedToast(r); log("Saved to Downloads\\MANTIS: " + r.filename); }
+      else log("Download error: " + ((r && r.error) || "failed"));
+    } catch(e){ log("Download error: " + e); }
+  });
 }
 var TOAST_T = null;
 function showSavedToast(r){
@@ -2490,14 +2594,14 @@ $("saved-x").onclick = function(){ $("saved-toast").classList.remove("on"); };
 
 function openDeleteModal(name){
   DEL_TARGET = name; $("del-fname").textContent = name; $("del-err").textContent = "";
-  $("del-confirm").disabled = false; $("del-confirm").textContent = "Delete";
+  $("del-confirm").classList.remove("btn-loading"); $("del-confirm").disabled = false; $("del-confirm").textContent = "Delete";
   $("del-modal").classList.add("on");
 }
 $("del-cancel").onclick = $("del-x").onclick = function(){ $("del-modal").classList.remove("on"); };
 async function executeDelete(extraOpts){
   if(!DEL_TARGET) return;
   var opts = extraOpts || {};
-  $("del-confirm").disabled = true; $("del-confirm").textContent = "Deleting…";
+  $("del-confirm").disabled = true; $("del-confirm").classList.add("btn-loading"); $("del-confirm").innerHTML = '<span class="mantis-spinner"></span><span>Deleting…</span>';
   var body = { filename: DEL_TARGET };
   if(opts.burner_id) body.burner_id = opts.burner_id;
   if(opts.allow_main_wallet_funding) body.allow_main_wallet_funding = true;
@@ -2508,12 +2612,12 @@ async function executeDelete(extraOpts){
     await refresh();
   } else if(r && r.burner_required){
     $("del-modal").classList.remove("on");
-    $("del-confirm").disabled = false; $("del-confirm").textContent = "Delete";
+    $("del-confirm").classList.remove("btn-loading"); $("del-confirm").disabled = false; $("del-confirm").textContent = "Delete";
     await openBurnerFundingModal("delete");
   } else {
     var errTxt = (r && r.error) || "Delete failed";
     $("del-err").textContent = errTxt;
-    $("del-confirm").disabled = false; $("del-confirm").textContent = "Delete";
+    $("del-confirm").classList.remove("btn-loading"); $("del-confirm").disabled = false; $("del-confirm").textContent = "Delete";
     if(r && r.burner_recoverable && r.burner_id){
       openBurnerRecoveryModal(r.burner_id, "delete", errTxt);
     }
@@ -2637,7 +2741,7 @@ async function openShareToken(tok, btn){
       showSavedToast(r); log("Decrypted shared file: " + r.filename);
     } else $("sh-open-msg").innerHTML = '<span class="err-txt">' + esc((r && r.error) || "Decrypt failed") + '</span>';
   } catch(e){ $("sh-open-msg").innerHTML = '<span class="err-txt">' + esc(String(e)) + '</span>'; }
-  finally { if(btn) btn.disabled = false; }
+  finally { if(btn){ btn.classList.remove("btn-loading"); btn.innerHTML = _ramBtnOrig; btn.disabled = false; } }
 }
 $("sh-open-btn").onclick = function(){ openShareToken($("sh-in-tok").value.trim(), $("sh-open-btn")); };
 $("sh-scan-btn").onclick = async function(){
@@ -2814,10 +2918,10 @@ $("rpc-clear").onclick = async function(){
   $("rpc-note").textContent = (r && r.ok) ? "Using free public RPC" : "Failed";
   if(r && r.ok) refresh();
 };
-$("btn-probe").onclick = async function(){ await api("/api/probe", {}); log("Probed RPC tunnel nodes"); refresh(); };
+$("btn-probe").onclick = async function(){ await withBtnLoading($("btn-probe"), "Probing…", async function(){ await api("/api/probe", {}); log("Probed RPC tunnel nodes"); await refresh(); }); };
 $("mode-cheap").onclick = async function(){ await api("/api/mode", { mode: "cheap" }); log("Fee mode: Standard"); refresh(); };
 $("mode-fast").onclick = async function(){ await api("/api/mode", { mode: "fast" }); log("Fee mode: Fast"); refresh(); };
-$("btn-refresh-chain").onclick = async function(){ await api("/api/refresh", {}); log("Re-synced from Solana"); refresh(); };
+$("btn-refresh-chain").onclick = async function(){ await withBtnLoading($("btn-refresh-chain"), "Syncing…", async function(){ FILES_LOADING = true; renderFiles(); try { await api("/api/refresh", {}); log("Re-synced from Solana"); await refresh(); } finally { FILES_LOADING = false; renderFiles(); } }); };
 if($("btn-bal-refresh")){
   $("btn-bal-refresh").onclick = async function(){
     var b = $("btn-bal-refresh");
@@ -2844,7 +2948,7 @@ if($("btn-bal-refresh")){
 if($("btn-airdrop")){
   $("btn-airdrop").onclick = async function(){
     var b = $("btn-airdrop"), m = $("airdrop-msg");
-    b.disabled = true; b.textContent = "Requesting…";
+    b.disabled = true; b.classList.add("btn-loading"); b.innerHTML = '<span class="mantis-spinner"></span><span>Requesting SOL…</span>';
     if(m) m.textContent = "Requesting 1 free Devnet SOL…";
     try {
       var r = await api("/api/airdrop", {});
@@ -2869,24 +2973,43 @@ if($("btn-airdrop")){
     } catch(e){
       if(m) m.innerHTML = 'Faucet request failed. Try <a href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a>.';
     } finally {
-      b.disabled = false; b.textContent = "Get Free SOL";
+      b.classList.remove("btn-loading"); b.disabled = false; b.textContent = "Get Free SOL";
     }
   };
 }
 $("kv-copy-pk").onclick = function(){ if(ST && ST.pubkey) copyText(ST.pubkey, $("kv-pk"), "Copied ✓"); };
 
-/* Network toggle */
-$("net-toggle").onclick = function(){
-  var cur = (ST && ST.network) ? ST.network : "devnet";
-  if(cur === "devnet"){ $("mn-err").textContent = ""; $("mainnet-modal").classList.add("on"); }
-  else applyNetwork("devnet");
+/* Direct 1-click segmented [DEVNET | MAINNET] network toggle */
+if($("net-btn-devnet")) $("net-btn-devnet").onclick = function(){
+  if(ST && ST.network === "devnet") return;
+  applyNetwork("devnet", $("net-btn-devnet"));
 };
-$("mn-cancel").onclick = $("mn-x").onclick = function(){ $("mainnet-modal").classList.remove("on"); };
-$("mn-confirm").onclick = function(){ applyNetwork("mainnet"); };
-async function applyNetwork(target){
-  var r = await api("/api/network", { network: target });
-  if(r && r.ok){ $("mainnet-modal").classList.remove("on"); log("Network → " + target.toUpperCase()); await refresh(); }
-  else $("mn-err").textContent = (r && r.error) || "Switch failed";
+if($("net-btn-mainnet")) $("net-btn-mainnet").onclick = function(){
+  if(ST && ST.network === "mainnet") return;
+  applyNetwork("mainnet", $("net-btn-mainnet"));
+};
+if($("mn-cancel")) $("mn-cancel").onclick = $("mn-x").onclick = function(){ $("mainnet-modal").classList.remove("on"); };
+if($("mn-confirm")) $("mn-confirm").onclick = function(){ applyNetwork("mainnet", $("mn-confirm")); };
+async function applyNetwork(target, btn){
+  await withBtnLoading(btn, "Switching…", async function(){
+    FILES = [];
+    FILES_LOADING = true;
+    renderFiles();
+    try {
+      var r = await api("/api/network", { network: target });
+      if(r && r.ok){
+        if($("mainnet-modal")) $("mainnet-modal").classList.remove("on");
+        log("Network → " + target.toUpperCase());
+        await refresh();
+      } else {
+        if($("mn-err")) $("mn-err").textContent = (r && r.error) || "Switch failed";
+        log("Network switch failed: " + ((r && r.error) || "error"));
+      }
+    } finally {
+      FILES_LOADING = false;
+      renderFiles();
+    }
+  });
 }
 
 /* Unmount & Wipe with dramatic hardware wipe animation */
@@ -2918,7 +3041,14 @@ document.querySelectorAll(".auth-tab").forEach(function(b){ b.onclick = function
 async function enterWorkspace(){
   AUTH_UNLOCKED = true;
   $("auth-overlay").classList.remove("on");
-  await refresh();
+  FILES_LOADING = true;
+  renderFiles();
+  try {
+    await refresh();
+  } finally {
+    FILES_LOADING = false;
+    renderFiles();
+  }
   if(ST && ST.tour_seen === false) startTour(0);
 }
 async function lockVault(){
@@ -2932,20 +3062,18 @@ $("form-unlock").onsubmit = async function(e){
   e.preventDefault(); $("ul-err").textContent = "";
   var pw = $("ul-pw").value;
   if(!pw){ $("ul-err").textContent = "Enter master password"; return; }
-  $("ul-submit").disabled = true;
-  try {
+  await withBtnLoading($("ul-submit"), "Unlocking…", async function(){
     var r = await api("/api/auth/unlock", { password: pw });
     if(r && r.ok){ $("ul-pw").value = ""; enterWorkspace(); }
     else $("ul-err").textContent = (r && r.error) || "Incorrect master password";
-  } finally { $("ul-submit").disabled = false; }
+  });
 };
 $("form-create").onsubmit = async function(e){
   e.preventDefault(); $("cr-err").textContent = "";
   var pw = $("cr-pw").value, pw2 = $("cr-pw2").value;
   if(pw.length < 6){ $("cr-err").textContent = "Password must be at least 6 characters"; return; }
   if(pw !== pw2){ $("cr-err").textContent = "Passwords do not match"; return; }
-  $("cr-submit").disabled = true;
-  try {
+  await withBtnLoading($("cr-submit"), "Deriving key…", async function(){
     var r = await api("/api/auth/create", { password: pw, confirm_password: pw2 });
     if(r && r.ok && Array.isArray(r.mnemonic)){
       SEED_TEMP = r.mnemonic.slice();
@@ -2953,7 +3081,7 @@ $("form-create").onsubmit = async function(e){
       $("seed-ack").checked = false; $("seed-done").disabled = true;
       setAuthMode("seed", r);
     } else $("cr-err").textContent = (r && r.error) || "Failed to create drive";
-  } finally { $("cr-submit").disabled = false; }
+  });
 };
 $("seed-copy").onclick = function(){ if(SEED_TEMP) copyText(SEED_TEMP.join(" "), $("seed-copy")); };
 $("seed-ack").onchange = function(){ $("seed-done").disabled = !this.checked; };
@@ -2961,14 +3089,20 @@ $("seed-done").onclick = function(){ if($("seed-ack").checked) enterWorkspace();
 
 $("form-restore").onsubmit = async function(e){
   e.preventDefault(); $("rs-err").textContent = "";
-  var r = await api("/api/auth/restore", { mnemonic: $("rs-words").value.trim(), password: $("rs-pw").value, confirm_password: $("rs-pw2").value });
-  if(r && r.ok) enterWorkspace(); else $("rs-err").textContent = (r && r.error) || "Restore failed";
+  var btn = $("form-restore").querySelector('button[type="submit"]');
+  await withBtnLoading(btn, "Restoring…", async function(){
+    var r = await api("/api/auth/restore", { mnemonic: $("rs-words").value.trim(), password: $("rs-pw").value, confirm_password: $("rs-pw2").value });
+    if(r && r.ok) enterWorkspace(); else $("rs-err").textContent = (r && r.error) || "Restore failed";
+  });
 };
 $("form-shamir").onsubmit = async function(e){
   e.preventDefault(); $("sr-err").textContent = "";
-  var lines = $("sr-shards").value.split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
-  var r = await api("/api/recovery/recover", { shards: lines, new_password: $("sr-pw").value });
-  if(r && r.ok) enterWorkspace(); else $("sr-err").textContent = (r && r.error) || "Shamir recovery failed";
+  var btn = $("form-shamir").querySelector('button[type="submit"]');
+  await withBtnLoading(btn, "Recovering…", async function(){
+    var lines = $("sr-shards").value.split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+    var r = await api("/api/recovery/recover", { shards: lines, new_password: $("sr-pw").value });
+    if(r && r.ok) enterWorkspace(); else $("sr-err").textContent = (r && r.error) || "Shamir recovery failed";
+  });
 };
 
 /* ==========================================================================
@@ -3065,9 +3199,10 @@ async function previewFileInRam(name, slot, btn){
     if(slot != null) $("ram-slot-tag").textContent = "· Slot " + fmtSlot(slot);
   }
   stage.classList.remove("text-mode");
-  stage.textContent = "Decrypting in RAM (zero disk trace)…";
+  stage.innerHTML = '<div class="mantis-table-loader" style="border:none"><span class="mantis-spinner lg"></span><div>Decrypting in RAM — zero disk writes…</div><div class="mantis-progress-bar"><i></i></div></div>';
   modal.classList.add("on");
-  if(btn) btn.disabled = true;
+  var _ramBtnOrig = btn ? btn.innerHTML : "";
+  if(btn){ btn.disabled = true; btn.classList.add("btn-loading"); btn.innerHTML = '<span class="mantis-spinner"></span>'; }
   try {
     var payload = { filename: name };
     if(slot != null) payload.slot = slot;
@@ -3291,16 +3426,12 @@ if($("btn-shield") && $("privacy-popover")){
   });
   if($("btn-test-tor")){
     $("btn-test-tor").onclick = async function(){
-      var b = $("btn-test-tor");
-      b.disabled = true; b.textContent = "Testing…";
-      try {
+      await withBtnLoading($("btn-test-tor"), "Testing Tor…", async function(){
         var r = await api("/api/privacy/test-tor", {});
         if(r && r.status) renderPrivacyPanel(r.status);
         else loadPrivacyStatus();
         log(r && r.ok ? ("Tor circuit ready (" + Math.round(r.rtt_ms || 0) + " ms)") : ("Tor test: " + ((r && r.error) || "unreachable")));
-      } finally {
-        b.disabled = false; b.textContent = "Test Tor";
-      }
+      });
     };
   }
   loadPrivacyStatus();
@@ -3338,38 +3469,38 @@ if($("dur-save")) $("dur-save").onclick = async function(){
   if(!cur || nw.length < 6){ msg.classList.add("err"); msg.textContent = "Enter current password and a decoy password (min 6 chars)."; return; }
   if(nw !== cfm){ msg.classList.add("err"); msg.textContent = "Decoy passwords do not match."; return; }
   if(nw === cur){ msg.classList.add("err"); msg.textContent = "Decoy password must differ from your main password."; return; }
-  $("dur-save").disabled = true;
   msg.textContent = "Encrypting indistinguishable 2-slot vault…";
-  try {
-    var r = await api("/api/auth/duress/setup", { current_password: cur, duress_password: nw });
-    if(r && r.ok){
-      msg.textContent = "Duress vault saved (" + (r.decoy_pubkey_short || "decoy ready") + ").";
-      await loadPrivacyStatus();
-      setTimeout(closeDuressModal, 800);
-    } else {
-      msg.classList.add("err");
-      msg.textContent = (r && r.error) || "Failed to save duress vault.";
-    }
-  } catch(e){ msg.classList.add("err"); msg.textContent = String(e); }
-  finally { $("dur-save").disabled = false; }
+  await withBtnLoading($("dur-save"), "Encrypting…", async function(){
+    try {
+      var r = await api("/api/auth/duress/setup", { current_password: cur, duress_password: nw });
+      if(r && r.ok){
+        msg.textContent = "Duress vault saved (" + (r.decoy_pubkey_short || "decoy ready") + ").";
+        await loadPrivacyStatus();
+        setTimeout(closeDuressModal, 800);
+      } else {
+        msg.classList.add("err");
+        msg.textContent = (r && r.error) || "Failed to save duress vault.";
+      }
+    } catch(e){ msg.classList.add("err"); msg.textContent = String(e); }
+  });
 };
 if($("dur-remove")) $("dur-remove").onclick = async function(){
   var cur = $("dur-cur-pw").value, msg = $("dur-msg");
   msg.classList.remove("err");
   if(!cur){ msg.classList.add("err"); msg.textContent = "Enter your main vault password to overwrite the decoy slot."; return; }
-  $("dur-remove").disabled = true;
-  try {
-    var r = await api("/api/auth/duress/remove", { current_password: cur });
-    if(r && r.ok){
-      msg.textContent = "Decoy slot overwritten with random noise.";
-      await loadPrivacyStatus();
-      setTimeout(closeDuressModal, 700);
-    } else {
-      msg.classList.add("err");
-      msg.textContent = (r && r.error) || "Failed to remove decoy slot.";
-    }
-  } catch(e){ msg.classList.add("err"); msg.textContent = String(e); }
-  finally { $("dur-remove").disabled = false; }
+  await withBtnLoading($("dur-remove"), "Overwriting…", async function(){
+    try {
+      var r = await api("/api/auth/duress/remove", { current_password: cur });
+      if(r && r.ok){
+        msg.textContent = "Decoy slot overwritten with random noise.";
+        await loadPrivacyStatus();
+        setTimeout(closeDuressModal, 700);
+      } else {
+        msg.classList.add("err");
+        msg.textContent = (r && r.error) || "Failed to remove decoy slot.";
+      }
+    } catch(e){ msg.classList.add("err"); msg.textContent = String(e); }
+  });
 };
 })();
 </script>
