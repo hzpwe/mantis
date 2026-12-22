@@ -78,10 +78,10 @@ body.pre .hero .wrap>*{opacity:0;transform:translateY(18px)}
   <h1 class="word">MANTIS</h1>
   <p class="tag">your files, turned into noise on your PC. stored on Solana and Arweave. only your key turns them back.</p>
   <div class="cta">
-    <a class="btn go" href="https://github.com/hzpwe/mantis/releases/latest">download for windows</a>
+    <a class="btn go" href="https://github.com/hzpwe/mantis/releases/tag/v0.4.0">download for windows</a>
     <a class="btn" href="https://github.com/hzpwe/mantis">source on github</a>
   </div>
-  <div class="meta">v0.3.0 / Windows 10/11 x64 installer · source on macOS &amp; Linux / MIT / Devnet by default</div>
+  <div class="meta">v0.4.0 / Windows 10/11 x64 installer · source on macOS &amp; Linux / MIT / Devnet by default</div>
   <div class="status" id="term" aria-hidden="true"></div>
   <div class="hint">click the mantis to re-encrypt it</div>
 </div></section>
@@ -153,7 +153,7 @@ body.pre .hero .wrap>*{opacity:0;transform:translateY(18px)}
     <div class="win" aria-hidden="true">
       <div class="wt"><b><img src="assets/mascot.webp" alt="">MANTIS</b><span>devnet &nbsp;—&nbsp; ▢ &nbsp;✕</span></div>
       <div class="wb2">
-        <div class="qsc"><h3>Installing MANTIS</h3><span>MANTIS_0.3.0_x64-setup.exe</span><div class="pbar"><b></b></div><span class="okl">✓ hash matches SHA256SUMS.txt</span><span class="okl l2">✓ installed. Launch MANTIS</span></div>
+        <div class="qsc"><h3>Installing MANTIS</h3><span>MANTIS_0.4.0_x64-setup.exe</span><div class="pbar"><b></b></div><span class="okl">✓ hash matches SHA256SUMS.txt</span><span class="okl l2">✓ installed. Launch MANTIS</span></div>
         <div class="qsc"><h3>Create a master password</h3><div class="fake-in" id="pw"></div><div class="pbar"><b></b></div><span style="color:var(--dim)">at least 6 characters</span><button type="button" class="fake-btn" tabindex="-1">Continue</button></div>
         <div class="qsc"><h3>Your 12-word recovery phrase</h3><div class="wgrid" id="wg"></div><span class="warn2">Shown once. Write it on paper. Never share it.</span><button type="button" class="mini" tabindex="-1" style="align-self:flex-start">Make QR recovery kit (optional)</button></div>
         <div class="qsc"><h3>Your wallet</h3><div class="addr"><span class="rd"></span><button type="button" tabindex="-1">Copy</button></div><span class="chipf">Get Free SOL → 1 Devnet SOL</span><div class="bal"><b>Devnet</b><span class="okl">✓ free test SOL received. Click Refresh</span></div></div>
@@ -459,7 +459,7 @@ section.band{padding:clamp(72px,10vw,120px) 0}
 </style>
 <section class="band" id="features"><div class="wrap">
   <h2 class="scr">Everything inside</h2>
-  <p class="lede">All the features of v0.3.0, each in one line.</p>
+  <p class="lede">All the features of v0.4.0, each in one line.</p>
   <div class="fxg" id="fxg">
     <article class="fx"><div class="vz v-share"><i class="ln"></i><i class="n a">you</i><i class="n b">friend</i><i class="pk"></i><span class="x">others: ✕</span></div><h3>Wallet-to-wallet sharing</h3><p>Send an encrypted file to another Solana wallet. Only that wallet's key can open it.</p></article>
     <article class="fx"><div class="vz v-time"><span class="lb">older</span><span class="lb2">now</span><i class="ln"></i><i class="d" style="--p:6%"></i><i class="d" style="--p:27%"></i><i class="d" style="--p:48%"></i><i class="d" style="--p:69%"></i><i class="d" style="--p:90%"></i><i class="ph"></i><span class="cap2">every write = a snapshot</span></div><h3>Time Machine</h3><p>Every change is an on-chain snapshot. Scroll back and download any earlier version.</p></article>
@@ -506,6 +506,17 @@ section.band{padding:clamp(72px,10vw,120px) 0}
   </div>
 </div></section>
 
+<section class="band" id="stealthkem"><div class="wrap">
+  <h2 class="scr">StealthKEM &times; Zcash</h2>
+  <p class="lede">New in v0.4.0. Built on Anthropic's 000012 post-quantum Zcash proposal: one Viewing Key, unlimited unlinkable addresses.</p>
+  <div class="rows">
+    <div class="row"><code class="scr">1 key &rarr; &infin; addresses</code><span>One Viewing Key derives unlimited unlinkable 1,584 B post-quantum addresses (Diversified ML-KEM-1024). Nobody can tell two deliveries go to the same person.</span></div>
+    <div class="row"><code class="scr">Trial scan</code><span>MANTIS finds your own envelopes among decoys in milliseconds. The key lives only in RAM and is never logged.</span></div>
+    <div class="row"><code class="scr">ZIP-321 envelopes</code><span>Attach a private Zcash Unified Address payment request to any file. The receiver opens it in one tap in Zashi or Zingo.</span></div>
+    <div class="row"><code class="scr">1,584 B vs 7,812 B</code><span>Privacy Shield v0.4 compares MANTIS + StealthKEM (1,584 B, private delivery, unlimited addresses) with Zcash NU8 Bonsai (7,812 B, transparent transfers, one address).</span></div>
+  </div>
+  <p class="lede"><a class="btn go" href="https://stealth-kem.vercel.app" rel="noopener">try the live StealthKEM demo</a></p>
+</div></section>
 <section class="band" id="stack"><div class="wrap">
   <h2 class="scr">What guards your files</h2>
   <p class="lede">Six layers, all in the open source. Hover the <span class="redact" tabindex="0">black bars</span> if you like secrets.</p>
@@ -555,10 +566,10 @@ details p{margin:10px 0 0}
   <div class="panel" role="tabpanel" id="p-install" aria-labelledby="t-install">
     <h3>Install on Windows</h3>
     <ol>
-      <li>Grab <b>MANTIS_0.3.0_x64-setup.exe</b> (or the <b>.msi</b> for managed installs) from the <a href="https://github.com/hzpwe/mantis/releases/latest">latest release</a>.</li>
+      <li>Grab <b>MANTIS_0.4.0_x64-setup.exe</b> (or the <b>.msi</b> for managed installs) from the <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.0">v0.4.0 release</a>.</li>
       <li>Check the hash. It must match <b>SHA256SUMS.txt</b>:</li>
     </ol>
-    <div class="code"><pre>certutil -hashfile MANTIS_0.3.0_x64-setup.exe SHA256</pre><button type="button" class="copy">Copy</button></div>
+    <div class="code"><pre>certutil -hashfile MANTIS_0.4.0_x64-setup.exe SHA256</pre><button type="button" class="copy">Copy</button></div>
     <div class="tty" id="tty" aria-label="What a matching check looks like"></div>
     <p class="note">The installers are built by GitHub Actions from the repo and are not code-signed yet. SmartScreen may say <i>Unknown publisher</i>. After the hash matches, click <b>More info → Run anyway</b>.</p>
     <p>Installer: Windows 10/11 x64. On macOS and Linux, run from source: <code>pipx install git+https://github.com/hzpwe/mantis.git &amp;&amp; mantis</code>. Step-by-step help (SmartScreen, hashes, recovery) is in the <a href="https://github.com/hzpwe/mantis/blob/main/docs/USER-GUIDE.md">User Guide</a>.</p>
@@ -934,7 +945,7 @@ show(0);
 /* ---------- docs: animated hash check + first-launch stepper ---------- */
 const tty = $('#tty');
 function runTTY() {
-  const L = [['p', 'C:\\Users\\you\\Downloads> '], ['c', 'certutil -hashfile MANTIS_0.3.0_x64-setup.exe SHA256'], ['n', 'SHA256 hash of MANTIS_0.3.0_x64-setup.exe:'], ['bar', ''], ['n', 'CertUtil: -hashfile command completed successfully.'], ['ok', '✓ same as the line in SHA256SUMS.txt. Safe to run.']];
+  const L = [['p', 'C:\\Users\\you\\Downloads> '], ['c', 'certutil -hashfile MANTIS_0.4.0_x64-setup.exe SHA256'], ['n', 'SHA256 hash of MANTIS_0.4.0_x64-setup.exe:'], ['bar', ''], ['n', 'CertUtil: -hashfile command completed successfully.'], ['ok', '✓ same as the line in SHA256SUMS.txt. Safe to run.']];
   tty.innerHTML = '<span class="p">' + L[0][1].replace(/\\/g, '&#92;') + '</span><span id="tc"></span>';
   let k = 0; const cmd = L[1][1];
   const t = setInterval(() => {
