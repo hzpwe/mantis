@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,16 +17,20 @@ if str(MANTIS_DIR) not in sys.path:
 from pq_signer import find_pq_binary
 from stealthkem import (
     ADDR_BYTES,
+    StealthKemError,
     decapsulate,
     derive_viewing_key,
+    encode_payload,
     encapsulate,
     fresh_seed,
     keygen,
     linkability_percent,
     mint_address,
     open_envelope,
+    pack_skem_bundle,
     seal_envelope,
     trial_scan,
+    unseal_envelope,
 )
 from zip321 import Zip321Error, build_zip321_uri, parse_zip321_uri
 
@@ -89,6 +94,10 @@ def test_zip321_uri_validation_and_encoding():
     assert parsed["address"] == ua
     assert parsed["amount"] == "0.25"
     assert parsed["memo"] == "skem-envelope"
+    t1 = "t1Hsc1LR8yKnbbe3twRp88p6vFfC5t7DLbs"
+    t_uri = build_zip321_uri(t1, amount="0.10")
+    assert t_uri.startswith("zcash:" + t1)
+    assert parse_zip321_uri(t_uri)["address"] == t1
     with pytest.raises(Zip321Error):
         build_zip321_uri("t1notunified", amount="0.25")
     with pytest.raises(Zip321Error):
@@ -152,6 +161,16 @@ def test_panel_exposes_v04_modals_and_endpoints():
     assert "1,584 B" in html and "7,812 B" in html
     assert "4.93× SMALLER · PRIVATE BY DEFAULT" in html
     assert 'id="btn-stealthkem"' in html
+    assert "ZCASH × STEALTHKEM" in html
+    assert "ZCASH · STEALTH" in html
+    assert 'id="skem-file-input"' in html
+    assert "vault_blueprint.pdf" not in html
+    assert "STEP 01" in html and "STEP 02" in html and "STEP 03" in html
+    assert "UNSEAL .SKEM ENVELOPE" in html
+    assert "HOW ZCASH × STEALTHKEM WORKS (3 STEPS)" in html
+    assert 'id="skem-guide-hide"' in html
+    assert 'id="skem-guide-toggle"' in html
+    assert 'localStorage.setItem("mantis_skem_guide_hidden_v041", "1")' in html
     server = (ROOT / "mantis" / "mantis_panel_server.py").read_text(encoding="utf-8")
     for path in (
         "/api/stealth/status",
@@ -159,5 +178,34 @@ def test_panel_exposes_v04_modals_and_endpoints():
         "/api/stealth/seal",
         "/api/stealth/scan",
         "/api/stealth/zip321",
+        "/api/stealth/unseal",
+        "/api/stealth/rotate",
     ):
         assert path in server
+
+
+def test_skem_binary_file_round_trip_and_wrong_key():
+    dk = bytes.fromhex(keygen()["dk_hex"])
+    other = bytes.fromhex(keygen()["dk_hex"])
+    addr = bytes.fromhex(mint_address(dk)["addr_hex"])
+    original = b"\x00\x01MANTIS-SKEM-FILE\xff\xfe" + bytes(range(256)) + os.urandom(64)
+    payload = encode_payload(
+        uri="zcash:u1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq?amount=0.25",
+        amount="0.25",
+        address="u1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+        filename="vault_payload.bin",
+        file_bytes=original,
+    )
+    sealed = seal_envelope(addr, payload)
+    bundle = pack_skem_bundle(sealed).encode("utf-8")
+    opened = unseal_envelope(dk, bundle)
+    assert opened["verified"] is True
+    assert opened["filename"] == "vault_payload.bin"
+    assert opened["size"] == len(original)
+    assert opened["file_bytes"] == original
+    assert opened["amount"] == "0.25"
+    raw_blob = bytes.fromhex(sealed["envelope_hex"])
+    opened_bin = unseal_envelope(dk, raw_blob)
+    assert opened_bin["file_bytes"] == original
+    with pytest.raises(StealthKemError):
+        unseal_envelope(other, bundle)

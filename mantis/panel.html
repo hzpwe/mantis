@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="/assets/mantis-mascot.png">
 <style>
 /* ==========================================================================
-   MANTIS PRECISION STUDIO DECK — 7 HARDWARE THEMES + 60FPS ANIMATIONS
+   MANTIS PRECISION STUDIO DECK — 8 HARDWARE THEMES + 60FPS ANIMATIONS
    Zero blue, zero pink, zero bright neon orange, zero neon matrix green.
    ========================================================================== */
 :root {
@@ -204,6 +204,32 @@
   --rad-lg: 0px; --rad-md: 0px; --rad-sm: 0px; --rad-xs: 0px;
 }
 
+/* 8. ZCASH GOLD */
+[data-theme="zcash"] {
+  --bg-top: #111317; --bg-bot: #08090B; --bg-solid: #08090B;
+  --surf: #111317; --surf-bar: #111317; --surf-row: rgba(22,24,28,0.86);
+  --surf-row-act: rgba(42,34,16,0.90); --surf-kv: #16181C; --surf-well: rgba(8,9,11,0.92);
+  --surf-foot: #0C0D10; --surf-badge: #0A0B0D; --surf-oled: #060708;
+  --border: rgba(244,183,40,0.12); --border-bar: rgba(201,148,26,0.28);
+  --border-well: rgba(201,148,26,0.20); --border-act: rgba(244,183,40,0.62);
+  --text: #F6F1E4; --text-muted: #A89B78; --text-dim: #6F6754;
+  --accent: #F4B728; --accent-hi: #FFD166; --accent-btn-top: #F4B728; --accent-btn-bot: #C9941A;
+  --accent-btn-txt: #14110A; --accent-soft: rgba(244,183,40,0.16); --accent-border: rgba(244,183,40,0.42);
+  --th-on-bg: #F4B728; --th-on-txt: #14110A;
+  --tab-act-bg: #1C1A14; --tab-act-txt: #F6F1E4;
+  --kcap-top: #242018; --kcap-bot: #16140F; --kcap-txt: #F6F1E4;
+  --ar-bg: #0C0D10; --ar-txt: #FFD166; --ar-bd: rgba(201,148,26,0.38);
+  --ch-bg: rgba(244,183,40,0.08); --ch-txt: #D8C48A; --ch-bd: rgba(201,148,26,0.22);
+  --unm-top: #6E2222; --unm-bot: #4E1616; --unm-bd: rgba(160,60,60,0.38); --unm-txt: #F8F4F4; --unm-dot: #F8F4F4;
+  --oled-txt: #F8F1DE; --oled-muted: #A89870; --oled-acc: #F4B728; --oled-acc2: #FFD166;
+  --oled-cell-off: rgba(255,255,255,0.05); --oled-cell-mid: rgba(201,148,26,0.42); --oled-cell-on: #F4B728; --oled-cell-hi: #FFD166;
+  --fastener: #0A0A0C; --fastener-hi: rgba(244,183,40,0.16);
+  --wm-op: 0.11; --wm-blend: screen; --wm-filter: grayscale(1) sepia(0.45) contrast(1.12) brightness(1.08);
+  --mascot-filter: grayscale(1) sepia(0.40) contrast(1.12);
+  --inset-hi: rgba(255,209,102,0.08); --shadow: rgba(0,0,0,0.46);
+  --sp-dot: rgba(0,0,0,0.72); --sp-dot-hi: rgba(244,183,40,0.12);
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   width: 100%; height: 100%; min-width: 1024px; min-height: 680px; overflow: hidden;
@@ -213,6 +239,9 @@ html, body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.28s var(--ease-spring), color 0.24s ease;
+}
+[data-theme="zcash"], [data-theme="zcash"] body {
+  background-image: radial-gradient(ellipse at 50% -10%, rgba(244,183,40,0.14), transparent 52%), linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
 }
 [data-theme="ascii"], [data-theme="ascii"] body, [data-theme="ascii"] button, [data-theme="ascii"] input, [data-theme="ascii"] textarea {
   font-family: var(--font-mono) !important;
@@ -274,7 +303,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 
 /* Top Hardware Bar */
 .topbar {
-  height: 66px; flex-shrink: 0; position: relative;
+  height: 66px; flex-shrink: 0; position: relative; z-index: 40; overflow: visible;
   background: var(--surf-bar); border: 1px solid var(--border-bar); border-radius: var(--rad-lg);
   padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   box-shadow: inset 0 1px 0 var(--inset-hi), 0 2px 10px var(--shadow);
@@ -348,7 +377,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .net-seg-btn.on[data-net="mainnet"] { background: rgba(184,66,68,.20); color: #E26D6F; }
 .net-seg-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .85; }
 
-/* Universal Flat 2D Loading System (works across all 7 themes) */
+/* Universal Flat 2D Loading System (works across all 8 themes) */
 /* 05 · MATRIX MANTIS — 11x11 flat micro-block loader (pure SVG, currentColor + var(--accent)) */
 .mantis-spinner {
   display: inline-block; width: 16px; height: 16px; flex-shrink: 0; vertical-align: -3px;
@@ -588,7 +617,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   transition: all 0.16s ease;
 }
 .chip:hover { color: var(--text); border-color: var(--accent-border); }
-.chip.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+.chip.on { background: var(--accent); color: var(--accent-btn-txt); border-color: var(--accent-hi); box-shadow: 0 0 0 1px var(--accent-hi), 0 0 12px var(--accent-soft); font-weight: 800; }
 .blind-pill {
   font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
   padding: 3.5px 9px; border-radius: var(--rad-xs);
@@ -812,6 +841,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   background: rgba(6,7,6,0.76); backdrop-filter: blur(5px);
   display: none; align-items: center; justify-content: center; padding: 20px;
 }
+#duress-modal { z-index: 180; }
 .modal-bg.on { display: flex; animation: fadeIn 0.18s ease; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 .modal {
@@ -877,15 +907,21 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   mix-blend-mode: var(--wm-blend, normal); filter: var(--wm-filter, none); }
 [data-theme="ascii"] .ws-watermark { opacity: .035; filter: grayscale(1); }
 .chassis > *:not(.ws-watermark):not(.fastener) { position: relative; z-index: 1; }
-.tor-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px;
+.chassis > .topbar { z-index: 60; overflow: visible; }
+.chassis > .oled, .chassis > .main-grid, .chassis > .footer { z-index: 1; }
+.tor-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 9px;
   background: var(--surf-well); border: 1px solid var(--border-bar); color: var(--text-muted);
   font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; cursor: pointer;
-  transition: color .18s, border-color .18s, box-shadow .25s var(--ease-spring), transform .12s; }
-.tor-pill:hover { color: var(--text); border-color: var(--accent-border); }
+  transition: color .18s, border-color .18s, box-shadow .25s var(--ease-spring), transform .12s, background .18s; }
+.tor-pill:hover { color: var(--accent-hi); border-color: var(--accent-hi); box-shadow: 0 0 0 1px var(--accent-border), 0 0 16px rgba(165,193,132,.42); }
 .tor-pill:active { transform: scale(.96); }
 .tor-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); transition: background .2s, box-shadow .2s; }
-.tor-pill.on { color: var(--accent-hi); border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tor-onion { width: 15px; height: 15px; display: block; flex-shrink: 0; }
+.tor-pill.on { color: var(--accent-hi); border-color: var(--accent-hi); box-shadow: 0 0 0 1px var(--accent-border), 0 0 18px rgba(165,193,132,.5); }
 .tor-pill.on .tor-pill-dot { background: var(--accent-hi); box-shadow: 0 0 8px var(--accent); }
+.tor-logo { transition: box-shadow .22s var(--ease-spring), border-color .18s, filter .18s; }
+.tor-hero:hover .tor-logo, .tor-logo:hover { border-color: var(--accent-hi); box-shadow: 0 0 0 1px var(--accent-border), 0 0 20px rgba(165,193,132,.48); }
+.tor-hero.tor-on .tor-logo { box-shadow: 0 0 0 1px var(--accent-border), 0 0 22px rgba(165,193,132,.55); }
 .top-lock-btn { height: 28px; padding: 0 12px; border-radius: var(--rad-sm); background: var(--surf-well); border: 1px solid var(--border-bar);
   color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; cursor: pointer; transition: color .15s, border-color .15s, transform .12s; }
 .top-lock-btn:hover { color: var(--text); border-color: var(--accent-border); }
@@ -921,9 +957,22 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 #onboard-modal { position: fixed; inset: 0; z-index: 140; display: none; align-items: center; justify-content: center; padding: 20px;
   background: rgba(0,0,0,.62); backdrop-filter: blur(3px); }
 #onboard-modal.on { display: flex; animation: fadeIn .2s ease; }
-.ob-card { width: 100%; max-width: 520px; background: var(--surf); border: 1px solid var(--border-bar); border-radius: var(--rad-lg);
-  padding: 24px 26px 20px; display: flex; flex-direction: column; gap: 14px; color: var(--text); font-family: var(--font-ui);
-  box-shadow: inset 0 1px 0 var(--inset-hi), 0 24px 70px rgba(0,0,0,.55); animation: modalPop .22s var(--ease-spring); }
+.ob-card { width: 100%; max-width: 760px; background: var(--surf); border: 1px solid var(--border-bar); border-radius: var(--rad-lg);
+  padding: 22px 24px 18px; display: flex; flex-direction: column; gap: 14px; color: var(--text); font-family: var(--font-ui);
+  box-shadow: inset 0 1px 0 var(--inset-hi), 0 24px 70px rgba(0,0,0,.55); animation: modalPop .22s var(--ease-spring); max-height: calc(100vh - 40px); overflow: auto; }
+.ob-opsec { border: 1px solid rgba(196,154,74,.55); background: rgba(196,154,74,.12); color: #E8D7A8; border-radius: 10px; padding: 12px 14px; font-size: 12.5px; line-height: 1.5; }
+.ob-opsec b { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; color: #F4B728; margin-bottom: 6px; }
+.ob-net { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ob-net-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surf-row); }
+.ob-net-card b { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; color: var(--accent-hi); margin-bottom: 4px; }
+.ob-net-card span { display: block; font-size: 12.5px; line-height: 1.45; color: var(--text-muted); }
+.ob-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.ob-feat { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surf-row); display: flex; flex-direction: column; gap: 8px; }
+.ob-feat h3 { margin: 0; font-size: 13.5px; }
+.ob-feat p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+.ob-hide { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); cursor: pointer; }
+.opsec-line { margin-top: 8px; padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(196,154,74,.4); background: rgba(196,154,74,.1); color: #E8D7A8; font-family: var(--font-mono); font-size: 10px; line-height: 1.4; }
+@media (max-width: 860px) { .ob-cards, .ob-net { grid-template-columns: 1fr; } }
 .ob-head { display: flex; align-items: center; gap: 12px; }
 .ob-head img { width: 40px; height: 40px; object-fit: contain; }
 .ob-kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; color: var(--accent); }
@@ -1118,12 +1167,23 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .nav-tab[data-t="files"]{display:none!important}
 .nav-tab{height:32px;padding:0 10px!important;border-radius:9px!important;background:var(--surf-well)!important;border:1px solid var(--border-well)!important;color:var(--text)!important;font-family:var(--font-mono)!important;font-size:10px!important;font-weight:700!important;letter-spacing:.06em!important;box-shadow:inset 0 1px 0 var(--inset-hi),0 2px 0 rgba(0,0,0,.3)}
 .nav-tab.active,.nav-tab.mx-on{background:var(--tab-act-bg)!important;color:var(--tab-act-txt)!important}
-.theme-dd{position:relative;flex-shrink:0}
+.theme-dd{position:relative;flex-shrink:0;z-index:50}
 .theme-dd-btn{height:32px;padding:0 10px;border-radius:9px;background:var(--surf-well);border:1px solid var(--border-well);color:var(--accent-hi,var(--text));font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.07em;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
 .theme-dd-sw{width:8px;height:8px;border-radius:2px;background:var(--accent)}
-.theme-dd .theme-strip{display:none!important;position:absolute;top:38px;right:0;z-index:200;flex-direction:column;align-items:stretch;min-width:130px;padding:5px;gap:2px;box-shadow:0 14px 40px rgba(0,0,0,.55);background:var(--surf-bar)}
-.theme-dd.open .theme-strip{display:flex!important}
-.theme-dd .th-btn{font-size:10.5px!important;padding:7px 10px!important;text-align:left}
+[data-theme="zcash"] .theme-dd-sw{background:#F4B728;box-shadow:0 0 8px rgba(244,183,40,.55)}
+.th-btn{display:flex;align-items:center;gap:8px}
+.th-sw{width:8px;height:8px;border-radius:2px;background:currentColor;flex-shrink:0}
+.th-btn[data-th="olive"] .th-sw{background:#7A9B57}
+.th-btn[data-th="obsidian"] .th-sw{background:#F4F4F5}
+.th-btn[data-th="braun"] .th-sw{background:#141416}
+.th-btn[data-th="champagne"] .th-sw{background:#C8B288}
+.th-btn[data-th="sand"] .th-sw{background:#7C6240}
+.th-btn[data-th="oxblood"] .th-sw{background:#B84244}
+.th-btn[data-th="ascii"] .th-sw{background:#84A962}
+.th-btn[data-th="zcash"] .th-sw{background:#F4B728;box-shadow:0 0 6px rgba(244,183,40,.55)}
+.theme-dd .theme-strip,body > .theme-strip:not(.dd-open){display:none!important}
+.theme-strip.dd-open{display:flex!important;position:fixed;top:0;left:0;z-index:420;flex-direction:column;align-items:stretch;min-width:158px;padding:5px;gap:2px;box-shadow:0 14px 40px rgba(0,0,0,.55);background:var(--surf-bar)}
+.theme-dd .th-btn,.theme-strip.dd-open .th-btn{font-size:10.5px!important;padding:7px 10px!important;text-align:left}
 .top-right{gap:6px!important}
 .shield-btn{display:none!important}
 .main-grid{grid-template-columns:minmax(0,1fr) minmax(280px,32%)!important}
@@ -1202,7 +1262,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .tor-hero{border:1px solid var(--accent-border,var(--accent));border-radius:14px;padding:11px 14px;background:linear-gradient(90deg,rgba(122,155,87,.14),rgba(10,13,10,.55));display:flex;flex-direction:column;gap:9px;transition:border-color .18s ease}
 .tor-hero:hover{border-color:var(--accent-hi,var(--accent))}
 .tor-hero-top{display:flex;align-items:center;gap:12px}
-.tor-logo{width:46px;height:46px;border-radius:12px;background:var(--surf-well);border:1px solid var(--accent-hi,var(--accent));display:flex;align-items:center;justify-content:center;color:var(--accent-hi,var(--accent));box-shadow:0 0 18px rgba(168,197,135,.28);flex-shrink:0}
+.tor-logo{width:46px;height:46px;border-radius:12px;background:var(--surf-well);border:1px solid var(--accent-hi,var(--accent));display:flex;align-items:center;justify-content:center;color:var(--accent-hi,var(--accent));box-shadow:0 0 18px rgba(168,197,135,.28);flex-shrink:0;transition:box-shadow .22s var(--ease-spring),border-color .18s}
 .tor-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .tor-name{font-size:18px;font-weight:700;line-height:1.1;color:var(--text)}
 .tor-pill-st{display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:2px 8px;border-radius:8px;background:var(--surf-well);border:1px solid var(--border-well);font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--accent-hi,var(--accent))}
@@ -1231,17 +1291,34 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 #mx-tip.below::after{bottom:auto;top:-5px;border-right:none;border-bottom:none;border-left:1px solid var(--accent-hi,#A8C587);border-top:1px solid var(--accent-hi,#A8C587)}
 @media (max-width:860px){.sec-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* ===== MANTIS v0.4 StealthKEM × Zcash + Privacy Shield modal ===== */
+/* ===== MANTIS v0.4.1 StealthKEM × Zcash + Privacy Shield modal ===== */
+.zcash-gold{color:#F4B728}
+.zcash-mark{width:18px;height:18px;display:block;flex-shrink:0;color:#F4B728}
+.zcash-mark.lg{width:28px;height:28px}
 .skem-entry{height:32px;padding:0 10px;border-radius:9px;background:var(--surf-well);border:1px solid var(--border-well);color:var(--accent-hi,var(--text));font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;cursor:pointer}
+.zcash-entry{display:inline-flex;align-items:center;gap:7px;padding:0 11px 0 8px;border-color:rgba(244,183,40,.48);background:linear-gradient(180deg,rgba(244,183,40,.16),rgba(122,155,87,.12));color:#F4B728;box-shadow:inset 0 1px 0 rgba(244,183,40,.18)}
+.zcash-entry:hover{border-color:#F4B728;color:#F4B728;box-shadow:0 0 0 1px rgba(244,183,40,.45),0 0 16px rgba(244,183,40,.38)}
+.shield-entry{display:inline-flex;align-items:center;gap:6px}
+.shield-entry:hover,.shield-btn:hover{border-color:var(--accent-hi);color:var(--accent-hi);box-shadow:0 0 0 1px var(--accent-border),0 0 16px rgba(165,193,132,.42)}
+.shield-ico{width:14px;height:14px;display:block;flex-shrink:0}
 #skem-scrim,#pshield-scrim{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(5,7,5,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 #skem-scrim.on,#pshield-scrim.on{display:flex}
-.skem-card,.pshield-card{width:min(980px,96vw);max-height:calc(100vh - 40px);overflow:auto;border-radius:18px;background:linear-gradient(180deg,var(--surf-bar),var(--surf-well));border:1px solid var(--border-bar);box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 var(--inset-hi);color:var(--text);padding:16px 18px 12px}
+.skem-card,.pshield-card{width:min(1080px,96vw);max-height:calc(100vh - 40px);overflow:auto;border-radius:18px;background:linear-gradient(180deg,var(--surf-bar),var(--surf-well));border:1px solid var(--border-bar);box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 var(--inset-hi);color:var(--text);padding:16px 18px 12px}
+.pshield-card{width:min(980px,96vw)}
 .skem-hd,.pshield-hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding-bottom:10px;border-bottom:1px solid var(--border-well)}
+.skem-ttl-row{display:flex;align-items:center;gap:10px}
 .skem-ttl,.pshield-ttl{font-family:var(--font-mono);font-weight:800;letter-spacing:.12em;font-size:15px}
 .skem-sub,.pshield-sub{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:3px;letter-spacing:.04em}
 .skem-hd-r{display:flex;gap:6px;align-items:center}
 .skem-badge{font-family:var(--font-mono);font-size:10px;padding:4px 8px;border-radius:999px;border:1px solid var(--accent-border);color:var(--accent-hi);background:var(--accent-soft)}
-.skem-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.skem-guide{margin-top:12px;border:1px solid var(--border-well);border-radius:12px;padding:10px 12px;background:rgba(0,0,0,.16)}
+.skem-guide[hidden]{display:none!important}
+.skem-guide-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.skem-guide-h b{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;color:var(--accent-hi)}
+.skem-guide ol{margin:0;padding-left:18px;display:grid;gap:6px}
+.skem-guide li{font-size:12.5px;line-height:1.45;color:var(--text-muted)}
+.skem-guide li b{color:var(--text)}
+.skem-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin-top:12px}
 .skem-col{background:rgba(0,0,0,.18);border:1px solid var(--border);border-radius:12px;padding:12px}
 .skem-k{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:var(--text-muted);display:flex;justify-content:space-between;margin-bottom:6px}
 .skem-k b{color:var(--accent-hi);font-weight:700}
@@ -1255,14 +1332,33 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .skem-bar i{display:block;height:100%;width:25%;background:var(--accent)}
 .skem-inp{width:100%;box-sizing:border-box;background:var(--surf-oled);border:1px solid var(--border-well);color:var(--text);border-radius:8px;padding:8px 10px;font-family:var(--font-mono);font-size:11px}
 .skem-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.skem-qr{display:flex;gap:12px;align-items:center;margin-top:10px}
-.skem-qrbox{width:132px;height:132px;background:#fff;border-radius:8px;padding:6px;box-sizing:border-box}
+.skem-qr{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
+.skem-qr .skem-acts{justify-content:flex-start;padding-top:2px}
+.skem-qrbox{width:132px;height:132px;background:#fff;border-radius:8px;padding:6px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
 .skem-qrbox svg{width:100%;height:100%;display:block}
+.skem-qr-empty{width:132px;min-height:132px;border-radius:8px;border:1px dashed var(--border-well);background:var(--surf-oled);color:var(--text-muted);font-family:var(--font-mono);font-size:10px;line-height:1.35;padding:10px;box-sizing:border-box;display:flex;align-items:center;text-align:center}
 .skem-acts{display:flex;flex-direction:column;gap:8px;flex:1}
 .skem-seal{height:36px;border:none;border-radius:9px;background:linear-gradient(180deg,var(--accent-btn-top),var(--accent-btn-bot));color:var(--accent-btn-txt);font-family:var(--font-mono);font-weight:800;cursor:pointer}
 .skem-open{height:34px;border-radius:9px;border:1px solid var(--border-well);background:var(--surf-well);color:var(--text);font-family:var(--font-mono);font-weight:700;cursor:pointer}
 .skem-uri{margin-top:8px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);word-break:break-all}
 .skem-ft,.pshield-ft{display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid var(--border-well);font-family:var(--font-mono);font-size:10px;color:var(--text-muted)}
+.skem-step{border:1px solid var(--border-well);border-radius:10px;padding:10px;margin-top:8px;background:rgba(0,0,0,.12)}
+.skem-step-h{font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;color:#F4B728;font-weight:800;margin-bottom:8px}
+.skem-drop{border:1px dashed rgba(244,183,40,.42);border-radius:9px;padding:12px;background:var(--surf-oled);text-align:center}
+.skem-drop.drag{border-color:#F4B728;background:rgba(244,183,40,.08)}
+.skem-file-meta{font-family:var(--font-mono);font-size:11px;color:var(--text);margin-top:8px}
+.skem-file-acts{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.skem-amt-wrap{display:flex;align-items:center;gap:6px}
+.skem-zec{font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.08em;padding:6px 8px;border-radius:7px;border:1px solid rgba(244,183,40,.4);color:#F4B728;background:rgba(244,183,40,.1)}
+.skem-help{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:6px;line-height:1.35}
+.skem-qr-cap{display:flex;align-items:center;gap:6px;margin-top:6px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted)}
+.skem-banner{display:none;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(244,183,40,.4);background:rgba(244,183,40,.1);color:#F4B728;font-family:var(--font-mono);font-size:10px;line-height:1.4}
+.skem-banner.on{display:block}
+.skem-linkish{background:none;border:none;color:var(--accent-hi);font-family:var(--font-mono);font-size:10px;cursor:pointer;text-decoration:underline;padding:0}
+.skem-unseal{margin-top:12px;padding-top:10px;border-top:1px solid var(--border-well)}
+.skem-unseal-meta{margin-top:8px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);line-height:1.4}
+.skem-dl{height:34px;border-radius:9px;border:1px solid rgba(244,183,40,.4);background:rgba(244,183,40,.1);color:#F4B728;font-family:var(--font-mono);font-weight:700;cursor:pointer}
+.skem-dl:disabled,.skem-open:disabled,.skem-seal:disabled{opacity:.45;cursor:not-allowed}
 .pshield-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
 .pshield-tile{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surf-row)}
 .pshield-tile b{display:block;font-size:12px}
@@ -1310,25 +1406,35 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 
     <div class="theme-dd" id="theme-dd"><button class="theme-dd-btn" id="theme-dd-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Switch hardware theme"><span class="theme-dd-sw"></span><span id="theme-dd-label">OLIVE</span> ▾</button>
     <div class="theme-strip" id="theme-strip" title="Switch hardware theme">
-      <button class="th-btn" data-th="obsidian" type="button">MONO</button>
-      <button class="th-btn" data-th="braun" type="button">BONE</button>
-      <button class="th-btn" data-th="champagne" type="button">TITAN</button>
-      <button class="th-btn" data-th="sand" type="button">SAND</button>
-      <button class="th-btn" data-th="oxblood" type="button">OXBLOOD</button>
-      <button class="th-btn on" data-th="olive" type="button">OLIVE</button>
-      <button class="th-btn" data-th="ascii" type="button">ASCII</button>
+      <button class="th-btn" data-th="obsidian" type="button"><span class="th-sw"></span>MONO</button>
+      <button class="th-btn" data-th="braun" type="button"><span class="th-sw"></span>BONE</button>
+      <button class="th-btn" data-th="champagne" type="button"><span class="th-sw"></span>TITAN</button>
+      <button class="th-btn" data-th="sand" type="button"><span class="th-sw"></span>SAND</button>
+      <button class="th-btn" data-th="oxblood" type="button"><span class="th-sw"></span>OXBLOOD</button>
+      <button class="th-btn on" data-th="olive" type="button"><span class="th-sw"></span>OLIVE</button>
+      <button class="th-btn" data-th="ascii" type="button"><span class="th-sw"></span>ASCII</button>
+      <button class="th-btn" data-th="zcash" type="button"><span class="th-sw"></span>ZCASH GOLD</button>
     </div></div>
 
     <div class="top-right">
       <button class="shield-btn" id="btn-shield" type="button" aria-label="Privacy and Tor routing" title="Privacy &amp; Tor Routing" aria-expanded="false" aria-controls="privacy-popover">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 9.8-4.6-1.2-8-5-8-9.8V5.5z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></svg>
       </button>
-      <button class="tor-pill" id="btn-tor-pill" type="button" title="Tor status. Click to open the Security tab"><span class="tor-pill-dot"></span>TOR</button>
-      <button class="skem-entry" id="btn-stealthkem" type="button" title="Open StealthKEM × Zcash post-quantum payment envelopes">STEALTHKEM</button>
-      <button class="skem-entry" id="btn-pshield-v04" type="button" title="Open Privacy Shield v0.4">SHIELD v0.4</button>
+      <button class="tor-pill" id="btn-tor-pill" type="button" title="Tor status. Click to open the Security tab">
+        <svg class="tor-onion" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true"><path d="M16 3.6c-1.1 2.1-3.1 3.1-3.1 5.1"/><path d="M16 3.6c1.6 1.6 3.6 2.1 5.1 2.1"/><path d="M16 8.8c-6.1 0-10.2 5.1-10.2 11.1a10.2 9.1 0 0020.4 0c0-6-4.1-11.1-10.2-11.1z"/><path d="M16 12c-3.6 0-6.1 3.6-6.1 8.1a6.1 6.1 0 0012.2 0c0-4.5-2.5-8.1-6.1-8.1z"/><path d="M16 15.1c-1.6 0-2.7 2.2-2.7 5.1a2.7 3 0 005.4 0c0-2.9-1.1-5.1-2.7-5.1z"/></svg>
+        <span class="tor-pill-dot"></span>TOR
+      </button>
+      <button class="skem-entry zcash-entry" id="btn-stealthkem" type="button" title="Send &amp; receive post-quantum Zcash StealthKEM envelopes and shielded payment QR codes" aria-label="Zcash StealthKEM">
+        <svg class="zcash-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="none" stroke="currentColor" stroke-width="2.1"/><path fill="currentColor" d="M9.6 9.15h12.8v2.45h-7.05l7.2 8.85H9.6v-2.45h7.05L9.6 9.15z"/><rect x="14.85" y="5.15" width="2.3" height="4.35" rx=".4" fill="currentColor"/><rect x="14.85" y="22.5" width="2.3" height="4.35" rx=".4" fill="currentColor"/></svg>
+        <span>ZCASH · STEALTH</span>
+      </button>
+      <button class="skem-entry shield-entry" id="btn-pshield-v04" type="button" title="Open Privacy Shield v0.4">
+        <svg class="shield-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 9.8-4.6-1.2-8-5-8-9.8V5.5z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></svg>
+        SHIELD
+      </button>
       <div class="net-seg" id="net-toggle" role="group" aria-label="Solana Network">
-        <button class="net-seg-btn on" id="net-btn-devnet" data-net="devnet" type="button" title="Switch to Solana Devnet"><span class="net-seg-dot"></span>DEVNET</button>
-        <button class="net-seg-btn" id="net-btn-mainnet" data-net="mainnet" type="button" title="Switch to Solana Mainnet"><span class="net-seg-dot"></span>MAINNET</button>
+        <button class="net-seg-btn on" id="net-btn-devnet" data-net="devnet" type="button" title="DEVNET is a free sandbox with faucet test SOL. Ideal for trying MANTIS at zero cost; Solana devnet data is temporary and can be wiped on network resets."><span class="net-seg-dot"></span>DEVNET</button>
+        <button class="net-seg-btn" id="net-btn-mainnet" data-net="mainnet" type="button" title="MAINNET is permanent encrypted storage on Solana + Arweave using real SOL. Never fund from a KYC exchange or personal wallet."><span class="net-seg-dot"></span>MAINNET</button>
       </div>
       <button class="unmount-btn" id="btn-wipe" type="button" title="Erase your encryption key and cache from this PC now. Files stay safe on-chain">
         <span class="unmount-dot"></span><span id="unm-label">UNMOUNT &amp; WIPE</span>
@@ -1365,7 +1471,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
       </div>
       <div class="or-mid">
         <span class="or-val" id="or-used">0 B</span>
-        <span class="or-cap" id="or-cap">of 250 MB · 0.0%</span>
+        <span class="or-cap" id="or-cap">Unlimited vault · 1 GB/file</span>
       </div>
       <div class="or-bar"><div class="or-seg" id="or-seg"></div></div>
       <div class="or-ascii-bar" id="or-ascii-bar">████████<span>░░░░░░░░░░░░</span></div>
@@ -1625,7 +1731,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
           <div class="card">
             <div class="card-h"><span>HYBRID STORAGE ROUTING</span><span style="color:var(--accent);font-size:9.5px">SOLANA + ARWEAVE / IRYS</span></div>
             <div class="fld-row">
-              <button class="chip on" data-smode="auto" type="button">Auto (Hybrid)</button>
+              <button class="chip on" data-smode="auto" type="button">Hybrid</button>
               <button class="chip" data-smode="inline" type="button">Always On-Chain</button>
               <button class="chip" data-smode="hybrid" type="button">Always Arweave ↗</button>
               <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-left:8px">Threshold KB:</span>
@@ -1638,8 +1744,6 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
             <div class="card-h">
               <span>CUSTOM SOLANA RPC &amp; TUNNEL</span>
               <div class="fld-row">
-                <button class="kcap" id="mode-cheap" type="button">Fee: Standard</button>
-                <button class="kcap" id="mode-fast" type="button">Fee: Fast</button>
                 <button class="kcap" id="btn-probe" type="button">Probe Nodes</button>
               </div>
             </div>
@@ -1687,6 +1791,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
           <span class="kv-k" style="font-size:11px">Devnet faucet (+1 SOL)</span>
         </div>
         <div class="airdrop-msg" id="airdrop-msg"></div>
+        <div class="opsec-line" id="wallet-opsec">OPSEC: Never fund this wallet from a KYC exchange or a personal wallet linked to your identity.</div>
         <div class="speaker-bay">
           <div class="unit-serial" id="unit-serial">MNT-06 OLIVE<br>MANTIS SIGNATURE</div>
           <div class="sp-grid" id="sp-grid"></div>
@@ -1912,7 +2017,8 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
       <span>SWITCH TO SOLANA MAINNET</span>
       <button class="modal-x" id="mn-x" type="button" aria-label="Close Mainnet confirmation dialog">×</button>
     </div>
-    <div class="card-sub">Mainnet transactions spend real SOL and write permanent encrypted data to Solana and Arweave. Make sure you have backed up your 12 recovery words or 3-of-5 Shamir QR kit.</div>
+    <div class="card-sub">MAINNET is permanent encrypted storage on Solana + Arweave using real SOL. DEVNET is a free sandbox with faucet test SOL; Solana devnet data is temporary and can be wiped on network resets. Make sure you have backed up your 12 recovery words or 3-of-5 Shamir QR kit.</div>
+    <div class="opsec-line" id="mainnet-opsec">OPSEC WARNING: Never fund your MANTIS wallet from a KYC exchange (Binance, Coinbase, Kraken, OKX) or any personal wallet linked to your identity. On-chain transfers permanently link your vault to you. Use the free Devnet faucet for testing, or a fresh non-KYC source on Mainnet.</div>
     <div id="mn-err" class="err-txt" style="font-family:var(--font-mono);font-size:10.5px"></div>
     <div class="modal-acts">
       <button class="kcap" id="mn-cancel" type="button">Stay on Devnet</button>
@@ -1957,41 +2063,43 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   <div id="meta-warn-msg"></div>
 </div>
 
-<!-- 7-STEP SPOTLIGHT GUIDED TOUR -->
-<div id="onboard-modal" role="dialog" aria-modal="true" aria-label="Welcome to MANTIS">
+<!-- WELCOME & OPSEC BRIEFING -->
+<div id="onboard-modal" role="dialog" aria-modal="true" aria-label="Welcome and OPSEC Briefing">
   <div class="ob-card">
-    <div class="ob-head"><img src="/assets/mantis-mascot.png" alt="MANTIS"><div><div class="ob-kicker" id="ob-count">QUICK GUIDE · 1 / 4</div><div class="ob-title" id="ob-title">What is MANTIS?</div></div></div>
-    <div class="ob-step on" data-step="0" data-title="What is MANTIS?">
-      <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
-      <p>Your <b>private encrypted drive</b> on Solana + Arweave.</p>
-      <p>Files are encrypted locally on your computer (<b>AES-256-GCM</b>) before anything leaves your device. No accounts, no emails, no cloud servers.</p>
+    <div class="ob-head"><img src="/assets/mantis-mascot.png" alt="MANTIS"><div><div class="ob-kicker" id="ob-count">WELCOME &amp; OPSEC BRIEFING</div><div class="ob-title" id="ob-title">Welcome to MANTIS</div></div></div>
+    <div class="ob-opsec" id="ob-opsec"><b>OPSEC WARNING</b>OPSEC WARNING: Never fund your MANTIS wallet from a KYC exchange (Binance, Coinbase, Kraken, OKX) or any personal wallet linked to your identity. On-chain transfers permanently link your vault to you. Use the free Devnet faucet for testing, or a fresh non-KYC source on Mainnet.</div>
+    <div class="ob-net" id="ob-net">
+      <div class="ob-net-card"><b>DEVNET (Free Sandbox)</b><span>Uses free test SOL from the faucet — ideal for trying MANTIS at zero cost; Solana devnet data is temporary and can be wiped on network resets.</span></div>
+      <div class="ob-net-card"><b>MAINNET (Permanent Storage)</b><span>Real permanent encrypted storage on Solana + Arweave using real SOL — never fund from a KYC exchange or personal wallet.</span></div>
     </div>
-    <div class="ob-step" data-step="1" data-title="Your Vault &amp; 12 Recovery Words">
-      <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
-      <p>Click <b>Create Drive</b> and pick a Master Password.</p>
-      <p>MANTIS generates <b>12 secret recovery words</b> offline on your PC. They are your only backup key. Write them down and never share them.</p>
-    </div>
-    <div class="ob-step" data-step="2" data-title="Free Devnet vs Mainnet">
-      <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="8" cy="12" r="2.5"/></svg></div>
-      <p>You start on <b>DEVNET</b> (free test network). Click <b>Get Free SOL</b> to grab free test coins and try uploading risk-free.</p>
-      <p>Switch to <b>MAINNET</b> at the top bar whenever you want permanent storage.</p>
-    </div>
-    <div class="ob-step" data-step="3" data-title="Upload &amp; View Safely">
-      <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></div>
-      <p>Drop any file into the <b>Ingest Bay</b> (or click <b>+ Load File</b>) to encrypt &amp; upload.</p>
-      <p>Click the <b>eye icon</b> to open files <b>directly in RAM</b> without leaving traces on your disk.</p>
+    <div class="ob-cards">
+      <div class="ob-feat">
+        <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+        <h3>Encrypted Drive M:\</h3>
+        <p>Drive M:\ capacity is <b>unlimited</b> — store as many files as you want. Each Hybrid file can be up to <b>1 GB</b>, encrypted locally in chunks before it leaves your PC. Pure on-chain mode and <b>.skem</b> envelopes stay capped at 25 MB per file.</p>
+      </div>
+      <div class="ob-feat">
+        <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 9.8-4.6-1.2-8-5-8-9.8V5.5z"/></svg></div>
+        <h3>Tor &amp; Privacy Shield</h3>
+        <p>Hide your IP via bundled Tor, scrub file metadata, auto-wipe RAM on exit, and optionally set a decoy Duress password.</p>
+      </div>
+      <div class="ob-feat">
+        <div class="ob-icon"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="12"/><path d="M10 10h12v3h-7l7 9H10v-3h7z"/></svg></div>
+        <h3>Zcash × StealthKEM</h3>
+        <p>Seal any file (up to 25 MB) into a quantum-safe <b>.skem</b> envelope or generate scannable Zashi payment QR codes with zero address reuse.</p>
+      </div>
     </div>
     <div class="ob-foot">
-      <div class="ob-dots"><span class="ob-dot on"></span><span class="ob-dot"></span><span class="ob-dot"></span><span class="ob-dot"></span></div>
+      <label class="ob-hide"><input type="checkbox" id="ob-hide-startup"> Don't show on startup</label>
       <div class="ob-acts">
-        <button class="kcap" id="ob-skip" type="button">Skip</button>
-        <button class="kcap" id="ob-back" type="button">Back</button>
-        <button class="kcap pri" id="ob-next" type="button">Next</button>
+        <button class="kcap" id="ob-skip" type="button">Close</button>
+        <button class="kcap" id="ob-back" type="button" hidden style="display:none">Back</button>
+        <button class="kcap pri" id="ob-next" type="button">Got it</button>
       </div>
     </div>
   </div>
 </div>
-<button class="guide-btn" id="btn-quick-guide" type="button" title="Open the 4-step quick guide">? Quick Guide</button>
+<button class="guide-btn" id="btn-quick-guide" type="button" title="Open the Welcome and OPSEC briefing">? Quick Guide</button>
 <div id="tour-shield"></div>
 <div id="tour-spot"></div>
 <div id="tour-card">
@@ -2163,7 +2271,8 @@ var THEME_META = {
   champagne: { sub: "M:\\ · SMOKED TITANIUM · SATIN CHAMPAGNE", serial: "MNT-03 TITAN\nSATIN CHAMPAGNE" },
   sand:      { sub: "M:\\ · DESERT SAND · DARK ESPRESSO",       serial: "MNT-04 SAND\nESPRESSO FIELD" },
   oxblood:   { sub: "M:\\ · MATTE OBSIDIAN · DEEP OXBLOOD",     serial: "MNT-05 OXBLOOD\nNOIR EDITION" },
-  ascii:     { sub: "DRIVE M:\\ · ASCII TERMINAL INSTRUMENT",   serial: "MNT-07 ASCII\nZERO-TRACE" }
+  ascii:     { sub: "DRIVE M:\\ · ASCII TERMINAL INSTRUMENT",   serial: "MNT-07 ASCII\nZERO-TRACE" },
+  zcash:     { sub: "M:\\ · ZCASH GOLD · SHIELDED HARDWARE",    serial: "MNT-08 ZCASH\nGOLD EDITION" }
 };
 
 function esc(s){
@@ -2246,7 +2355,7 @@ function fallbackCopy(t){
 })();
 
 /* ==========================================================================
-   7-THEME SWITCHER (PERSISTED IN localStorage 'mantis_theme', DEFAULT 'olive')
+   8-THEME SWITCHER (PERSISTED IN localStorage 'mantis_theme', DEFAULT 'olive')
    ========================================================================== */
 function setTheme(th){
   if(!THEME_META[th]) th = "olive";
@@ -2260,6 +2369,7 @@ function setTheme(th){
   var thb = document.querySelector('.th-btn[data-th="' + th + '"]');
   if($("theme-dd-label")) $("theme-dd-label").textContent = thb ? thb.textContent : th.toUpperCase();
   if($("theme-dd")) $("theme-dd").classList.remove("open");
+  if($("theme-strip")) $("theme-strip").classList.remove("dd-open");
   $("unit-serial").innerHTML = esc(meta.serial).replace("\n", "<br>");
   $("unm-label").textContent = th === "ascii" ? "[×] UNMOUNT & WIPE" : "UNMOUNT & WIPE";
   $("btn-load-file").textContent = th === "ascii" ? "[+ LOAD FILE TO M:\\]" : "+ Load File to M:\\";
@@ -2461,12 +2571,14 @@ function renderStatus(){
   if($("priv-rpc-net")) $("priv-rpc-net").textContent = net.toUpperCase();
 
   var used = st.total_bytes || 0;
-  var lim = st.upload_limit_bytes || 262144000;
-  var pct = Math.min(100, (used / lim) * 100);
+  var fileCount = (st.files && st.files.length) || 0;
   $("or-used").textContent = fmtB(used);
-  $("or-cap").textContent = "of " + Math.round(lim / 1048576) + " MB · " + pct.toFixed(1) + "%";
-  $("or-seg").style.width = Math.max(2, pct).toFixed(1) + "%";
-  var blocks = Math.max(1, Math.min(20, Math.round(pct / 5)));
+  $("or-cap").textContent = (st.storage_mode === "inline")
+    ? "Unlimited vault · 25 MB/file"
+    : "Unlimited vault · 1 GB/file";
+  var fill = fileCount ? Math.min(100, 12 + fileCount * 6) : 2;
+  $("or-seg").style.width = fill.toFixed(1) + "%";
+  var blocks = Math.max(1, Math.min(20, Math.round(fill / 5)));
   $("or-ascii-bar").innerHTML = "█".repeat(blocks) + "<span>" + "░".repeat(20 - blocks) + "</span>";
   $("or-count").textContent = (st.files ? st.files.length : 0) + " encrypted objects" + (st.syncing ? " · syncing…" : "");
   var usd = st.sol_usd_price ? (" · $" + (st.balance_sol * st.sol_usd_price).toFixed(2)) : "";
@@ -3241,6 +3353,7 @@ function renderSettings(){
 }
 document.querySelectorAll("[data-smode]").forEach(function(b){
   b.onclick = async function(){
+    document.querySelectorAll("[data-smode]").forEach(function(x){ x.classList.toggle("on", x === b); });
     var thr = parseInt($("smode-thr").value, 10) || 4;
     await api("/api/storage-settings", { storage_mode: b.dataset.smode, hybrid_threshold_kb: thr });
     log("Storage mode → " + b.dataset.smode); await refresh();
@@ -3264,8 +3377,6 @@ $("rpc-clear").onclick = async function(){
   if(r && r.ok) refresh();
 };
 $("btn-probe").onclick = async function(){ await withBtnLoading($("btn-probe"), "Probing…", async function(){ await api("/api/probe", {}); log("Probed RPC tunnel nodes"); await refresh(); }); };
-$("mode-cheap").onclick = async function(){ await api("/api/mode", { mode: "cheap" }); log("Fee mode: Standard"); refresh(); };
-$("mode-fast").onclick = async function(){ await api("/api/mode", { mode: "fast" }); log("Fee mode: Fast"); refresh(); };
 $("btn-refresh-chain").onclick = async function(){ await withBtnLoading($("btn-refresh-chain"), "Syncing…", async function(){ FILES_LOADING = true; renderFiles(); try { await api("/api/refresh", {}); log("Re-synced from Solana"); await refresh(); } finally { FILES_LOADING = false; renderFiles(); } }); };
 if($("btn-bal-refresh")){
   $("btn-bal-refresh").onclick = async function(){
@@ -3394,9 +3505,9 @@ async function enterWorkspace(){
     FILES_LOADING = false;
     renderFiles();
   }
-  var obSeen = true;
-  try { obSeen = !!localStorage.getItem("mantis_onboarded_v1"); } catch(e){}
-  if(!obSeen) setTimeout(openOnboarding, 350); else maybeAutoTour();
+  var hideBrief = false;
+  try { hideBrief = !!localStorage.getItem("mantis_opsec_hide_v041"); } catch(e){}
+  if(!hideBrief) setTimeout(openOnboarding, 350); else maybeAutoTour();
 }
 async function lockVault(){
   AUTH_UNLOCKED = false;
@@ -3501,7 +3612,8 @@ function closeTour(){
 $("tour-skip").onclick = closeTour;
 $("tour-prev").onclick = function(){ if(TOUR_IDX > 0){ TOUR_IDX--; renderTourStep(); } };
 $("tour-next").onclick = function(){ if(TOUR_IDX < TOUR_STEPS.length - 1){ TOUR_IDX++; renderTourStep(); } else closeTour(); };
-$("btn-start-tour").onclick = $("ft-tour").onclick = function(){ startTour(0); };
+$("btn-start-tour").onclick = function(){ startTour(0); };
+$("ft-tour").onclick = function(){ openOnboarding(); };
 function tourIsOpen(){ return $("tour-card").classList.contains("on"); }
 document.addEventListener("keydown", function(ev){
   if(tourIsOpen()){
@@ -3512,40 +3624,37 @@ document.addEventListener("keydown", function(ev){
 });
 window.addEventListener("resize", function(){ if(tourIsOpen()) renderTourStep(); });
 
-/* ===== First-run 4-step onboarding ===== */
+/* ===== Welcome & OPSEC briefing ===== */
 var OB_IDX = 0;
-function renderOnboarding(){
-  var steps = document.querySelectorAll("#onboard-modal .ob-step");
-  var dots = document.querySelectorAll("#onboard-modal .ob-dot");
-  steps.forEach(function(st, k){ st.classList.toggle("on", k === OB_IDX); });
-  dots.forEach(function(d, k){ d.classList.toggle("on", k === OB_IDX); });
-  $("ob-count").textContent = "QUICK GUIDE · " + (OB_IDX + 1) + " / " + steps.length;
-  $("ob-title").textContent = steps[OB_IDX].getAttribute("data-title");
-  $("ob-back").style.visibility = OB_IDX === 0 ? "hidden" : "visible";
-  $("ob-next").textContent = OB_IDX === steps.length - 1 ? (AUTH_UNLOCKED ? "Start Interactive Tour" : "Get Started") : "Next";
+function renderOnboarding(){}
+function hideOnboardingOnStartup(){
+  try { return !!localStorage.getItem("mantis_opsec_hide_v041"); } catch(e){ return false; }
 }
-function openOnboarding(){ if(!AUTH_UNLOCKED) return; OB_IDX = 0; renderOnboarding(); $("onboard-modal").classList.add("on"); }
+function openOnboarding(){
+  if(!AUTH_UNLOCKED) return;
+  if($("ob-hide-startup")) $("ob-hide-startup").checked = hideOnboardingOnStartup();
+  $("onboard-modal").classList.add("on");
+}
 function finishOnboarding(startTourAfter){
-  try { localStorage.setItem("mantis_onboarded_v1", "1"); } catch(e){}
+  try {
+    localStorage.setItem("mantis_onboarded_v1", "1");
+    if($("ob-hide-startup") && $("ob-hide-startup").checked) localStorage.setItem("mantis_opsec_hide_v041", "1");
+    else localStorage.removeItem("mantis_opsec_hide_v041");
+  } catch(e){}
   $("onboard-modal").classList.remove("on");
   if(startTourAfter && AUTH_UNLOCKED) setTimeout(function(){ startTour(0); }, 220);
 }
 $("ob-skip").onclick = function(){ finishOnboarding(false); };
-$("ob-back").onclick = function(){ if(OB_IDX > 0){ OB_IDX--; renderOnboarding(); } };
-$("ob-next").onclick = function(){
-  var n = document.querySelectorAll("#onboard-modal .ob-step").length;
-  if(OB_IDX < n - 1){ OB_IDX++; renderOnboarding(); } else finishOnboarding(true);
-};
+$("ob-back").onclick = function(){};
+$("ob-next").onclick = function(){ finishOnboarding(false); };
 $("btn-quick-guide").onclick = openOnboarding;
 function maybeAutoTour(){
-  var done = false, ob = false;
-  try { done = !!localStorage.getItem("mantis_tour_done_v1"); ob = !!localStorage.getItem("mantis_onboarded_v1"); } catch(e){ done = true; }
-  if(!done && ob && !$("onboard-modal").classList.contains("on")) setTimeout(function(){ startTour(0); }, 400);
+  var done = false;
+  try { done = !!localStorage.getItem("mantis_tour_done_v1"); } catch(e){ done = true; }
+  if(!done && !$("onboard-modal").classList.contains("on")) setTimeout(function(){ startTour(0); }, 400);
 }
 (function(){
-  var seen = true;
-  try { seen = !!localStorage.getItem("mantis_onboarded_v1"); } catch(e){}
-  if(!seen && AUTH_UNLOCKED && !$("auth-overlay").classList.contains("on")) setTimeout(openOnboarding, 350);
+  if(!hideOnboardingOnStartup() && AUTH_UNLOCKED && !$("auth-overlay").classList.contains("on")) setTimeout(openOnboarding, 350);
 })();
 
 /* ===== Privacy Shield summary card + TOR pill ===== */
@@ -3554,7 +3663,9 @@ function updateShieldSummary(){
   var on = map.filter(function(m){ var el = $(m[0]); return el && el.classList.contains("on"); }).map(function(m){ return m[1]; });
   if($("shield-sum")) $("shield-sum").textContent = on.length ? on.join(" · ") : "Encryption only · extras off";
   if($("shield-count")) $("shield-count").textContent = on.length + " ACTIVE";
-  if($("btn-tor-pill")) $("btn-tor-pill").classList.toggle("on", !!($("tg-tor") && $("tg-tor").classList.contains("on")));
+  var torOn = !!($("tg-tor") && $("tg-tor").classList.contains("on"));
+  if($("btn-tor-pill")) $("btn-tor-pill").classList.toggle("on", torOn);
+  if($("sec-net")) $("sec-net").classList.toggle("tor-on", torOn);
 }
 try {
   var shObs = new MutationObserver(updateShieldSummary);
@@ -4030,8 +4141,30 @@ if($("dur-remove")) $("dur-remove").onclick = async function(){
   }, true);
   if($("btn-tor-pill")) $("btn-tor-pill").addEventListener("click", function(e){ e.stopImmediatePropagation(); showTab("security"); }, true);
   var dd = $("theme-dd");
-  $("theme-dd-btn").onclick = function(e){ e.stopPropagation(); dd.classList.toggle("open"); $("theme-dd-btn").setAttribute("aria-expanded", dd.classList.contains("open") ? "true" : "false"); };
-  document.addEventListener("click", function(e){ if(dd && !dd.contains(e.target)) dd.classList.remove("open"); });
+  function placeThemeMenu(){
+    var strip = $("theme-strip"), btn = $("theme-dd-btn");
+    if(!strip || !btn) return;
+    if(strip.parentElement !== document.body) document.body.appendChild(strip);
+    var r = btn.getBoundingClientRect();
+    strip.style.top = Math.round(r.bottom + 6) + "px";
+    strip.style.left = Math.round(Math.max(8, r.right - 158)) + "px";
+  }
+  function setThemeMenu(open){
+    var strip = $("theme-strip");
+    dd.classList.toggle("open", open);
+    if(strip) strip.classList.toggle("dd-open", open);
+    $("theme-dd-btn").setAttribute("aria-expanded", open ? "true" : "false");
+    if(open) placeThemeMenu();
+  }
+  $("theme-dd-btn").onclick = function(e){
+    e.stopPropagation();
+    setThemeMenu(!dd.classList.contains("open"));
+  };
+  document.addEventListener("click", function(e){
+    var strip = $("theme-strip");
+    if(dd && !dd.contains(e.target) && !(strip && strip.contains(e.target))) setThemeMenu(false);
+  });
+  window.addEventListener("resize", function(){ if(dd && dd.classList.contains("open")) placeThemeMenu(); });
   var cur = document.documentElement.getAttribute("data-theme") || "olive";
   var tb = document.querySelector('.th-btn[data-th="' + cur + '"]'); if(tb) $("theme-dd-label").textContent = tb.textContent;
 
@@ -4094,46 +4227,103 @@ function mantisFillLoaders(root){
 <div id="skem-scrim" aria-hidden="true">
   <div class="skem-card" role="dialog" aria-modal="true" aria-labelledby="skem-ttl">
     <div class="skem-hd">
-      <div>
-        <div class="skem-ttl" id="skem-ttl">STEALTHKEM × ZCASH</div>
-        <div class="skem-sub">ANTHROPIC 000012 · DIVERSIFIED ML-KEM-1024 · 1,584 B</div>
+      <div class="skem-ttl-row">
+        <svg class="zcash-mark lg" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="none" stroke="currentColor" stroke-width="2.1"/><path fill="currentColor" d="M9.6 9.15h12.8v2.45h-7.05l7.2 8.85H9.6v-2.45h7.05L9.6 9.15z"/><rect x="14.85" y="5.15" width="2.3" height="4.35" rx=".4" fill="currentColor"/><rect x="14.85" y="22.5" width="2.3" height="4.35" rx=".4" fill="currentColor"/></svg>
+        <div>
+          <div class="skem-ttl" id="skem-ttl">ZCASH × STEALTHKEM</div>
+          <div class="skem-sub">STEALTHKEM × ZCASH · DIVERSIFIED ML-KEM-1024 · 1,584 B</div>
+        </div>
       </div>
       <div class="skem-hd-r">
-        <span class="skem-badge" id="skem-helper-badge">PQ-HELPER 0.4.0</span>
+        <span class="skem-badge" id="skem-helper-badge">PQ-HELPER 0.4.1</span>
+        <button class="mx-btn" id="skem-guide-toggle" type="button" title="Show or hide the Zcash × StealthKEM quick-start guide" aria-label="Toggle Zcash StealthKEM guide">?</button>
         <button class="mx-btn" id="skem-close" type="button">ESC ×</button>
       </div>
     </div>
+    <div class="skem-guide" id="skem-guide">
+      <div class="skem-guide-h">
+        <b>HOW ZCASH × STEALTHKEM WORKS (3 STEPS)</b>
+        <button class="kcap" id="skem-guide-hide" type="button">Hide guide</button>
+      </div>
+      <ol>
+        <li><b>1. Receive privately:</b> Click <b>+ Mint</b> and give that one-time address to a sender. <b>Never share your Root Viewing Key</b> — that's your private mailbox key.</li>
+        <li><b>2. Seal &amp; send:</b> Pick any file (optional), optionally enter a Zcash <b>u1...</b> address + ZEC amount to create a scannable <b>Zashi</b> QR code, then click <b>Seal</b> &amp; <b>Download .skem</b> to send via Telegram, email, or Drive.</li>
+        <li><b>3. Open an envelope:</b> Drop or select any <b>.skem</b> file under <b>Unseal</b> on the left — MANTIS decrypts it locally with your key.</li>
+      </ol>
+    </div>
     <div class="skem-grid">
       <div class="skem-col">
-        <div class="skem-k"><span>UNLINKABLE POST-QUANTUM IDENTITY</span><b>B1</b></div>
+        <div class="skem-k"><span>YOUR STEALTH IDENTITY &amp; INBOX</span><b>B1</b></div>
         <div class="skem-k"><span>ROOT VIEWING KEY</span><b>NEVER SHARED</b></div>
+        <div class="skem-help">Your private mailbox key — NEVER share this. Only you use it to open envelopes.</div>
         <div class="skem-key"><span id="skem-vk">skvk1 •••• •••• •••• •••• ----</span><button class="kcap" id="skem-copy" type="button">COPY</button><button class="kcap" id="skem-rotate" type="button">ROTATE</button></div>
         <button class="skem-mint" id="skem-mint" type="button">+ MINT UNLINKABLE 1,584 B ADDRESS</button>
         <div class="skem-k" style="margin-top:12px"><span>MINTED GHOST ADDRESSES</span><b id="skem-link">LINKABILITY: 0.000%</b></div>
+        <div class="skem-help">Share a one-time address with someone so they can seal a file or payment for you without linking it to your identity.</div>
         <div class="skem-list" id="skem-list"></div>
         <div class="skem-scan">
           <div class="skem-k"><span>TRIAL SCAN INBOX</span><b>LIVE</b></div>
+          <div class="skem-help">Scans 8 random decoys to verify your key rejects noise. Seal or receive an envelope first to see a match.</div>
           <div class="skem-k"><span id="skem-scan-count">0 / 8 PACKETS MATCHED</span><span id="skem-scan-ms">— ms NATIVE RUST</span></div>
           <div class="skem-bar"><i id="skem-scan-fill"></i></div>
           <button class="kcap" id="skem-scan" type="button" style="margin-top:8px">Run Trial Scan</button>
         </div>
+        <div class="skem-unseal">
+          <div class="skem-k"><span>UNSEAL .SKEM ENVELOPE</span><b>LOCAL</b></div>
+          <input type="file" id="skem-unseal-input" accept=".skem,application/json,application/octet-stream" hidden>
+          <button class="skem-open" id="skem-unseal" type="button" style="width:100%">UNSEAL .SKEM ENVELOPE</button>
+          <div class="skem-unseal-meta" id="skem-unseal-meta">Pick a .skem file sealed to one of your minted addresses. MANTIS verifies ML-KEM-1024 and the AEAD tag locally.</div>
+          <button class="skem-dl" id="skem-save-plain" type="button" style="width:100%;margin-top:8px" disabled>SAVE DECRYPTED FILE</button>
+        </div>
       </div>
       <div class="skem-col">
-        <div class="skem-k"><span>ZCASH SHIELDED PAYMENT ENVELOPE</span><b>ZIP-321</b></div>
-        <div class="skem-k"><span>ZCASH UNIFIED ADDRESS</span></div>
-        <input class="skem-inp" id="skem-ua" value="u1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" spellcheck="false" aria-label="Zcash Unified Address">
-        <div class="skem-two">
-          <div><div class="skem-k"><span>AMOUNT</span></div><input class="skem-inp" id="skem-amt" value="0.25" aria-label="Amount in ZEC"><div class="skem-sub">ZEC</div></div>
-          <div><div class="skem-k"><span>OPTIONAL ENCRYPTED ATTACHMENT</span></div><input class="skem-inp" id="skem-file" value="vault_blueprint.pdf · 4.2 MB" aria-label="Optional encrypted attachment reference"></div>
-        </div>
-        <div class="skem-qr">
-          <div class="skem-qrbox" id="skem-qr" aria-label="ZIP-321 payment QR code"></div>
-          <div class="skem-acts">
-            <button class="skem-seal" id="skem-seal" type="button">SEAL IN 1,584 B ENVELOPE</button>
-            <button class="skem-open" id="skem-open-wallet" type="button">OPEN IN ZASHI / ZINGO</button>
+        <div class="skem-k"><span>CREATE &amp; SEAL ENVELOPE</span><b>ZIP-321</b></div>
+        <div class="skem-step">
+          <div class="skem-step-h">STEP 01 · ATTACH FILE (OPTIONAL)</div>
+          <input type="file" id="skem-file-input" hidden>
+          <div class="skem-drop" id="skem-drop">
+            <div class="skem-file-acts">
+              <button class="kcap" id="skem-choose-file" type="button">CHOOSE FILE</button>
+              <button class="kcap" id="skem-clear-file" type="button">CLEAR</button>
+            </div>
+            <div class="skem-file-meta" id="skem-file-meta">No file attached — payment request only</div>
+            <div class="skem-help">Any file (photos, audio, video, docs, archives) up to 25 MB.</div>
           </div>
         </div>
-        <div class="skem-uri" id="skem-uri">zcash:u1…?amount=0.25</div>
+        <div class="skem-step">
+          <div class="skem-step-h">STEP 02 · ZCASH PAYMENT DETAILS (OPTIONAL)</div>
+          <div class="skem-k"><span>ZCASH ADDRESS</span></div>
+          <input class="skem-inp" id="skem-ua" value="" placeholder="Paste Zcash Unified Address (u1...)" spellcheck="false" aria-label="Zcash Unified Address">
+          <div class="skem-k" style="margin-top:8px"><span>AMOUNT</span></div>
+          <div class="skem-amt-wrap">
+            <input class="skem-inp" id="skem-amt" value="" placeholder="0.00 (optional)" aria-label="Amount in ZEC">
+            <span class="skem-zec">ZEC</span>
+          </div>
+          <div class="skem-help">Leave empty for a free encrypted drop, or enter ZEC to request payment</div>
+          <div class="skem-qr">
+            <div>
+              <div class="skem-qrbox" id="skem-qr" aria-label="ZIP-321 payment QR code"><div class="skem-qr-empty" id="skem-qr-empty">Enter a Zcash u1... address to generate a scannable Zashi QR</div></div>
+              <div class="skem-qr-cap">
+                <svg class="zcash-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="none" stroke="currentColor" stroke-width="2.1"/><path fill="currentColor" d="M9.6 9.15h12.8v2.45h-7.05l7.2 8.85H9.6v-2.45h7.05L9.6 9.15z"/><rect x="14.85" y="5.15" width="2.3" height="4.35" rx=".4" fill="currentColor"/><rect x="14.85" y="22.5" width="2.3" height="4.35" rx=".4" fill="currentColor"/></svg>
+                <span>Scan with Zashi (iOS/Android) or Zingo</span>
+              </div>
+            </div>
+            <div class="skem-acts">
+              <button class="skem-open" id="skem-open-wallet" type="button">OPEN IN ZASHI / ZINGO</button>
+              <button class="skem-linkish" id="skem-launch-uri" type="button">Launch zcash: link if a desktop wallet is installed</button>
+              <div class="skem-help">Copies the ZIP-321 payment link. Scan the QR with Zashi on your phone, or paste the link in Zingo.</div>
+            </div>
+          </div>
+          <div class="skem-banner" id="skem-copy-banner">Copied Zcash payment link — scan the QR code with Zashi on your phone, or paste the link in Zingo.</div>
+          <div class="skem-uri" id="skem-uri">Payment QR appears after you enter a valid Zcash address.</div>
+        </div>
+        <div class="skem-step">
+          <div class="skem-step-h">STEP 03 · SEAL, SAVE &amp; SHARE</div>
+          <div class="skem-acts">
+            <button class="skem-seal" id="skem-seal" type="button">SEAL .SKEM ENVELOPE</button>
+            <button class="skem-dl" id="skem-download" type="button" disabled>DOWNLOAD .SKEM FILE</button>
+          </div>
+        </div>
         <div class="skem-sub" id="skem-msg"></div>
       </div>
     </div>
@@ -4159,7 +4349,7 @@ function mantisFillLoaders(root){
       <div class="pshield-tile"><div><b>Auto-Wipe on Exit</b><i>RAM + temp purge</i></div><button class="priv-tg" id="ps-tg-wipe" type="button" role="switch" aria-label="Toggle Auto-Wipe on Exit"><i></i></button></div>
       <div class="pshield-tile"><div><b>One-Time Burner Wallets</b><i>Fresh key per send</i></div><button class="priv-tg" id="ps-tg-burner" type="button" role="switch" aria-label="Toggle One-Time Burner Wallets"><i></i></button></div>
       <div class="pshield-tile"><div><b>In-RAM Metadata Scrubber</b><i>EXIF / XMP strip</i></div><button class="priv-tg" id="ps-tg-meta" type="button" role="switch" aria-label="Toggle In-RAM Metadata Scrubber"><i></i></button></div>
-      <div class="pshield-tile"><div><b>2-Slot Duress Vault</b><i>Decoy PIN ready</i></div><button class="kcap" id="ps-duress" type="button">ARMED</button></div>
+      <div class="pshield-tile"><div><b>2-Slot Duress Vault</b><i>Decoy PIN ready</i></div><button class="kcap" id="ps-duress" type="button">Setup</button></div>
     </div>
     <div class="pshield-cmp">
       <div class="pshield-cmp-h"><span>POST-QUANTUM DELIVERY · STEALTHKEM VS. ZCASH NU8 BONSAI</span><span class="pshield-pill">4.93× SMALLER · PRIVATE BY DEFAULT</span></div>
@@ -4179,9 +4369,97 @@ function mantisFillLoaders(root){
 (function(){
   function el(id){ return document.getElementById(id); }
   var lastUri = "";
+  var attachedFile = null;
+  var attachedBytes = null;
+  var lastSkemJson = "";
+  var lastSkemName = "mantis-envelope.skem";
+  var lastPlainName = "";
+  var lastPlainB64 = "";
+  var MAX_ATTACH = 25 * 1024 * 1024;
+  function fmtBytes(n){
+    n = Number(n || 0);
+    if(n < 1024) return n + " B";
+    if(n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    return (n / (1024 * 1024)).toFixed(1) + " MB";
+  }
+  function looksLikeZcashAddr(s){
+    s = String(s || "").trim();
+    return /^u1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{18,}$/.test(s) || /^t1[1-9A-HJ-NP-Za-km-z]{33}$/.test(s);
+  }
+  function showQrEmpty(){
+    lastUri = "";
+    if(el("skem-qr")) el("skem-qr").innerHTML = '<div class="skem-qr-empty" id="skem-qr-empty">Enter a Zcash u1... address to generate a scannable Zashi QR</div>';
+    if(el("skem-uri")) el("skem-uri").textContent = "Payment QR appears after you enter a valid Zcash address.";
+  }
+  function downloadBlob(name, blob){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  }
+  function b64ToBytes(b64){
+    var bin = atob(b64);
+    var out = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function copyTextSafe(text){
+    try{
+      if(navigator.clipboard && window.isSecureContext){
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    }catch(e){}
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch(e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function setAttached(file, bytes){
+    attachedFile = file;
+    attachedBytes = bytes;
+    if(!file){
+      el("skem-file-meta").textContent = "No file attached — payment request only";
+      return;
+    }
+    el("skem-file-meta").textContent = file.name + " · " + fmtBytes(file.size);
+  }
+  async function readFileBytes(file){
+    if(!file) return null;
+    if(file.size > MAX_ATTACH){
+      el("skem-msg").textContent = "Attachments must be 25 MB or smaller.";
+      return null;
+    }
+    var buf = await file.arrayBuffer();
+    return new Uint8Array(buf);
+  }
+  function bytesToB64(bytes){
+    var chunk = 0x8000;
+    var s = "";
+    for(var i = 0; i < bytes.length; i += chunk){
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(s);
+  }
+  function skemGuideHidden(){
+    try { return !!localStorage.getItem("mantis_skem_guide_hidden_v041"); } catch(e){ return false; }
+  }
+  function setSkemGuide(show){
+    if(el("skem-guide")) el("skem-guide").hidden = !show;
+  }
   function openSkem(){
     el("skem-scrim").classList.add("on");
     el("skem-scrim").setAttribute("aria-hidden","false");
+    setSkemGuide(!skemGuideHidden());
     refreshSkem();
     refreshZip();
   }
@@ -4209,6 +4487,7 @@ function mantisFillLoaders(root){
     });
     if(el("btn-duress-open") && /active/i.test(el("btn-duress-open").textContent || "")) on++;
     if(el("pshield-pack")) el("pshield-pack").textContent = "ANONYMITY PACK · " + Math.min(6, on) + " / 6 ACTIVE";
+    if(el("ps-duress")) el("ps-duress").textContent = (typeof PRIV_ST !== "undefined" && PRIV_ST && PRIV_ST.duress_configured) ? "Active" : "Setup";
   }
   async function skApi(path, body){
     var hdrs = { "X-Mantis-Token": (window.__MANTIS_TOKEN__ || "") };
@@ -4229,7 +4508,7 @@ function mantisFillLoaders(root){
       var r = await skApi("/api/stealth/status");
       if(!r || !r.ok){ el("skem-msg").textContent = (r && r.error) || "Unlock the vault to use StealthKEM."; return; }
       el("skem-vk").textContent = r.viewing_key_hint || "skvk1 ••••";
-      el("skem-helper-badge").textContent = r.pq_helper_ready ? "PQ-HELPER 0.4.0" : "PQ-HELPER NOT BUILT";
+      el("skem-helper-badge").textContent = r.pq_helper_ready ? "PQ-HELPER 0.4.1" : "PQ-HELPER NOT BUILT";
       var pct = Number(r.linkability_pct || 0);
       el("skem-link").textContent = "LINKABILITY: " + pct.toFixed(3) + "%";
       var list = el("skem-list");
@@ -4243,18 +4522,37 @@ function mantisFillLoaders(root){
     }catch(e){ el("skem-msg").textContent = String(e); }
   }
   async function refreshZip(){
+    var addr = (el("skem-ua") && el("skem-ua").value || "").trim();
+    if(!addr){ showQrEmpty(); return; }
+    if(!looksLikeZcashAddr(addr)){
+      showQrEmpty();
+      if(el("skem-msg")) el("skem-msg").textContent = "Enter a valid Zcash u1 or t1 address to generate the QR code.";
+      return;
+    }
     try{
-      var r = await skApi("/api/stealth/zip321", {address: el("skem-ua").value, amount: el("skem-amt").value, memo: "skem-envelope"});
+      var r = await skApi("/api/stealth/zip321", {address: addr, amount: el("skem-amt").value, memo: "skem-envelope"});
       if(r && r.ok){
         lastUri = r.uri;
         el("skem-uri").textContent = r.uri;
         el("skem-qr").innerHTML = r.qr_svg || "";
+        if(el("skem-msg") && /valid Zcash/.test(el("skem-msg").textContent || "")) el("skem-msg").textContent = "";
       } else {
+        showQrEmpty();
         el("skem-msg").textContent = (r && r.error) || "Invalid ZIP-321 payment request";
       }
     }catch(e){ el("skem-msg").textContent = String(e); }
   }
   if(el("btn-stealthkem")) el("btn-stealthkem").onclick = openSkem;
+  if(el("skem-guide-hide")) el("skem-guide-hide").onclick = function(){
+    try { localStorage.setItem("mantis_skem_guide_hidden_v041", "1"); } catch(e){}
+    setSkemGuide(false);
+  };
+  if(el("skem-guide-toggle")) el("skem-guide-toggle").onclick = function(){
+    var show = !!(el("skem-guide") && el("skem-guide").hidden);
+    if(show){ try { localStorage.removeItem("mantis_skem_guide_hidden_v041"); } catch(e){} }
+    else { try { localStorage.setItem("mantis_skem_guide_hidden_v041", "1"); } catch(e){} }
+    setSkemGuide(show);
+  };
   if(el("skem-close")) el("skem-close").onclick = closeSkem;
   if(el("skem-scrim")) el("skem-scrim").onclick = function(ev){ if(ev.target === el("skem-scrim")) closeSkem(); };
   if(el("btn-pshield-v04")) el("btn-pshield-v04").onclick = openShield;
@@ -4281,29 +4579,119 @@ function mantisFillLoaders(root){
       el("skem-scan-fill").style.width = Math.max(8, Math.round(100 * (r.matched || 0) / Math.max(1, r.packets || 1))) + "%";
     } else el("skem-msg").textContent = (r && r.error) || "Trial scan failed";
   };
+  if(el("skem-choose-file")) el("skem-choose-file").onclick = function(){ if(el("skem-file-input")) el("skem-file-input").click(); };
+  if(el("skem-file-input")) el("skem-file-input").onchange = async function(){
+    var file = this.files && this.files[0];
+    var bytes = await readFileBytes(file);
+    if(file && !bytes){ this.value = ""; setAttached(null, null); return; }
+    setAttached(file || null, bytes);
+  };
+  if(el("skem-clear-file")) el("skem-clear-file").onclick = function(){
+    if(el("skem-file-input")) el("skem-file-input").value = "";
+    setAttached(null, null);
+  };
+  if(el("skem-drop")){
+    ["dragenter","dragover"].forEach(function(evn){
+      el("skem-drop").addEventListener(evn, function(ev){ ev.preventDefault(); el("skem-drop").classList.add("drag"); });
+    });
+    ["dragleave","drop"].forEach(function(evn){
+      el("skem-drop").addEventListener(evn, function(ev){ ev.preventDefault(); el("skem-drop").classList.remove("drag"); });
+    });
+    el("skem-drop").addEventListener("drop", async function(ev){
+      var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      var bytes = await readFileBytes(file);
+      if(file && bytes) setAttached(file, bytes);
+    });
+  }
   if(el("skem-seal")) el("skem-seal").onclick = async function(){
     var minted = await skApi("/api/stealth/status");
     if(!minted || !(minted.addresses || []).length){
       var m = await skApi("/api/stealth/mint", {});
       if(!m || !m.ok){ el("skem-msg").textContent = (m && m.error) || "Mint an address first"; return; }
     }
-    var r = await skApi("/api/stealth/seal", {address: el("skem-ua").value, amount: el("skem-amt").value, memo: "skem-envelope", attachment: el("skem-file").value, address_index: 0});
+    var body = {
+      address: (el("skem-ua").value || "").trim(),
+      amount: (el("skem-amt").value || "").trim(),
+      memo: "skem-envelope",
+      address_index: 0
+    };
+    if(attachedFile && attachedBytes){
+      body.filename = attachedFile.name;
+      body.file_b64 = bytesToB64(attachedBytes);
+      body.attachment = attachedFile.name;
+    }
+    var r = await skApi("/api/stealth/seal", body);
     if(r && r.ok){
-      lastUri = r.uri;
-      el("skem-uri").textContent = r.uri;
-      if(r.qr_svg) el("skem-qr").innerHTML = r.qr_svg;
-      el("skem-msg").textContent = "Sealed " + (r.kem_bytes || 1584) + " B StealthKEM envelope";
+      lastUri = r.uri || lastUri;
+      if(r.uri){
+        el("skem-uri").textContent = r.uri;
+        if(r.qr_svg) el("skem-qr").innerHTML = r.qr_svg;
+      }
+      lastSkemJson = r.skem_json || "";
+      lastSkemName = r.download_name || "mantis-envelope.skem";
+      if(el("skem-download")) el("skem-download").disabled = !lastSkemJson;
+      el("skem-msg").textContent = "Sealed " + (r.kem_bytes || 1584) + " B StealthKEM envelope" + (r.filename ? (" with " + r.filename) : "");
       refreshSkem();
     } else el("skem-msg").textContent = (r && r.error) || "Seal failed";
   };
-  if(el("skem-open-wallet")) el("skem-open-wallet").onclick = function(){
-    if(lastUri) window.location.href = lastUri;
+  if(el("skem-download")) el("skem-download").onclick = function(){
+    if(!lastSkemJson){ el("skem-msg").textContent = "Seal an envelope first."; return; }
+    downloadBlob(lastSkemName, new Blob([lastSkemJson], {type: "application/json"}));
   };
-  ["skem-ua","skem-amt"].forEach(function(id){ if(el(id)) el(id).addEventListener("change", refreshZip); });
+  if(el("skem-open-wallet")) el("skem-open-wallet").onclick = async function(){
+    if(!lastUri){ el("skem-msg").textContent = "Enter a Zcash address to build a payment link first."; return; }
+    var ok = await copyTextSafe(lastUri);
+    if(el("skem-copy-banner")) el("skem-copy-banner").classList.toggle("on", !!ok);
+    el("skem-msg").textContent = ok ? "Copied Zcash payment link — scan the QR code with Zashi on your phone, or paste the link in Zingo." : "Could not copy automatically. Select the zcash: URI below and copy it manually.";
+  };
+  if(el("skem-launch-uri")) el("skem-launch-uri").onclick = function(){
+    if(!lastUri){ el("skem-msg").textContent = "Enter a Zcash address to build a payment link first."; return; }
+    try { window.location.href = lastUri; } catch(e) {}
+    el("skem-msg").textContent = "Tried to open the zcash: link. If nothing happened, scan the QR with Zashi or paste the copied link in Zingo.";
+  };
+  if(el("skem-unseal")) el("skem-unseal").onclick = function(){ if(el("skem-unseal-input")) el("skem-unseal-input").click(); };
+  if(el("skem-unseal-input")) el("skem-unseal-input").onchange = async function(){
+    var file = this.files && this.files[0];
+    if(!file) return;
+    var buf = new Uint8Array(await file.arrayBuffer());
+    var body = { skem_b64: bytesToB64(buf) };
+    var r = await skApi("/api/stealth/unseal", body);
+    if(r && r.ok){
+      lastPlainName = r.filename || "";
+      lastPlainB64 = r.file_b64 || "";
+      var bits = ["Verified ML-KEM-1024 + AEAD tag"];
+      if(r.filename) bits.push(r.filename + " · " + fmtBytes(r.size || 0));
+      else bits.push("No file attached — payment request only");
+      if(r.uri) bits.push(r.uri);
+      if(r.amount) bits.push(r.amount + " ZEC");
+      el("skem-unseal-meta").textContent = bits.join(" · ");
+      if(el("skem-save-plain")) el("skem-save-plain").disabled = !lastPlainB64;
+      el("skem-msg").textContent = "Unsealed .skem envelope successfully.";
+    } else {
+      lastPlainName = "";
+      lastPlainB64 = "";
+      if(el("skem-save-plain")) el("skem-save-plain").disabled = true;
+      el("skem-unseal-meta").textContent = (r && r.error) || "Unseal failed";
+      el("skem-msg").textContent = (r && r.error) || "Unseal failed";
+    }
+    this.value = "";
+  };
+  if(el("skem-save-plain")) el("skem-save-plain").onclick = function(){
+    if(!lastPlainB64){ el("skem-msg").textContent = "Unseal a .skem envelope with an attachment first."; return; }
+    downloadBlob(lastPlainName || "mantis-attachment.bin", new Blob([b64ToBytes(lastPlainB64)]));
+  };
+  ["skem-ua","skem-amt"].forEach(function(id){
+    if(!el(id)) return;
+    el(id).addEventListener("input", refreshZip);
+    el(id).addEventListener("change", refreshZip);
+  });
   [["ps-tg-tor","tg-tor"],["ps-tg-padding","tg-padding"],["ps-tg-wipe","tg-wipe"],["ps-tg-burner","tg-burner"],["ps-tg-meta","tg-meta"]].forEach(function(pair){
     if(el(pair[0])) el(pair[0]).onclick = function(){ if(el(pair[1])) el(pair[1]).click(); setTimeout(syncShieldModal, 50); };
   });
-  if(el("ps-duress")) el("ps-duress").onclick = function(){ if(typeof openDuressModal === "function") openDuressModal(); };
+  if(el("ps-duress")) el("ps-duress").onclick = function(){
+    closeShield();
+    if(typeof openDuressModal === "function") openDuressModal();
+  };
   document.addEventListener("keydown", function(ev){
     if(ev.key === "Escape"){ closeSkem(); closeShield(); }
   });

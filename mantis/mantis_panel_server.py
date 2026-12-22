@@ -26,18 +26,22 @@ from pricing import fetch_sol_usd_price
 from privacy import DEFAULT_PRIVACY_SETTINGS, PrivacyState, sanitize_privacy_settings, set_active_privacy
 from stealthkem import (
     DEFAULT_AD,
+    MAX_ATTACH_BYTES,
     StealthKemError,
     build_payment,
     derive_viewing_key,
+    encode_payload,
     fingerprint,
     helper_status,
     linkability_percent,
     mint_address,
     open_envelope,
+    pack_skem_bundle,
     pq_helper_available,
     seal_envelope,
     short_ghost_id,
     trial_scan,
+    unseal_envelope,
 )
 from zip321 import Zip321Error, parse_zip321_uri
 from solana_transport import LAMPORTS_PER_SOL, Keypair, SolanaDevnetTransport, b58decode
@@ -77,7 +81,7 @@ BG_PNG_PATH = _pick_resource("assets/mantis-bg-amber.png", "mantis-bg-amber.png"
 JSQR_JS_PATH = _pick_resource("assets/jsQR.min.js", "jsQR.min.js")
 FONTS_DIR = _pick_resource("assets/fonts/outfit-400.woff2").parent
 UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024
-HYBRID_UPLOAD_LIMIT_BYTES = 250 * 1024 * 1024
+HYBRID_UPLOAD_LIMIT_BYTES = 1024 * 1024 * 1024
 RAM_PREVIEW_MAX_BYTES = 25 * 1024 * 1024
 _DANGEROUS_PREVIEW_MIMES = {
     "text/html",
@@ -543,26 +547,90 @@ class MantisPanelServer:
             idx = int(data.get("address_index") or 0)
             if idx < 0 or idx >= len(self._stealth_addrs):
                 raise StealthKemError("Unknown minted address")
-            pay = build_payment(
-                str(data.get("address") or ""),
-                amount=(str(data.get("amount")).strip() or None) if data.get("amount") not in (None, "") else None,
-                memo=(str(data.get("memo")).strip() or "skem-envelope"),
+            zcash_addr = str(data.get("address") or "").strip()
+            amount = (str(data.get("amount")).strip() or None) if data.get("amount") not in (None, "") else None
+            pay: dict[str, Any] = {"uri": "", "qr_svg": "", "parsed": {}}
+            if zcash_addr:
+                pay = build_payment(
+                    zcash_addr,
+                    amount=amount,
+                    memo=(str(data.get("memo")).strip() or "skem-envelope"),
+                )
+            elif amount:
+                raise StealthKemError("Enter a Zcash u1 or t1 address before requesting payment")
+            file_bytes = b""
+            filename = str(data.get("filename") or "").strip()
+            file_b64 = str(data.get("file_b64") or "").strip()
+            if file_b64:
+                try:
+                    file_bytes = base64.b64decode(file_b64, validate=True)
+                except Exception as exc:
+                    raise StealthKemError("Attachment is not valid base64") from exc
+                if len(file_bytes) > MAX_ATTACH_BYTES:
+                    raise StealthKemError("Attachment exceeds the 25 MB inline limit")
+            attachment_label = str(data.get("attachment") or filename or "")
+            payload = encode_payload(
+                uri=str(pay.get("uri") or ""),
+                amount=amount or "",
+                address=zcash_addr,
+                filename=filename,
+                file_bytes=file_bytes or None,
+                attachment_label=attachment_label,
             )
-            attachment = data.get("attachment") or None
-            payload = json.dumps(
-                {"uri": pay["uri"], "attachment": attachment},
-                separators=(",", ":"),
-            ).encode("utf-8")
             addr = bytes.fromhex(self._stealth_addrs[idx]["addr_hex"])
             sealed = seal_envelope(addr, payload)
+            skem_json = pack_skem_bundle(sealed)
+            download_name = (filename + ".skem") if filename else "mantis-envelope.skem"
             self._stealth_inbox.append(
                 {
                     "own": True,
                     "envelope_hex": sealed["envelope_hex"],
                     "ct_hex": sealed["ct_hex"],
+                    "skem_json": skem_json,
                 }
             )
-            return {"ok": True, "uri": pay["uri"], "qr_svg": pay["qr_svg"], **sealed}
+            return {
+                "ok": True,
+                "uri": pay.get("uri") or "",
+                "qr_svg": pay.get("qr_svg") or "",
+                "filename": filename,
+                "file_bytes": len(file_bytes),
+                "skem_json": skem_json,
+                "download_name": download_name,
+                **sealed,
+            }
+        if path == "/api/stealth/unseal":
+            raw = b""
+            if data.get("skem_json"):
+                raw = str(data.get("skem_json")).encode("utf-8")
+            elif data.get("skem_b64"):
+                try:
+                    raw = base64.b64decode(str(data.get("skem_b64")), validate=True)
+                except Exception as exc:
+                    raise StealthKemError("The .skem file is not valid base64") from exc
+            elif data.get("envelope_hex"):
+                try:
+                    raw = bytes.fromhex(str(data.get("envelope_hex")))
+                except ValueError as exc:
+                    raise StealthKemError("envelope_hex is not valid hex") from exc
+            else:
+                raise StealthKemError("Choose a .skem envelope to unseal")
+            opened = unseal_envelope(dk, raw)
+            file_bytes = opened.get("file_bytes") or b""
+            return {
+                "ok": True,
+                "verified": True,
+                "filename": opened.get("filename") or "",
+                "size": int(opened.get("size") or 0),
+                "uri": opened.get("uri") or "",
+                "amount": opened.get("amount") or "",
+                "address": opened.get("address") or "",
+                "attachment": opened.get("attachment") or "",
+                "has_file": bool(opened.get("has_file")),
+                "file_b64": base64.b64encode(file_bytes).decode("ascii") if file_bytes else "",
+                "kem_bytes": opened.get("kem_bytes") or 1584,
+                "envelope_bytes": opened.get("envelope_bytes") or 0,
+            }
         if path == "/api/stealth/scan":
             packets_in = data.get("packets")
             inbox: list[bytes] = []
@@ -743,6 +811,8 @@ class MantisPanelServer:
             "storage_mode": self.drive.storage_mode,
             "hybrid_threshold_kb": max(1, self.drive.hybrid_threshold_bytes // 1024),
             "upload_limit_bytes": (HYBRID_UPLOAD_LIMIT_BYTES if self.drive.storage_mode != "inline" else UPLOAD_LIMIT_BYTES),
+            "per_file_limit_bytes": (HYBRID_UPLOAD_LIMIT_BYTES if self.drive.storage_mode != "inline" else UPLOAD_LIMIT_BYTES),
+            "vault_unlimited": True,
             "latest_pq_sig_tx": next((sn.get("pq_sig_tx") for sn in self.drive.list_snapshots() if sn.get("pq_sig_tx")), None),
             "latest_manifest_sig": next((sn.get("manifest_sig") for sn in self.drive.list_snapshots()), None),
         }

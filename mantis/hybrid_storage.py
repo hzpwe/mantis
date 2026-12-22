@@ -29,7 +29,7 @@ CONTAINER_HDR_FMT = ">4sB8sII"  # magic(4), version(1), file_id(8), chunk_size(4
 CONTAINER_HDR_SIZE = struct.calcsize(CONTAINER_HDR_FMT)
 
 HYBRID_AUTO_THRESHOLD_BYTES = 4 * 1024      # 32 KiB default auto-hybrid threshold
-HYBRID_HARD_LIMIT_BYTES = 250 * 1024 * 1024  # 250 MB cap for hybrid mode
+HYBRID_HARD_LIMIT_BYTES = 1024 * 1024 * 1024  # 1 GB cap for hybrid mode
 
 ANS104_SIG_TYPE_SOLANA = 2  # Ed25519 Solana (64-byte sig, 32-byte owner)
 IRYS_DEVNET_URL = "https://devnet.irys.xyz"
@@ -126,16 +126,15 @@ def encrypt_hybrid_container(
     file_cipher = AESGCM(file_key)
     wrapped_key_b64 = wrap_file_key(master_aesgcm, file_key, fid)
 
-    if len(data) == 0:
-        chunks = [b""]
-    else:
-        chunks = [data[i : i + chunk_size] for i in range(0, len(data), chunk_size)]
-    total_chunks = len(chunks)
+    view = memoryview(data)
+    total_chunks = 1 if len(view) == 0 else (len(view) + chunk_size - 1) // chunk_size
 
     out = bytearray(struct.pack(CONTAINER_HDR_FMT, CONTAINER_MAGIC, CONTAINER_VERSION, fid, chunk_size, total_chunks))
     leaf_hashes: list[bytes] = []
 
-    for idx, chunk in enumerate(chunks):
+    for idx in range(total_chunks):
+        start = idx * chunk_size
+        chunk = view[start : start + chunk_size]
         nonce = os.urandom(NONCE_SIZE)
         aad = struct.pack(">8sII", fid, idx, total_chunks)
         ct = file_cipher.encrypt(nonce, chunk, aad)
@@ -173,22 +172,23 @@ def decrypt_hybrid_container(
     if fid.hex() != expected_file_id_hex:
         raise ValueError("Container file_id does not match Solana manifest")
 
-    frames: list[bytes] = []
+    view = memoryview(container)
+    spans: list[tuple[int, int]] = []
     leaf_hashes: list[bytes] = []
     offset = CONTAINER_HDR_SIZE
     for _ in range(total_chunks):
-        if offset + 4 > len(container):
+        if offset + 4 > len(view):
             raise ValueError("Truncated chunk length prefix")
-        (frame_len,) = struct.unpack(">I", container[offset : offset + 4])
+        (frame_len,) = struct.unpack(">I", view[offset : offset + 4])
         offset += 4
-        frame = container[offset : offset + frame_len]
-        if len(frame) != frame_len or frame_len < NONCE_SIZE + TAG_SIZE:
+        if offset + frame_len > len(view) or frame_len < NONCE_SIZE + TAG_SIZE:
             raise ValueError("Corrupted encrypted chunk")
+        frame = view[offset : offset + frame_len]
+        spans.append((offset, frame_len))
         offset += frame_len
-        frames.append(frame)
         leaf_hashes.append(hashlib.sha256(b"\x00" + frame).digest())
 
-    if offset != len(container):
+    if offset != len(view):
         raise ValueError("Unexpected trailing bytes in hybrid container")
 
     actual_root = compute_merkle_root(leaf_hashes).hex()
@@ -201,7 +201,8 @@ def decrypt_hybrid_container(
     file_cipher = AESGCM(file_key)
 
     plaintext = bytearray()
-    for idx, frame in enumerate(frames):
+    for idx, (start, frame_len) in enumerate(spans):
+        frame = view[start : start + frame_len]
         aad = struct.pack(">8sII", fid, idx, total_chunks)
         plaintext.extend(file_cipher.decrypt(frame[:NONCE_SIZE], frame[NONCE_SIZE:], aad))
     return bytes(plaintext)

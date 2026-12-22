@@ -16,7 +16,7 @@ FAST_FEE_LAMPORTS = 35_000
 WARN_THRESHOLD_BYTES = 5 * 1024 * 1024          # 5 MB (inline)
 HARD_LIMIT_BYTES = 25 * 1024 * 1024             # 25 MB (inline)
 HYBRID_WARN_THRESHOLD_BYTES = 50 * 1024 * 1024  # 50 MB (hybrid)
-HYBRID_HARD_LIMIT_BYTES = 250 * 1024 * 1024     # 250 MB (hybrid)
+HYBRID_HARD_LIMIT_BYTES = 1024 * 1024 * 1024    # 1 GB (hybrid)
 HYBRID_DEFAULT_THRESHOLD_BYTES = 4 * 1024      # 32 KiB auto-hybrid cutoff
 
 _PRICE_CACHE: dict[str, Any] = {"usd": None, "fetched_at": 0.0, "source": "coingecko"}
@@ -140,7 +140,7 @@ def estimate_upload(
             requires_confirmation = True
             blocked = True
             message = (
-                f"File size ({raw_bytes / (1024*1024):.1f} MB) exceeds the 250 MB Hybrid Storage cap. "
+                f"File size ({raw_bytes / (1024*1024):.1f} MB) exceeds the 1 GB per-file Hybrid limit. "
                 f"Estimated cost: ~{total_sol:.5f} SOL (~$" + usd_2 + ")."
             )
         elif raw_bytes > HYBRID_WARN_THRESHOLD_BYTES:

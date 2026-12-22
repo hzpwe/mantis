@@ -491,7 +491,7 @@ class MantisDrive:
             raise ValueError("Actual upload requires raw bytes")
         m = self.write_file(
             filename,
-            bytes(data),
+            data if isinstance(data, bytes) else bytes(data),
             storage_mode=storage_mode,
             tags=tags,
             use_burner=use_burner,

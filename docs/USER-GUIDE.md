@@ -61,8 +61,14 @@ Your **master password** only locks your local vault file on this PC. Your actua
 
 ## 4. StealthKEM × Zcash Payment Envelopes (v0.4)
 
-After you unlock the vault, click **STEALTHKEM** on the top bar. MANTIS loads a viewing key in RAM (never shown in full, never logged) and can mint unlimited unlinkable 1,584-byte StealthKEM addresses from that one key. Enter a Zcash Unified Address (`u1…`), an optional ZEC amount, and seal the ZIP-321 URI into a 1,584-byte envelope. The QR code is generated locally from the `zcash:` URI. **Run Trial Scan** asks the native Rust `pq-helper` to try every inbox packet and reports real scan latency. **OPEN IN ZASHI / ZINGO** hands the same URI to a Zcash wallet. Click **SHIELD v0.4** to review the anonymity pack and the StealthKEM vs NU8 Bonsai size comparison.
+After you unlock the vault, click **ZCASH · STEALTH** on the top bar. MANTIS loads a viewing key in RAM (never shown in full, never logged) and can mint unlimited unlinkable 1,584-byte StealthKEM addresses from that one key. Follow the three steps: attach an optional file, paste an optional Zcash `u1` or `t1` address, then seal and download a `.skem` envelope. The QR code is generated locally from the `zcash:` URI. **Run Trial Scan** asks the native Rust `pq-helper` to try every inbox packet and reports real scan latency. **OPEN IN ZASHI / ZINGO** copies the ZIP-321 payment link so you can scan the QR with Zashi or paste it into Zingo. Use **UNSEAL .SKEM ENVELOPE** to decrypt a received `.skem` file and save the original attachment. Click **SHIELD v0.4** to review the anonymity pack and the StealthKEM vs NU8 Bonsai size comparison.
 
 ## 5. Devnet vs Mainnet & Why Uploads Cost ~0.001 SOL
 
-**Devnet** is a free practice network where you can click **"Get Free SOL"** inside MANTIS to test uploading, sharing, and restoring files without spending a cent of real money. **Mainnet** is the permanent real network where your encrypted files live forever, and uploading a file costs a tiny network fee (typically around **0.001 SOL**, a fraction of a dollar) paid directly to the Solana and Arweave networks to store your encrypted data — MANTIS itself takes zero fees. Start on Devnet until you feel comfortable, then switch the top toggle to Mainnet whenever you are ready to store real files.
+**DEVNET (Free Sandbox)** uses free test SOL from the faucet — ideal for trying MANTIS at zero cost. Solana devnet data is temporary and can be wiped on network resets. Click **"Get Free SOL"** inside MANTIS to test uploading, sharing, and restoring files without spending real money.
+
+**MAINNET (Permanent Storage)** is real permanent encrypted storage on Solana + Arweave using real SOL. Never fund a Mainnet wallet from a KYC exchange or a personal wallet linked to your identity. Uploading a file costs a tiny network fee (typically around **0.001 SOL**) paid directly to Solana and Arweave — MANTIS itself takes zero fees.
+
+Drive M:\ vault capacity is **unlimited**: you can store as many files as you want. In Hybrid mode each individual file can be up to **1 GB**, encrypted in 256 KiB chunks so large files do not need extra full copies in RAM. Pure on-chain mode and `.skem` envelopes stay capped at **25 MB per file**.
+
+Start on Devnet until you feel comfortable, then switch the top toggle to Mainnet whenever you are ready to store real files.
