@@ -25,8 +25,33 @@ impl BackendState {
                 let _ = c.wait();
             }
         }
+        clear_webview2_cache();
     }
 }
+
+
+#[cfg(target_os = "windows")]
+fn clear_webview2_cache() {
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let base = PathBuf::from(local)
+            .join("world.mantis.drive")
+            .join("EBWebView")
+            .join("Default");
+        for sub in ["Cache", "Code Cache", "GPUCache", "Session Storage"] {
+            let p = base.join(sub);
+            if p.exists() {
+                let _ = std::fs::remove_dir_all(&p);
+            }
+        }
+        let cookies = base.join("Network").join("Cookies");
+        if cookies.is_file() {
+            let _ = std::fs::remove_file(&cookies);
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn clear_webview2_cache() {}
 
 fn generate_api_token() -> String {
     let mut buf = [0u8; 32];
@@ -295,6 +320,7 @@ pub fn run() {
                     let _ = c.wait();
                 }
             }
+            clear_webview2_cache();
         }
     });
 }

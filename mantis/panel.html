@@ -616,7 +616,13 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 }
 
 /* Side Column Modules */
-.side-col { display: flex; flex-direction: column; gap: 11px; min-height: 0; }
+.side-col { display: flex; flex-direction: column; gap: 11px; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.bal-ref-btn { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:6px; border-radius:5px; border:1px solid var(--border); background:var(--surface-2,rgba(255,255,255,.04)); color:var(--text-muted); cursor:pointer; font-size:12px; line-height:1; padding:0; vertical-align:middle; transition:color .15s,border-color .15s; }
+.bal-ref-btn:hover { color:var(--accent); border-color:var(--accent); }
+.bal-ref-btn.spin { animation: mantis-spin .7s linear infinite; pointer-events:none; }
+@keyframes mantis-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.pend-note { max-height: 92px; overflow-y: auto; word-break: break-word; }
+.inline-act-btn { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:4px; border:1px solid var(--accent); background:rgba(34,197,94,.12); color:var(--accent); font-family:var(--font-mono); font-size:10.5px; cursor:pointer; }
 .mod {
   position: relative;
   background: var(--surf); border: 1px solid var(--border); border-radius: var(--rad-lg);
@@ -1309,7 +1315,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
         <span class="ascii-tag">[ LIVE_COST ]</span>
         <div class="mod-hdr"><span>LIVE COST &amp; WALLET</span><span class="mod-tag" id="kv-mode-tag">HYBRID</span></div>
         <div class="kv-list">
-          <div class="kv"><span class="kv-k">Balance / Fee</span><span class="kv-v acc" id="kv-bal">0.0000 SOL</span></div>
+          <div class="kv"><span class="kv-k">Balance / Fee</span><span class="kv-v acc" style="display:inline-flex;align-items:center"><span id="kv-bal">0.0000 SOL</span><button class="bal-ref-btn" id="btn-bal-refresh" type="button" title="Refresh SOL balance from RPC">↻</button></span></div>
           <div class="kv click" id="kv-copy-pk" title="Click to copy Solana wallet address">
             <span class="kv-k">Solana Wallet</span><span class="kv-v" id="kv-pk">—</span>
           </div>
@@ -1747,7 +1753,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
       <span class="priv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
       <div style="flex:1;min-width:0">
         <div class="priv-ttl">Strip File Metadata</div>
-        <div class="priv-dsc">Removes EXIF, GPS, and PDF author tags in RAM before encryption.</div>
+        <div class="priv-dsc">Removes EXIF, GPS, Office (DOCX/XLSX/PPTX), and PDF author tags in RAM before encryption.</div>
       </div>
       <button class="priv-tg on" id="tg-meta" type="button" role="switch" aria-checked="true" data-key="strip_metadata"><i></i></button>
     </div>
@@ -2277,7 +2283,13 @@ async function executeUpload(extraOpts){
     }
     else {
       var errTxt = (r && (r.error || r.message)) || "Upload failed";
-      $("pend-note").textContent = errTxt;
+      if(r && r.insufficient_sol && ST && ST.network === "devnet"){
+        $("pend-note").innerHTML = esc(errTxt) + ' <button class="inline-act-btn" id="pend-get-sol" type="button">Get Free SOL</button>';
+        var gs = $("pend-get-sol");
+        if(gs) gs.onclick = function(){ if($("btn-airdrop")) $("btn-airdrop").click(); };
+      } else {
+        $("pend-note").textContent = errTxt;
+      }
       log("Upload error: " + errTxt);
       if(r && r.burner_recoverable && r.burner_id){
         openBurnerRecoveryModal(r.burner_id, "upload", errTxt);
@@ -2806,6 +2818,29 @@ $("btn-probe").onclick = async function(){ await api("/api/probe", {}); log("Pro
 $("mode-cheap").onclick = async function(){ await api("/api/mode", { mode: "cheap" }); log("Fee mode: Standard"); refresh(); };
 $("mode-fast").onclick = async function(){ await api("/api/mode", { mode: "fast" }); log("Fee mode: Fast"); refresh(); };
 $("btn-refresh-chain").onclick = async function(){ await api("/api/refresh", {}); log("Re-synced from Solana"); refresh(); };
+if($("btn-bal-refresh")){
+  $("btn-bal-refresh").onclick = async function(){
+    var b = $("btn-bal-refresh");
+    b.classList.add("spin");
+    try {
+      var r = await api("/api/balance/refresh", {});
+      if(r && r.ok){
+        var bal = Number(r.balance_sol || 0);
+        var usdPrice = Number(r.sol_usd_price || (ST && ST.sol_usd_price) || 0);
+        var usd = usdPrice ? (" · $" + (bal * usdPrice).toFixed(2)) : "";
+        if(ST) ST.balance_sol = bal;
+        if($("kv-bal")) $("kv-bal").textContent = bal.toFixed(4) + " SOL" + usd;
+        if($("or-fee")) $("or-fee").textContent = "Bal " + bal.toFixed(4) + " SOL";
+        if($("ft-cost")) $("ft-cost").textContent = "Balance " + bal.toFixed(4) + " SOL" + usd;
+        log("Balance refreshed: " + bal.toFixed(4) + " SOL");
+      }
+    } catch(e){
+      log("Balance refresh failed: " + e);
+    } finally {
+      b.classList.remove("spin");
+    }
+  };
+}
 if($("btn-airdrop")){
   $("btn-airdrop").onclick = async function(){
     var b = $("btn-airdrop"), m = $("airdrop-msg");
@@ -2818,7 +2853,17 @@ if($("btn-airdrop")){
         log("Devnet airdrop +1 SOL (" + short(r.signature) + ")");
         if(typeof refresh === "function") refresh();
       } else {
-        if(m) m.innerHTML = 'Devnet faucet rate-limited. Get free SOL at <a href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a>.';
+        var pk = (r && r.pubkey) || (ST && ST.pubkey) || "";
+        var prefix = (r && r.tor_active)
+          ? "Devnet faucet rate-limited this Tor exit IP. Claim free SOL at "
+          : "Devnet faucet rate-limited. Claim free SOL at ";
+        if(m){
+          m.innerHTML = prefix
+            + '<a href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a>'
+            + (pk ? ' <button class="inline-act-btn" id="airdrop-copy-pk" type="button">Copy Address</button>' : ".");
+          var cp = $("airdrop-copy-pk");
+          if(cp && pk) cp.onclick = function(){ copyText(pk, cp, "Copied ✓"); };
+        }
         log("Airdrop failed: " + ((r && r.error) || "faucet busy"));
       }
     } catch(e){

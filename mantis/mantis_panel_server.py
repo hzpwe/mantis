@@ -196,6 +196,47 @@ def save_settings(data_dir: Optional[Path], updates: dict[str, Any]) -> dict[str
     return cur
 
 
+
+def format_friendly_rpc_error(exc: Exception | str, network: str = "devnet") -> tuple[str, bool]:
+    """Translate raw Solana RPC/network errors into concise 1-line English messages. Returns (message, is_insufficient_sol)."""
+    raw = str(exc or "").strip()
+    low = raw.lower()
+    if any(
+        tok in low
+        for tok in (
+            "invalidaccountforfee",
+            "may not be used to pay transaction fees",
+            "insufficientfunds",
+            "insufficient lamports",
+            "attempt to debit an account",
+            '"custom":1',
+            "0x1",
+        )
+    ):
+        if network == "mainnet":
+            return (
+                "Insufficient SOL balance for transaction fees. Fund your wallet address or enable One-Time Upload Wallets.",
+                True,
+            )
+        return (
+            "Wallet has 0 SOL for transaction fees. Click 'Get Free SOL' or enable One-Time Upload Wallets.",
+            True,
+        )
+    if any(tok in low for tok in ("429", "too many requests", "rate limit", "rate-limit")):
+        return (
+            "Solana RPC is rate-limited right now. Wait a few seconds and retry (or configure a custom RPC in Settings).",
+            False,
+        )
+    if any(tok in low for tok in ("tor ", "socks", "proxyerror", "torproxyunavailable")):
+        return (raw.splitlines()[0][:200], False)
+    # Strip raw dict dumps if present
+    if "{" in raw and ("'code':" in raw or '"code":' in raw):
+        head = raw.split("{", 1)[0].strip(" :")
+        return (f"{head or 'Transaction failed'}: RPC rejected the transaction. Check your balance and network, then retry.", False)
+    first_line = raw.splitlines()[0] if raw else "Operation failed"
+    return (first_line[:220], False)
+
+
 class MantisPanelServer:
     def __init__(
         self,
@@ -833,7 +874,14 @@ class MantisPanelServer:
                                         pq_b64 = base64.b64encode(migrated).decode("ascii")
                                     else:
                                         pq_blob, pq_b64 = panel_ref._derive_or_decode_pq_blob(kp)
-                                    if pq_b64:
+                                    # NEVER overwrite a v3 2-slot vault or any Duress-configured/decoy vault on unlock!
+                                    # Only migrate legacy v1/v2 single-slot vaults when no Duress slot exists.
+                                    if (
+                                        pq_b64
+                                        and not panel_ref._is_duress_session
+                                        and not panel_ref._duress_configured
+                                        and int(bundle.get("vault_version", 1)) < 3
+                                    ):
                                         save_encrypted_vault(
                                             kp,
                                             pw,
@@ -886,7 +934,12 @@ class MantisPanelServer:
                             self._send_json({"ok": False, "error": "Incorrect master password"}, code=403)
                             return
                         try:
-                            res = setup_duress_vault(vp, cur_pw, dur_pw)
+                            res = setup_duress_vault(
+                                vp,
+                                cur_pw,
+                                dur_pw,
+                                pq_deriver=lambda dkp: (panel_ref._derive_or_decode_pq_blob(dkp)[1] or None),
+                            )
                             panel_ref._duress_configured = True
                         except ValueError as exc:
                             self._send_json({"ok": False, "error": str(exc)}, code=400)
@@ -1249,6 +1302,29 @@ class MantisPanelServer:
                     burner_id = str(data.get("burner_id") or "").strip()
                     burner_obj = panel_ref.pending_burners.peek(burner_id) if burner_id else None
                     allow_main_fund = bool(data.get("allow_main_wallet_funding", False))
+                    burner_on = bool(panel_ref.privacy.settings.get("burner_wallets_enabled", False))
+                    # Fast-fail before RPC simulation if Burner Mode is OFF and main wallet has 0 SOL
+                    if not burner_on and burner_obj is None:
+                        try:
+                            cur_lamports = int(panel_ref.drive.transport.get_balance())
+                        except Exception:
+                            cur_lamports = -1
+                        if cur_lamports == 0:
+                            friendly_msg, _ = format_friendly_rpc_error("InvalidAccountForFee", panel_ref.network)
+                            with panel_ref._prog_lock:
+                                panel_ref.upload_progress.update({"active": False, "stage": "error", "error": friendly_msg})
+                            panel_ref.drive.progress_cb = None
+                            self._send_json(
+                                {
+                                    "ok": False,
+                                    "status": "error",
+                                    "insufficient_sol": True,
+                                    "error": friendly_msg,
+                                    "message": friendly_msg,
+                                },
+                                code=409,
+                            )
+                            return
                     try:
                         res = panel_ref.drive.upload_with_guard(
                             fname,
@@ -1261,15 +1337,17 @@ class MantisPanelServer:
                             allow_main_wallet_funding=allow_main_fund,
                         )
                     except Exception as exc:
+                        friendly_msg, insuff = format_friendly_rpc_error(exc, panel_ref.network)
                         with panel_ref._prog_lock:
-                            panel_ref.upload_progress.update({"active": False, "stage": "error", "error": str(exc)})
+                            panel_ref.upload_progress.update({"active": False, "stage": "error", "error": friendly_msg})
                         recoverable = bool(burner_id and panel_ref.pending_burners.peek(burner_id) is not None)
                         self._send_json(
                             {
                                 "ok": False,
                                 "status": "error",
-                                "error": str(exc),
-                                "message": str(exc),
+                                "insufficient_sol": insuff,
+                                "error": friendly_msg,
+                                "message": friendly_msg,
                                 "burner_recoverable": recoverable,
                                 "burner_id": burner_id if recoverable else None,
                             },
@@ -1352,11 +1430,13 @@ class MantisPanelServer:
                         )
                         return
                     except Exception as exc:
+                        friendly_msg, insuff = format_friendly_rpc_error(exc, panel_ref.network)
                         recoverable = bool(burner_id and panel_ref.pending_burners.peek(burner_id) is not None)
                         self._send_json(
                             {
                                 "ok": False,
-                                "error": f"Delete error: {exc}",
+                                "insufficient_sol": insuff,
+                                "error": friendly_msg,
                                 "burner_recoverable": recoverable,
                                 "burner_id": burner_id if recoverable else None,
                             },
@@ -1603,21 +1683,46 @@ class MantisPanelServer:
                         self._send_json({"ok": False, "error": f"Failed to switch network: {exc}"}, code=500)
                         return
                     self._send_json(res)
+                elif parsed.path == "/api/balance/refresh":
+                    if not self._require_unlocked():
+                        return
+                    bal = panel_ref.refresh_balance()
+                    sol_usd = 0.0
+                    try:
+                        sol_usd, _, _ = fetch_sol_usd_price()
+                    except Exception:
+                        sol_usd = 0.0
+                    self._send_json({
+                        "ok": True,
+                        "balance_sol": bal,
+                        "sol_usd_price": sol_usd,
+                        "network": panel_ref.network,
+                    })
+                    return
                 elif parsed.path == "/api/airdrop":
                     if panel_ref.network != "devnet":
-                        self._send_json({"ok": False, "error": "Devnet airdrop is only available on Solana Devnet"}, code=400)
+                        self._send_json({"ok": False, "error": "Free SOL faucet is only available on Devnet"}, code=400)
                         return
+                    tor_active = bool(panel_ref.privacy.settings.get("tor_enabled", False))
+                    pubkey_b58 = panel_ref.drive.transport.keypair.pubkey_b58
                     try:
                         sig = panel_ref.drive.transport.request_airdrop(1_000_000_000)
                         bal = panel_ref.refresh_balance()
                         self._send_json({"ok": True, "signature": sig, "amount_sol": 1.0, "balance_sol": bal})
                     except Exception as exc:
+                        msg = (
+                            "Devnet faucet rate-limited this Tor exit IP. Copy your wallet address and claim 1 free SOL at https://faucet.solana.com."
+                            if tor_active
+                            else "Devnet faucet is busy or rate-limited. Copy your wallet address and claim 1 free SOL at https://faucet.solana.com."
+                        )
                         self._send_json(
                             {
                                 "ok": False,
                                 "rate_limited": True,
+                                "tor_active": tor_active,
+                                "pubkey": pubkey_b58,
                                 "faucet_url": "https://faucet.solana.com",
-                                "error": f"Devnet faucet is busy or rate-limited ({exc}). Use https://faucet.solana.com",
+                                "error": msg,
                             },
                             code=502,
                         )

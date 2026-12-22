@@ -396,7 +396,7 @@ def test_tor_post_bootstrap_crash_sets_error_mode(tmp_path: Path, monkeypatch: p
 # ---------------------------------------------------------------------------
 def test_metadata_scrubber_warnings_and_wipe_copy(tmp_path: Path) -> None:
     # Unsupported formats return status="unsupported_format" + clear warning
-    for fname in ("report.docx", "video.mp4", "photo.heic", "archive.zip"):
+    for fname in ("video.mp4", "photo.heic", "archive.zip", "scan.tiff"):
         raw = b"PK\x03\x04dummydata"
         out, res = scrub_metadata_bytes(fname, raw)
         assert out == raw
@@ -413,9 +413,9 @@ def test_metadata_scrubber_warnings_and_wipe_copy(tmp_path: Path) -> None:
     # upload_with_guard surfaces metadata_warning
     kp = mnemonic_to_keypair(generate_mnemonic_12())
     drv = MantisDrive(_SimTransport(kp, {}, []), derive_drive_master_key(kp.seed), pq_signer=None, cache_dir=tmp_path, network="devnet")
-    up_res = drv.upload_with_guard("report.docx", b"PK\x03\x04dummy", storage_mode="inline", use_burner=False)
+    up_res = drv.upload_with_guard("clip.mp4", b"\x00\x00\x00\x18ftypmp42", storage_mode="inline", use_burner=False)
     assert up_res["ok"] is True
-    assert up_res["metadata_warning"] and "DOCX" in up_res["metadata_warning"]
+    assert up_res["metadata_warning"] and "MP4" in up_res["metadata_warning"]
     assert up_res["actual"]["metadata_status"] == "unsupported_format"
 
     # panel.html contains Downloads\MANTIS warning in wipe modal, metadata warning toast, and burner recovery UI
