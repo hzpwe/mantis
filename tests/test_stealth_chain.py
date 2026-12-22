@@ -15,7 +15,6 @@ if str(MANTIS_DIR) not in sys.path:
 
 import burner_wallet
 import stealth_chain
-from burner_wallet import BurnerWallet
 from mantis_drive import MantisDrive
 from privacy import PrivacyState, set_active_privacy
 from stealth_chain import StealthManifestChain, derive_stealth_keypair, prepare_stealth_transport

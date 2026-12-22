@@ -1,8 +1,6 @@
 """Pre-launch security & reliability tests for MANTIS v0.2.1."""
 
 from __future__ import annotations
-
-import base64
 import http.client
 import json
 import sys
@@ -20,7 +18,7 @@ from mantis_drive import MantisDrive
 from mantis_panel_server import MantisPanelServer
 from pq_signer import PqSigner, find_pq_binary
 from shamir_recovery import recover_vault_from_shards, split_vault_recovery
-from solana_transport import Keypair, SolanaDevnetTransport
+from solana_transport import Keypair
 from vault_auth import (
     decrypt_vault_bundle,
     derive_drive_master_key,

@@ -15,7 +15,7 @@ if str(MANTIS_DIR) not in sys.path:
     sys.path.insert(0, str(MANTIS_DIR))
 
 from mantis_drive import MantisDrive
-from padding import BUCKET_SIZES, PAD_HEADER_LEN, PAD_MAGIC, pad_plaintext, padded_size_for, unpad_plaintext
+from padding import PAD_HEADER_LEN, PAD_MAGIC, pad_plaintext, padded_size_for, unpad_plaintext
 from privacy import PrivacyState, set_active_privacy
 from vault_auth import derive_drive_master_key, generate_mnemonic_12, mnemonic_to_keypair
 

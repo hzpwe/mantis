@@ -23,8 +23,7 @@ import mantis_drive
 import mantis_panel_server as mps
 import tor_manager
 import vault_auth
-from burner_wallet import BurnerWallet
-from mantis_drive import MantisDrive, cleanup_legacy_disk_caches
+from mantis_drive import MantisDrive
 from metadata_scrubber import scrub_metadata_bytes
 from privacy import PrivacyState, set_active_privacy
 from shamir_recovery import split_vault_recovery

@@ -1274,7 +1274,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
     </div></div>
 
     <div class="top-right">
-      <button class="shield-btn" id="btn-shield" type="button" title="Privacy &amp; Tor Routing" aria-expanded="false" aria-controls="privacy-popover">
+      <button class="shield-btn" id="btn-shield" type="button" aria-label="Privacy and Tor routing" title="Privacy &amp; Tor Routing" aria-expanded="false" aria-controls="privacy-popover">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 9.8-4.6-1.2-8-5-8-9.8V5.5z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></svg>
       </button>
       <button class="tor-pill" id="btn-tor-pill" type="button" title="Tor status. Click to open the Security tab"><span class="tor-pill-dot"></span>TOR</button>
@@ -1516,7 +1516,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
                 <div class="priv-st tor-pill-st"><span class="priv-led off" id="priv-led"></span><span id="priv-st-txt">DIRECT MODE</span></div>
               </div>
               <button class="tor-test-btn" id="btn-test-tor" type="button" title="Test Tor connection and circuit latency">Test</button>
-              <button class="priv-tg tor-tg-lg" id="tg-tor" type="button" title="Hide your IP: send all network traffic through the built-in Tor" role="switch" aria-checked="false" data-key="tor_enabled"><i></i></button>
+              <button class="priv-tg tor-tg-lg" id="tg-tor" type="button" aria-label="Toggle Anonymous Mode (Tor)" title="Hide your IP: send all network traffic through the built-in Tor" role="switch" aria-checked="false" data-key="tor_enabled"><i></i></button>
             </div>
             <div class="priv-err" id="priv-err"></div>
             <div class="tor-route" aria-label="Live Tor Route">
@@ -1536,25 +1536,25 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
             <div class="sec-tile" id="sec-burner" data-tip="Generates a fresh one-time wallet for each upload and wipes its key after confirmation so uploads cannot be linked.">
               <span class="sec-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2"/><path d="M3 9h18"/></svg></span>
               <div class="sec-txt"><b>Burner Wallets</b><i>Fresh wallet per upload</i></div>
-              <button class="priv-tg" id="tg-burner" type="button" title="Upload from a fresh one-time wallet so uploads are not linked to you" role="switch" aria-checked="false" data-key="burner_wallets_enabled"><i></i></button>
+              <button class="priv-tg" id="tg-burner" type="button" aria-label="Toggle One-Time Upload Wallets" title="Upload from a fresh one-time wallet so uploads are not linked to you" role="switch" aria-checked="false" data-key="burner_wallets_enabled"><i></i></button>
             </div>
 
             <div class="sec-tile" id="sec-file" data-tip="Pads encrypted files to fixed block buckets so nobody can guess file types from on-chain byte sizes.">
               <span class="sec-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
               <div class="sec-txt"><b>Size Padding</b><i>Mask file sizes</i></div>
-              <button class="priv-tg" id="tg-padding" type="button" title="Pad files to fixed sizes so nobody can guess them by size" role="switch" aria-checked="false" data-key="padding_enabled"><i></i></button>
+              <button class="priv-tg" id="tg-padding" type="button" aria-label="Toggle File-Size Padding" title="Pad files to fixed sizes so nobody can guess them by size" role="switch" aria-checked="false" data-key="padding_enabled"><i></i></button>
             </div>
 
             <div class="sec-tile" id="sec-meta" data-tip="Strips EXIF camera data, GPS coordinates, and Office or PDF author tags in RAM before encryption.">
               <span class="sec-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
               <div class="sec-txt"><b>Strip Metadata</b><i>EXIF, GPS &amp; PDF tags</i></div>
-              <button class="priv-tg on" id="tg-meta" type="button" title="Remove GPS, camera, author and other hidden data before upload" role="switch" aria-checked="true" data-key="strip_metadata"><i></i></button>
+              <button class="priv-tg on" id="tg-meta" type="button" aria-label="Toggle Strip File Metadata" title="Remove GPS, camera, author and other hidden data before upload" role="switch" aria-checked="true" data-key="strip_metadata"><i></i></button>
             </div>
 
             <div class="sec-tile" id="sec-vault" data-tip="Automatically erases encryption keys, temporary RAM caches, and activity logs when MANTIS closes.">
               <span class="sec-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span>
               <div class="sec-txt"><b>Auto-Wipe</b><i>Wipe RAM keys on exit</i></div>
-              <button class="priv-tg on" id="tg-wipe" type="button" title="Erase keys, cache and logs from memory when MANTIS closes" role="switch" aria-checked="true" data-key="auto_wipe_on_exit"><i></i></button>
+              <button class="priv-tg on" id="tg-wipe" type="button" aria-label="Toggle Auto-Wipe on Exit" title="Erase keys, cache and logs from memory when MANTIS closes" role="switch" aria-checked="true" data-key="auto_wipe_on_exit"><i></i></button>
             </div>
 
             <div class="sec-tile" id="sec-duress" data-tip="Sets a second decoy password that opens a harmless fake drive while keeping your real vault hidden.">
@@ -1628,7 +1628,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
         <span class="ascii-tag">[ LIVE_COST ]</span>
         <div class="mod-hdr"><span>WALLET</span><span class="mod-tag" id="kv-mode-tag">HYBRID</span></div>
         <div class="kv-list">
-          <div class="kv"><span class="kv-k">Balance / Fee</span><span class="kv-v acc" style="display:inline-flex;align-items:center"><span id="kv-bal">0.0000 SOL</span><button class="bal-ref-btn" id="btn-bal-refresh" type="button" title="Refresh your SOL balance from the network now">↻</button></span></div>
+          <div class="kv"><span class="kv-k">Balance / Fee</span><span class="kv-v acc" style="display:inline-flex;align-items:center"><span id="kv-bal">0.0000 SOL</span><button class="bal-ref-btn" id="btn-bal-refresh" type="button" aria-label="Refresh SOL balance" title="Refresh your SOL balance from the network now">↻</button></span></div>
           <div class="kv click" id="kv-copy-pk" title="Click to copy Solana wallet address">
             <span class="kv-k">Solana Wallet</span><span class="kv-v" id="kv-pk">—</span>
           </div>
@@ -1794,7 +1794,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   <div class="modal">
     <div class="modal-h">
       <span>ENCRYPTED SHARE (ECDH)</span>
-      <button class="modal-x" id="sh-m-x" type="button">×</button>
+      <button class="modal-x" id="sh-m-x" type="button" aria-label="Close share dialog">×</button>
     </div>
     <div class="card-sub">Share <strong id="sh-m-file" style="color:var(--text)"></strong> without exposing your master password. Only the recipient holding the matching Solana private key can decrypt it.</div>
     <div>
@@ -1830,7 +1830,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   <div class="modal" style="max-width:420px">
     <div class="modal-h">
       <span>DELETE FILE FROM MANIFEST</span>
-      <button class="modal-x" id="del-x" type="button">×</button>
+      <button class="modal-x" id="del-x" type="button" aria-label="Close delete dialog">×</button>
     </div>
     <div class="card-sub">Remove <strong id="del-fname" style="color:var(--text)"></strong> from the active drive manifest? Past Time Machine snapshots remain immutable on-chain.</div>
     <div id="del-err" class="err-txt" style="font-family:var(--font-mono);font-size:10.5px"></div>
@@ -1846,7 +1846,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   <div class="modal" style="max-width:420px">
     <div class="modal-h">
       <span>EDIT ENCRYPTED TAGS</span>
-      <button class="modal-x" id="tag-x" type="button">×</button>
+      <button class="modal-x" id="tag-x" type="button" aria-label="Close tags dialog">×</button>
     </div>
     <div class="card-sub">Tags for <strong id="tag-fname" style="color:var(--text)"></strong> (comma-separated, indexed locally via HMAC-SHA256 Blind Index).</div>
     <input class="inp" id="tag-in" style="width:100%" placeholder="design, cover, urgent">
@@ -1862,7 +1862,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   <div class="modal" style="max-width:460px">
     <div class="modal-h">
       <span>SWITCH TO SOLANA MAINNET</span>
-      <button class="modal-x" id="mn-x" type="button">×</button>
+      <button class="modal-x" id="mn-x" type="button" aria-label="Close Mainnet confirmation dialog">×</button>
     </div>
     <div class="card-sub">Mainnet transactions spend real SOL and write permanent encrypted data to Solana and Arweave. Make sure you have backed up your 12 recovery words or 3-of-5 Shamir QR kit.</div>
     <div id="mn-err" class="err-txt" style="font-family:var(--font-mono);font-size:10.5px"></div>
@@ -1878,7 +1878,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   <div class="modal" style="max-width:440px">
     <div class="modal-h">
       <span>UNMOUNT &amp; WIPE ZERO-TRACE RAM</span>
-      <button class="modal-x" id="wp-x" type="button">×</button>
+      <button class="modal-x" id="wp-x" type="button" aria-label="Close wipe dialog">×</button>
     </div>
     <div class="card-sub">Zero out your encryption key, RAM cache, session keys, and Tor temp files from this PC and unmount Drive M:\? Your encrypted files stay permanently on-chain and can be unlocked anytime with your recovery phrase.<br><br><strong style="color:var(--amber,#f59e0b)">Note:</strong> Any files you previously saved via Download to <code>Downloads\MANTIS</code> remain unencrypted on disk until you delete them manually.</div>
     <div class="modal-acts">
@@ -1892,7 +1892,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 <div id="saved-toast">
   <div class="fld-row" style="justify-content:space-between">
     <strong id="saved-name" style="font-family:var(--font-mono);font-size:11px;color:var(--accent)">Saved</strong>
-    <button class="modal-x" id="saved-x" type="button" style="font-size:15px">×</button>
+    <button class="modal-x" id="saved-x" type="button" aria-label="Dismiss saved notice" style="font-size:15px">×</button>
   </div>
   <div id="saved-path" style="font-family:var(--font-mono);font-size:9.8px;color:var(--text-muted);word-break:break-all"></div>
   <div class="fld-row" style="justify-content:flex-end">
@@ -1904,7 +1904,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 <div id="meta-warn-toast" style="display:none;position:fixed;right:20px;bottom:86px;z-index:9999;max-width:410px;background:#1c1508;border:1px solid #d97706;border-radius:10px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.55);color:#fde68a;font-size:12px;line-height:1.45">
   <div class="fld-row" style="justify-content:space-between;margin-bottom:4px">
     <strong style="font-family:var(--font-mono);font-size:11px;color:#f59e0b">METADATA NOT AUTO-STRIPPED</strong>
-    <button class="modal-x" id="meta-warn-x" type="button" style="font-size:15px;color:#fde68a">×</button>
+    <button class="modal-x" id="meta-warn-x" type="button" aria-label="Dismiss metadata warning" style="font-size:15px;color:#fde68a">×</button>
   </div>
   <div id="meta-warn-msg"></div>
 </div>
@@ -1947,7 +1947,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 <div id="tour-shield"></div>
 <div id="tour-spot"></div>
 <div id="tour-card">
-  <div class="card-h"><span id="tour-step-lbl">STEP 1 / 7</span><button class="modal-x" id="tour-skip" type="button">×</button></div>
+  <div class="card-h"><span id="tour-step-lbl">STEP 1 / 7</span><button class="modal-x" id="tour-skip" type="button" aria-label="Skip tour">×</button></div>
   <div id="tour-title" style="font-size:14px;font-weight:700"></div>
   <div id="tour-body" class="card-sub"></div>
   <div class="fld-row" style="justify-content:space-between;margin-top:4px">
@@ -1961,7 +1961,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   <div id="mx-modal" role="dialog" aria-modal="true" aria-labelledby="mx-ttl">
     <div class="mx-hd">
       <div><div class="mx-ttl" id="mx-ttl">SECURITY &amp; PRIVACY</div><div class="mx-sub" id="mx-sub">Files stay underneath · changes apply instantly</div></div>
-      <div class="mx-hd-r"><button class="mx-btn" id="mx-help" type="button" title="Replay the how-it-works guide">?</button><button class="mx-btn" id="mx-close" type="button">ESC ×</button></div>
+      <div class="mx-hd-r"><button class="mx-btn" id="mx-help" type="button" aria-label="Replay how-it-works guide" title="Replay the how-it-works guide">?</button><button class="mx-btn" id="mx-close" type="button">ESC ×</button></div>
     </div>
     <div class="mx-pills" id="mx-pills">
       <button class="mx-pill" data-mx="security" type="button">Security</button>
@@ -2524,10 +2524,10 @@ function renderFiles(){
     var acts = isLive
       ? '<span class="col-status live">ENCRYPTING…</span>'
       : '<button class="kcap" data-act="share" data-fn="' + esc(f.name) + '" type="button">' + (isAscii ? '[SHARE]' : 'Share') + '</button>'
-        + (!ro ? '<button class="kcap ico" data-act="tag" data-fn="' + esc(f.name) + '" title="Edit tags" type="button">#</button>' : '')
-        + '<button class="kcap ico" data-act="view" data-fn="' + esc(f.name) + '" title="Preview in RAM — zero disk trace" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>'
-        + '<button class="kcap ico" data-act="dl" data-fn="' + esc(f.name) + '" title="Download to Downloads\\MANTIS" type="button">↓</button>'
-        + (!ro ? '<button class="kcap ico danger" data-act="del" data-fn="' + esc(f.name) + '" title="Delete" type="button">×</button>' : '');
+        + (!ro ? '<button class="kcap ico" data-act="tag" data-fn="' + esc(f.name) + '" title="Edit tags" aria-label="Edit tags" type="button">#</button>' : '')
+        + '<button class="kcap ico" data-act="view" data-fn="' + esc(f.name) + '" title="Preview in RAM — zero disk trace" aria-label="Preview file in RAM" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>'
+        + '<button class="kcap ico" data-act="dl" data-fn="' + esc(f.name) + '" title="Download to Downloads\\MANTIS" aria-label="Download file" type="button">↓</button>'
+        + (!ro ? '<button class="kcap ico danger" data-act="del" data-fn="' + esc(f.name) + '" title="Delete" aria-label="Delete file" type="button">×</button>' : '');
     return '<div class="file-row' + (isLive ? ' active' : '') + '" style="animation-delay:' + (i * 0.03) + 's">'
       + '<span class="col-idx">' + (isAscii && isLive ? '▸ ' : '') + idx + '</span>'
       + '<span class="ext-tag' + (isLive ? ' live' : '') + '">' + (isAscii ? '[' + ext + ']' : ext) + '</span>'
@@ -3099,7 +3099,6 @@ $("sss-ver-btn").onclick = async function(){
    OFFLINE QR SHARD SCANNER (IMAGE FILES) — bundled jsQR, zero CDN
    ========================================================================== */
 var SHARD_RE = /MANTIS-SHARD-V1[ :][0-9]+-[0-9]+-[0-9]+-[0-9a-fA-F]{8}-[A-Za-z0-9_\-]+/;
-function shardThreshold(t){ var m = /MANTIS-SHARD-V1[ :]([0-9]+)-/.exec(t || ""); return m ? parseInt(m[1], 10) : 3; }
 function addShard(taId, text){
   var m = SHARD_RE.exec(String(text || "").trim()); if(!m) return false;
   var shard = m[0];
@@ -3110,7 +3109,6 @@ function addShard(taId, text){
   lines.push(shard); ta.value = lines.join("\n");
   return true;
 }
-function countShards(taId){ return $(taId).value.split(/\r?\n/).filter(function(x){ return SHARD_RE.test(x); }).length; }
 function decodeCanvas(ctx, w, h){
   if(typeof window.jsQR !== "function") return null;
   var img = ctx.getImageData(0, 0, w, h);
@@ -4030,7 +4028,6 @@ if($("dur-remove")) $("dur-remove").onclick = async function(){
 <script>
 /* 05 · MATRIX MANTIS loader: fills every .mantis-spinner with the 11x11 block SVG (offline, no CDN) */
 var MANTIS_MX_SVG = "<svg viewBox='0 0 64 64' fill='none' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'><rect class='mx-b mx-ant' x='2.9' y='2.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.00s'/><rect class='mx-b mx-ant' x='8.3' y='2.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.00s'/><rect class='mx-b mx-ant' x='51.5' y='2.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.00s'/><rect class='mx-b mx-ant' x='56.9' y='2.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.00s'/><rect class='mx-b mx-ant' x='13.7' y='8.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.14s'/><rect class='mx-b mx-ant' x='46.1' y='8.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.14s'/><rect class='mx-b mx-ant' x='19.1' y='13.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.28s'/><rect class='mx-b mx-ant' x='40.7' y='13.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.28s'/><rect class='mx-b mx-body' x='8.3' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='13.7' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='19.1' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='24.5' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='29.9' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='35.3' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='40.7' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='46.1' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='51.5' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='8.3' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-eye' x='13.7' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-eye' x='19.1' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-body' x='24.5' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-body' x='29.9' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-body' x='35.3' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-eye' x='40.7' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-eye' x='46.1' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-body' x='51.5' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-body' x='13.7' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-body' x='19.1' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-eye' x='24.5' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-body' x='29.9' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-eye' x='35.3' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-body' x='40.7' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-body' x='46.1' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-body' x='13.7' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='19.1' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='24.5' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='29.9' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='35.3' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='40.7' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='46.1' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='19.1' y='40.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.98s'/><rect class='mx-b mx-body' x='24.5' y='40.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.98s'/><rect class='mx-b mx-body' x='29.9' y='40.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.98s'/><rect class='mx-b mx-body' x='35.3' y='40.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.98s'/><rect class='mx-b mx-body' x='40.7' y='40.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.98s'/><rect class='mx-b mx-body' x='24.5' y='46.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.12s'/><rect class='mx-b mx-body' x='29.9' y='46.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.12s'/><rect class='mx-b mx-body' x='35.3' y='46.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.12s'/><rect class='mx-b mx-ant' x='13.7' y='51.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.26s'/><rect class='mx-b mx-body' x='29.9' y='51.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.26s'/><rect class='mx-b mx-ant' x='46.1' y='51.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.26s'/><rect class='mx-b mx-ant' x='19.1' y='56.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.40s'/><rect class='mx-b mx-ant' x='40.7' y='56.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.40s'/></svg>";
-function mantisLoaderHTML(cls){ return '<span class="mantis-spinner' + (cls ? ' ' + cls : '') + '" role="status" aria-label="Loading">' + MANTIS_MX_SVG + '</span>'; }
 function mantisFillLoaders(root){
   (root || document).querySelectorAll && (root || document).querySelectorAll(".mantis-spinner").forEach(function(el){
     if(!el.firstElementChild){ el.innerHTML = MANTIS_MX_SVG; el.setAttribute("role","status"); el.setAttribute("aria-label","Loading"); }

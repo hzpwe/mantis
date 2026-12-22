@@ -16,7 +16,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mantis"))
 
 from mantis_drive import MantisDrive
-from qr_svg import make_qr_matrix, qr_to_svg
+from qr_svg import make_qr_matrix
 from shamir_recovery import (
     SHARD_PREFIX,
     combine_shards,

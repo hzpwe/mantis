@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -17,7 +16,7 @@ if str(MANTIS_DIR) not in sys.path:
 import burner_wallet
 import stealth_chain
 import mantis_drive
-from burner_wallet import BurnerWallet, PendingBurnerStore, prepare_burner_transport
+from burner_wallet import BurnerWallet, prepare_burner_transport
 from mantis_drive import MantisDrive
 from privacy import PrivacyState, set_active_privacy
 from vault_auth import derive_drive_master_key, generate_mnemonic_12, mnemonic_to_keypair
