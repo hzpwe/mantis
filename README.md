@@ -66,14 +66,14 @@ build-tauri-windows.bat
 
 | File | What it is |
 |---|---|
-| `MANTIS_0.3.0_x64-setup.exe` | NSIS installer (with bundled Tor Expert Bundle) |
-| `MANTIS_0.3.0_x64_en-US.msi` | MSI package (for managed installs) |
+| `MANTIS_0.4.0_x64-setup.exe` | NSIS installer (with bundled Tor Expert Bundle) |
+| `MANTIS_0.4.0_x64_en-US.msi` | MSI package (for managed installs) |
 | `SHA256SUMS.txt` | SHA-256 checksums |
 
 Verify before running:
 
 ```bat
-certutil -hashfile MANTIS_0.3.0_x64-setup.exe SHA256
+certutil -hashfile MANTIS_0.4.0_x64-setup.exe SHA256
 ```
 
 Prebuilt installers are compiled by GitHub Actions from this repo and are not code-signed yet, so Windows SmartScreen may show *Unknown publisher*. If you prefer not to run unsigned binaries, use **Option 1** above.
@@ -127,6 +127,12 @@ flowchart LR
 | **History** | Time Machine: every write creates an on-chain snapshot you can browse and download from. |
 | **Drive letter (optional)** | Advanced users can mount the drive as `M:\` through WinFsp + `mfusepy` with the CLI: `python mantis/mantis_cli.py mount`. |
 | **Resilience** | MANTIS-TUN multi-RPC failover with parallel node probing, direct `[ DEVNET | MAINNET ]` switcher with Mainnet confirmation guard, zero-trace lock and wipe. |
+
+## StealthKEM × Zcash (v0.4.0)
+
+MANTIS v0.4 adds **StealthKEM**, a Diversified ML-KEM-1024 viewing-key scheme from Anthropic note `000012-pq-zcash`. One 32-byte viewing key mints unlimited unlinkable **1,584-byte** addresses. A sender seals a Zcash **ZIP-321** payment URI (`zcash:<unified_address>?amount=...`) inside a **1,584-byte** post-quantum envelope. The wallet trial-scans the inbox with native Rust and opens only matching packets.
+
+Open **STEALTHKEM** on the deck for the centered StealthKEM × Zcash panel, or **SHIELD v0.4** / **Privacy Shield → Configure** for the upgraded Privacy Shield comparison (**1,584 B** vs Zcash NU8 Bonsai **7,812 B**, **4.93× smaller**). Build the helper with `cd pq-helper && cargo build --release`. Viewing keys stay in RAM and are never written to logs.
 
 ## Security Tab & Privacy Shield (v0.3.0)
 

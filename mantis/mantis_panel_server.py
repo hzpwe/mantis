@@ -11,6 +11,7 @@ import re
 import secrets
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -23,6 +24,22 @@ from solana_transport import SolanaDevnetTransport
 from mantis_drive import MantisDrive, cleanup_legacy_disk_caches
 from pricing import fetch_sol_usd_price
 from privacy import DEFAULT_PRIVACY_SETTINGS, PrivacyState, sanitize_privacy_settings, set_active_privacy
+from stealthkem import (
+    DEFAULT_AD,
+    StealthKemError,
+    build_payment,
+    derive_viewing_key,
+    fingerprint,
+    helper_status,
+    linkability_percent,
+    mint_address,
+    open_envelope,
+    pq_helper_available,
+    seal_envelope,
+    short_ghost_id,
+    trial_scan,
+)
+from zip321 import Zip321Error, parse_zip321_uri
 from solana_transport import LAMPORTS_PER_SOL, Keypair, SolanaDevnetTransport, b58decode
 from mantis_tun import MantisTun
 from shamir_recovery import parse_shard, recover_vault_from_shards, split_vault_recovery
@@ -273,6 +290,11 @@ class MantisPanelServer:
         self.upload_progress: dict[str, Any] = self._idle_progress()
         self._server: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
+        self._stealth_dk: Optional[bytearray] = None
+        self._stealth_generation: int = 0
+        self._stealth_addrs: list[dict[str, Any]] = []
+        self._stealth_inbox: list[dict[str, Any]] = []
+        self._stealth_master: Optional[bytes] = None
 
     @staticmethod
     def _idle_progress() -> dict[str, Any]:
@@ -431,7 +453,159 @@ class MantisPanelServer:
         else:
             drv = self._drive_factory(kp, master_key, self.network)
         self.drive = drv
+        self._bind_stealth_key(master_key)
         self._start_bg_sync(drv)
+
+    def _bind_stealth_key(self, master_key: str) -> None:
+        raw = master_key.encode("utf-8") if isinstance(master_key, str) else bytes(master_key)
+        self._stealth_master = raw
+        self._stealth_generation = 0
+        dk = derive_viewing_key(raw, 0)
+        self._stealth_dk = bytearray(dk)
+        self._stealth_addrs = []
+        self._stealth_inbox = []
+
+    def _wipe_stealth(self) -> None:
+        if self._stealth_dk is not None:
+            for i in range(len(self._stealth_dk)):
+                self._stealth_dk[i] = 0
+        self._stealth_dk = None
+        self._stealth_master = None
+        self._stealth_addrs = []
+        self._stealth_inbox = []
+        self._stealth_generation = 0
+
+    def stealth_public_status(self) -> dict[str, Any]:
+        ready = pq_helper_available()
+        fp = fingerprint(bytes(self._stealth_dk)) if self._stealth_dk else ""
+        addrs = [bytes.fromhex(a["addr_hex"]) for a in self._stealth_addrs]
+        return {
+            "ok": True,
+            "pq_helper": helper_status(),
+            "pq_helper_ready": ready,
+            "viewing_key_ready": self._stealth_dk is not None,
+            "viewing_key_fingerprint": fp[:8],
+            "viewing_key_hint": ("skvk1 •••• •••• •••• •••• " + fp[-4:]) if fp else "",
+            "generation": self._stealth_generation,
+            "addresses": [
+                {
+                    "id": a["id"],
+                    "addr_bytes": 1584,
+                    "minted_at": a["minted_at"],
+                    "d_hex": a["d_hex"],
+                }
+                for a in self._stealth_addrs
+            ],
+            "linkability_pct": linkability_percent(addrs),
+            "inbox_count": len(self._stealth_inbox),
+        }
+
+    def handle_stealth(self, path: str, data: dict[str, Any]) -> dict[str, Any]:
+        if self._stealth_dk is None:
+            raise StealthKemError("Viewing key is not loaded")
+        dk = bytes(self._stealth_dk)
+        if path == "/api/stealth/rotate":
+            if self._stealth_master is None:
+                raise StealthKemError("Vault master key is not loaded")
+            self._stealth_generation += 1
+            fresh = derive_viewing_key(self._stealth_master, self._stealth_generation)
+            for i in range(len(self._stealth_dk)):
+                self._stealth_dk[i] = 0
+            self._stealth_dk = bytearray(fresh)
+            self._stealth_addrs = []
+            self._stealth_inbox = []
+            return self.stealth_public_status()
+        if path == "/api/stealth/mint":
+            info = mint_address(dk)
+            item = {
+                "id": short_ghost_id(info["addr_hex"]),
+                "addr_hex": info["addr_hex"],
+                "d_hex": info["d_hex"],
+                "minted_at": time.time(),
+            }
+            self._stealth_addrs.insert(0, item)
+            self._stealth_addrs = self._stealth_addrs[:12]
+            out = self.stealth_public_status()
+            out["minted"] = {"id": item["id"], "addr_bytes": 1584, "addr_ms": info.get("addr_ms")}
+            return out
+        if path == "/api/stealth/zip321":
+            pay = build_payment(
+                str(data.get("address") or ""),
+                amount=(str(data.get("amount")).strip() or None) if data.get("amount") not in (None, "") else None,
+                memo=(str(data.get("memo")).strip() or None) if data.get("memo") else None,
+            )
+            return {"ok": True, **pay}
+        if path == "/api/stealth/parse":
+            return {"ok": True, "parsed": parse_zip321_uri(str(data.get("uri") or ""))}
+        if path == "/api/stealth/seal":
+            if not self._stealth_addrs:
+                raise StealthKemError("Mint a 1,584 B StealthKEM address first")
+            idx = int(data.get("address_index") or 0)
+            if idx < 0 or idx >= len(self._stealth_addrs):
+                raise StealthKemError("Unknown minted address")
+            pay = build_payment(
+                str(data.get("address") or ""),
+                amount=(str(data.get("amount")).strip() or None) if data.get("amount") not in (None, "") else None,
+                memo=(str(data.get("memo")).strip() or "skem-envelope"),
+            )
+            attachment = data.get("attachment") or None
+            payload = json.dumps(
+                {"uri": pay["uri"], "attachment": attachment},
+                separators=(",", ":"),
+            ).encode("utf-8")
+            addr = bytes.fromhex(self._stealth_addrs[idx]["addr_hex"])
+            sealed = seal_envelope(addr, payload)
+            self._stealth_inbox.append(
+                {
+                    "own": True,
+                    "envelope_hex": sealed["envelope_hex"],
+                    "ct_hex": sealed["ct_hex"],
+                }
+            )
+            return {"ok": True, "uri": pay["uri"], "qr_svg": pay["qr_svg"], **sealed}
+        if path == "/api/stealth/scan":
+            packets_in = data.get("packets")
+            inbox: list[bytes] = []
+            if isinstance(packets_in, list) and packets_in:
+                for item in packets_in:
+                    raw = bytes.fromhex(str(item))
+                    inbox.append(raw)
+            else:
+                # Build a mixed inbox: own sealed ciphertexts plus random decoys.
+                own = [bytes.fromhex(x["envelope_hex"]) for x in self._stealth_inbox if x.get("envelope_hex")]
+                decoys = [os.urandom(1584) for _ in range(max(0, 8 - len(own)))]
+                mixed = own + decoys
+                inbox = mixed[:8] if mixed else [os.urandom(1584) for _ in range(8)]
+            cts = []
+            for blob in inbox:
+                if blob.startswith(b"MSK1") and len(blob) >= 4 + 1584:
+                    cts.append(blob[4 : 4 + 1584])
+                elif len(blob) >= 1584:
+                    cts.append(blob[:1584])
+                else:
+                    cts.append(blob.ljust(1584, b"\x00")[:1584])
+            scan = trial_scan(dk, cts)
+            opened = []
+            for match in scan.get("matches") or []:
+                i = int(match["index"])
+                if 0 <= i < len(inbox):
+                    plain = open_envelope(dk, inbox[i])
+                    opened.append(
+                        {
+                            "index": i,
+                            "d_hex": match.get("d_hex"),
+                            "payload": plain.decode("utf-8", errors="replace") if plain else "",
+                        }
+                    )
+            return {
+                "ok": True,
+                "packets": len(cts),
+                "matched": int(scan.get("matched") or 0),
+                "scan_ms": float(scan.get("scan_ms") or 0.0),
+                "native_rust": True,
+                "opened": opened,
+            }
+        raise ValueError("Unknown StealthKEM endpoint")
 
     def lock_vault(self) -> None:
         with self._auth_lock:
@@ -444,6 +618,7 @@ class MantisPanelServer:
                 except Exception:
                     pass
                 self.drive = None
+            self._wipe_stealth()
             self._cached_balance_sol = 0.0
 
     def switch_network(self, target_network: str) -> dict[str, Any]:
@@ -683,6 +858,10 @@ class MantisPanelServer:
                     self.wfile.write(raw)
                 elif parsed.path == "/api/auth/state":
                     self._send_json(panel_ref.auth_state_dict())
+                elif parsed.path == "/api/stealth/status":
+                    if not self._require_unlocked():
+                        return
+                    self._send_json(panel_ref.stealth_public_status())
                 elif parsed.path == "/api/privacy/status":
                     st = panel_ref.privacy.status_dict(probe=True)
                     st["duress_configured"] = (False if panel_ref._is_duress_session else bool(panel_ref._duress_configured))
@@ -912,6 +1091,16 @@ class MantisPanelServer:
                 elif parsed.path == "/api/auth/lock":
                     panel_ref.lock_vault()
                     self._send_json(panel_ref.auth_state_dict())
+                    return
+                elif parsed.path.startswith("/api/stealth/"):
+                    if not self._require_unlocked():
+                        return
+                    try:
+                        self._send_json(panel_ref.handle_stealth(parsed.path, data))
+                    except (StealthKemError, Zip321Error, ValueError) as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, code=400)
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"StealthKEM error: {exc}"}, code=500)
                     return
                 elif parsed.path == "/api/auth/duress/setup":
                     if not self._require_unlocked():
