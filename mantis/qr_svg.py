@@ -22,6 +22,66 @@ _VER_L: dict[int, Tuple[int, int, int, int, int, int]] = {
     15: (655, 22, 5, 87, 1, 88),
 }
 
+_VER_H: dict[int, Tuple[int, int, int, int, int, int]] = {
+    1:  (26,  17,  1,  9,  0,  0),
+    2:  (44,  28,  1, 16,  0,  0),
+    3:  (70,  22,  2, 13,  0,  0),
+    4:  (100, 16,  4,  9,  0,  0),
+    5:  (134, 22,  2, 11,  2, 12),
+    6:  (172, 28,  4, 15,  0,  0),
+    7:  (196, 26,  4, 13,  1, 14),
+    8:  (242, 26,  4, 14,  2, 15),
+    9:  (292, 24,  4, 12,  4, 13),
+    10: (346, 28,  6, 15,  2, 16),
+    11: (404, 24,  3, 12,  8, 13),
+    12: (466, 28,  7, 14,  4, 15),
+    13: (532, 22, 12, 11,  4, 12),
+    14: (581, 24, 11, 12,  5, 13),
+    15: (655, 24, 11, 12,  7, 13),
+    16: (733, 30,  3, 15, 13, 16),
+    17: (815, 28,  2, 14, 17, 15),
+    18: (901, 28,  2, 14, 19, 15),
+}
+
+_VER_M: dict[int, Tuple[int, int, int, int, int, int]] = {
+    1:  (26,  10,  1, 16,  0,  0),
+    2:  (44,  16,  1, 28,  0,  0),
+    3:  (70,  26,  1, 44,  0,  0),
+    4:  (100, 18,  2, 32,  0,  0),
+    5:  (134, 24,  2, 43,  0,  0),
+    6:  (172, 16,  4, 27,  0,  0),
+    7:  (196, 18,  4, 31,  0,  0),
+    8:  (242, 22,  2, 38,  2, 39),
+    9:  (292, 22,  3, 36,  2, 37),
+    10: (346, 26,  4, 43,  1, 44),
+    11: (404, 30,  1, 50,  4, 51),
+    12: (466, 22,  6, 36,  2, 37),
+    13: (532, 22,  8, 37,  1, 38),
+    14: (581, 24,  4, 40,  5, 41),
+    15: (655, 24,  5, 41,  5, 42),
+}
+
+_VER_Q: dict[int, Tuple[int, int, int, int, int, int]] = {
+    1:  (26,  13,  1, 13,  0,  0),
+    2:  (44,  22,  1, 22,  0,  0),
+    3:  (70,  18,  2, 17,  0,  0),
+    4:  (100, 26,  2, 24,  0,  0),
+    5:  (134, 18,  2, 15,  2, 16),
+    6:  (172, 24,  4, 19,  0,  0),
+    7:  (196, 18,  2, 14,  4, 15),
+    8:  (242, 22,  4, 18,  2, 19),
+    9:  (292, 20,  4, 16,  4, 17),
+    10: (346, 24,  6, 19,  2, 20),
+    11: (404, 28,  4, 22,  4, 23),
+    12: (466, 26,  4, 20,  6, 21),
+    13: (532, 24,  8, 20,  4, 21),
+    14: (581, 20, 11, 16,  5, 17),
+    15: (655, 30,  5, 24,  7, 25),
+}
+
+_ECC_TABLES = {"L": _VER_L, "M": _VER_M, "Q": _VER_Q, "H": _VER_H}
+_ECC_INDICATOR = {"L": 0b01, "M": 0b00, "Q": 0b11, "H": 0b10}
+
 _ALIGN_POS: dict[int, List[int]] = {
     1: [],
     2: [6, 18],
@@ -38,6 +98,9 @@ _ALIGN_POS: dict[int, List[int]] = {
     13: [6, 34, 62],
     14: [6, 26, 46, 66],
     15: [6, 26, 48, 70],
+    16: [6, 26, 50, 74],
+    17: [6, 30, 54, 78],
+    18: [6, 30, 56, 82],
 }
 
 _QR_EXP = [0] * 512
@@ -83,19 +146,20 @@ def _rs_encode(data: List[int], ec_len: int) -> List[int]:
     return rem
 
 
-def _select_version(byte_len: int) -> int:
-    for v in range(1, 16):
-        _tot, _ec, g1, d1, g2, d2 = _VER_L[v]
+def _select_version(byte_len: int, ecc: str = "L") -> int:
+    tbl = _ECC_TABLES[ecc]
+    for v in sorted(tbl):
+        _tot, _ec, g1, d1, g2, d2 = tbl[v]
         cap_bytes = g1 * d1 + g2 * d2
         cc_bits = 8 if v <= 9 else 16
         needed_bits = 4 + cc_bits + byte_len * 8
         if needed_bits <= cap_bytes * 8:
             return v
-    raise ValueError(f"Payload too large for QR Versions 1-15 ({byte_len} bytes)")
+    raise ValueError(f"Payload too large for QR ECC {ecc} ({byte_len} bytes)")
 
 
-def _encode_data_codewords(payload: bytes, ver: int) -> List[int]:
-    _tot, _ec, g1, d1, g2, d2 = _VER_L[ver]
+def _encode_data_codewords(payload: bytes, ver: int, ecc: str = "L") -> List[int]:
+    _tot, _ec, g1, d1, g2, d2 = _ECC_TABLES[ecc][ver]
     cap_bytes = g1 * d1 + g2 * d2
     bits: List[int] = []
 
@@ -128,8 +192,8 @@ def _encode_data_codewords(payload: bytes, ver: int) -> List[int]:
     return out
 
 
-def _interleave_blocks(data_cw: List[int], ver: int) -> List[int]:
-    _tot, ec_len, g1, d1, g2, d2 = _VER_L[ver]
+def _interleave_blocks(data_cw: List[int], ver: int, ecc: str = "L") -> List[int]:
+    _tot, ec_len, g1, d1, g2, d2 = _ECC_TABLES[ecc][ver]
     data_blocks: List[List[int]] = []
     ec_blocks: List[List[int]] = []
     off = 0
@@ -156,13 +220,17 @@ def _interleave_blocks(data_cw: List[int], ver: int) -> List[int]:
     return result
 
 
-def _format_bits_l(mask: int) -> int:
-    data = (0b01 << 3) | (mask & 0x7)
+def _format_bits(mask: int, ecc: str = "L") -> int:
+    data = (_ECC_INDICATOR[ecc] << 3) | (mask & 0x7)
     rem = data << 10
     for i in range(4, -1, -1):
         if rem & (1 << (i + 10)):
             rem ^= 0x537 << i
     return ((data << 10) | rem) ^ 0x5412
+
+
+def _format_bits_l(mask: int) -> int:
+    return _format_bits(mask, "L")
 
 
 def _version_bits(ver: int) -> int:
@@ -173,14 +241,17 @@ def _version_bits(ver: int) -> int:
     return (ver << 12) | rem
 
 
-def make_qr_matrix(text: str) -> List[List[bool]]:
+def make_qr_matrix(text: str, *, ecc: str = "L") -> List[List[bool]]:
     """Build a standards-compliant ISO/IEC 18004 QR Code boolean matrix (True = dark module)."""
+    ecc_u = ecc.upper()
+    if ecc_u not in _ECC_TABLES:
+        raise ValueError(f"Unsupported QR ECC level: {ecc}")
     payload = text.encode("utf-8")
-    ver = _select_version(len(payload))
+    ver = _select_version(len(payload), ecc_u)
     size = ver * 4 + 17
 
-    data_cw = _encode_data_codewords(payload, ver)
-    codewords = _interleave_blocks(data_cw, ver)
+    data_cw = _encode_data_codewords(payload, ver, ecc_u)
+    codewords = _interleave_blocks(data_cw, ver, ecc_u)
 
     mat: List[List[bool]] = [[False] * size for _ in range(size)]
     is_func: List[List[bool]] = [[False] * size for _ in range(size)]
@@ -272,7 +343,7 @@ def make_qr_matrix(text: str) -> List[List[bool]]:
             if not is_func[r][c] and ((r + c) % 2 == 0):
                 mat[r][c] = not mat[r][c]
 
-    fb = _format_bits_l(mask)
+    fb = _format_bits(mask, ecc_u)
     for i in range(6):
         mat[8][i] = bool((fb >> (14 - i)) & 1)
     mat[8][7] = bool((fb >> 8) & 1)
@@ -294,9 +365,10 @@ def qr_to_svg(
     border: int = 4,
     dark_color: str = "#000000",
     light_color: str = "#ffffff",
+    ecc: str = "L",
 ) -> str:
     """Render a 100% offline, self-contained SVG QR code string."""
-    mat = make_qr_matrix(text)
+    mat = make_qr_matrix(text, ecc=ecc)
     n = len(mat)
     dim = n + 2 * border
     parts: List[str] = [
