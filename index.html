@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MANTIS</title>
-<meta name="claude:search" content="One-page promo website for MANTIS, an open-source encrypted drive for Windows that stores files on Solana and Arweave. After a one-second scan-line intro, a masked mantis mascot forms out of falling green code, tilts with the mouse and re-encrypts when clicked, with optional synthesized ambient sound. Visitors watch an animated walk-through of how a file is encrypted, signed, stored, shared wallet to wallet and recovered, follow an animated six-step get-started guide in a mock app window, see how a lost laptop is restored from 12 words, browse animated feature cards, see the app, and browse short docs on install, first launch, security, build and FAQ. Landing page, product site, crypto app homepage.">
 <meta name="description" content="MANTIS: an encrypted personal drive backed by Solana and Arweave. No servers. No accounts. Only your key opens it. No official token.">
 <link rel="icon" href="assets/favicon.png">
 <style>
@@ -50,7 +49,7 @@ nav{display:flex;align-items:center;gap:22px;min-height:64px}
 <header><div class="wrap"><nav>
   <a class="brand" href="#top"><img src="assets/mascot.webp" alt="">MANTIS</a>
   <div class="links"><a href="#start">./start</a><a href="#how">./how</a><a href="#app">./app</a><a href="#stack">./security</a><a href="#docs">./docs</a><a href="https://github.com/hzpwe/mantis">./github</a></div>
-  <button class="btn" id="snd" aria-pressed="false" title="Ambient sound"><i><b></b><b></b><b></b></i><span>Sound off</span></button>
+  <button type="button" class="btn" id="snd" aria-pressed="false" title="Ambient sound"><i><b></b><b></b><b></b></i><span>Sound off</span></button>
 </nav></div></header>
 
 <main id="top">
@@ -108,7 +107,7 @@ body.pre .hero .wrap>*{opacity:0;transform:translateY(18px)}
 .wb2{position:relative;height:340px}
 .qsc{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;gap:14px;padding:26px;font:14px var(--mono);color:#d6dccb}
 .qsc.on{display:flex}
-.qsc h4{margin:0;font:600 18px var(--sans);color:var(--ink)}
+.qsc h3{margin:0;font:600 18px var(--sans);color:var(--ink)}
 .pbar{height:8px;background:rgba(165,193,132,.15);position:relative;overflow:hidden}.pbar b{position:absolute;inset:0 auto 0 0;width:100%;background:var(--hi)}
 .on .pbar b{animation:grow 1.8s .3s backwards cubic-bezier(.4,0,.2,1)}
 .okl{color:var(--hi)}.on .okl{animation:pop .4s 2.2s backwards}.on .okl.l2{animation-delay:2.7s}
@@ -144,22 +143,22 @@ body.pre .hero .wrap>*{opacity:0;transform:translateY(18px)}
   <p class="lede">Six steps, about five minutes. Watch each one on the right, or tap a step.</p>
   <div class="qs">
     <div class="ql" role="tablist" id="ql">
-      <button class="qb" role="tab"><span class="n">1</span><span><b>Install</b>Download the installer from GitHub. Check the hash, then run it.</span><i></i></button>
-      <button class="qb" role="tab"><span class="n">2</span><span><b>Set a password</b>Pick a master password. It locks the vault on this PC.</span><i></i></button>
-      <button class="qb" role="tab"><span class="n">3</span><span><b>Save your 12 words</b>Write them on paper. They're shown once, and they bring everything back on any PC.</span><i></i></button>
-      <button class="qb" role="tab"><span class="n">4</span><span><b>Get free test SOL</b>Copy your address, get Devnet SOL at faucet.solana.com, click Refresh.</span><i></i></button>
-      <button class="qb" role="tab"><span class="n">5</span><span><b>Drop in your files</b>Check the cost, click Upload. Files are encrypted before they leave your PC.</span><i></i></button>
-      <button class="qb" role="tab"><span class="n">6</span><span><b>Open or share</b>Download to Downloads\MANTIS, or send a file to another wallet.</span><i></i></button>
+      <button type="button" class="qb" role="tab"><span class="n">1</span><span><b>Install</b>Download the installer from GitHub. Check the hash, then run it.</span><i></i></button>
+      <button type="button" class="qb" role="tab"><span class="n">2</span><span><b>Set a password</b>Pick a master password. It locks the vault on this PC.</span><i></i></button>
+      <button type="button" class="qb" role="tab"><span class="n">3</span><span><b>Save your 12 words</b>Write them on paper. They're shown once, and they bring everything back on any PC.</span><i></i></button>
+      <button type="button" class="qb" role="tab"><span class="n">4</span><span><b>Get free test SOL</b>Click Get Free SOL in the wallet card for 1 Devnet SOL. If it's rate-limited, use faucet.solana.com, then click Refresh.</span><i></i></button>
+      <button type="button" class="qb" role="tab"><span class="n">5</span><span><b>Drop in your files</b>Check the cost, click Upload. Files are encrypted before they leave your PC.</span><i></i></button>
+      <button type="button" class="qb" role="tab"><span class="n">6</span><span><b>Open or share</b>Download to Downloads\MANTIS, or send a file to another wallet.</span><i></i></button>
     </div>
     <div class="win" aria-hidden="true">
       <div class="wt"><b><img src="assets/mascot.webp" alt="">MANTIS</b><span>devnet &nbsp;—&nbsp; ▢ &nbsp;✕</span></div>
       <div class="wb2">
-        <div class="qsc"><h4>Installing MANTIS</h4><span>MANTIS_0.3.0_x64-setup.exe</span><div class="pbar"><b></b></div><span class="okl">✓ hash matches SHA256SUMS.txt</span><span class="okl l2">✓ installed. Launch MANTIS</span></div>
-        <div class="qsc"><h4>Create a master password</h4><div class="fake-in" id="pw"></div><div class="pbar"><b></b></div><span style="color:var(--dim)">at least 6 characters</span><button class="fake-btn" tabindex="-1">Continue</button></div>
-        <div class="qsc"><h4>Your 12-word recovery phrase</h4><div class="wgrid" id="wg"></div><span class="warn2">Shown once. Write it on paper. Never share it.</span><button class="mini" tabindex="-1" style="align-self:flex-start">Make QR recovery kit (optional)</button></div>
-        <div class="qsc"><h4>Your wallet</h4><div class="addr"><span class="rd"></span><button tabindex="-1">Copy</button></div><span class="chipf">faucet.solana.com → paste → request</span><div class="bal"><b>Devnet</b><span class="okl">✓ free test SOL received. Click Refresh</span></div></div>
-        <div class="qsc q4"><h4>Upload</h4><div class="drop">drop files here<span class="fdrop">photo.jpg</span></div><div class="cline"><span>cost preview</span><span>shown in SOL + USD</span></div><div class="pbar"><b></b></div><span class="okl">✓ encrypted, sealed, stored on-chain</span></div>
-        <div class="qsc q5"><h4>Your files</h4><div class="frow"><span>photo.jpg</span><span><button class="mini a" tabindex="-1">Download</button> <button class="mini b" tabindex="-1">Share</button></span></div><span class="toast t1">saved to Downloads\MANTIS</span><div class="fake-in" style="letter-spacing:0;color:var(--dim)">friend's wallet address <span style="display:inline-block;width:40%;height:10px;background:var(--ink);opacity:.8"></span></div><span class="toast t2">✓ sent encrypted. Only their key opens it</span></div>
+        <div class="qsc"><h3>Installing MANTIS</h3><span>MANTIS_0.3.0_x64-setup.exe</span><div class="pbar"><b></b></div><span class="okl">✓ hash matches SHA256SUMS.txt</span><span class="okl l2">✓ installed. Launch MANTIS</span></div>
+        <div class="qsc"><h3>Create a master password</h3><div class="fake-in" id="pw"></div><div class="pbar"><b></b></div><span style="color:var(--dim)">at least 6 characters</span><button type="button" class="fake-btn" tabindex="-1">Continue</button></div>
+        <div class="qsc"><h3>Your 12-word recovery phrase</h3><div class="wgrid" id="wg"></div><span class="warn2">Shown once. Write it on paper. Never share it.</span><button type="button" class="mini" tabindex="-1" style="align-self:flex-start">Make QR recovery kit (optional)</button></div>
+        <div class="qsc"><h3>Your wallet</h3><div class="addr"><span class="rd"></span><button type="button" tabindex="-1">Copy</button></div><span class="chipf">Get Free SOL → 1 Devnet SOL</span><div class="bal"><b>Devnet</b><span class="okl">✓ free test SOL received. Click Refresh</span></div></div>
+        <div class="qsc q4"><h3>Upload</h3><div class="drop">drop files here<span class="fdrop">photo.jpg</span></div><div class="cline"><span>cost preview</span><span>shown in SOL + USD</span></div><div class="pbar"><b></b></div><span class="okl">✓ encrypted, sealed, stored on-chain</span></div>
+        <div class="qsc q5"><h3>Your files</h3><div class="frow"><span>photo.jpg</span><span><button type="button" class="mini a" tabindex="-1">Download</button> <button type="button" class="mini b" tabindex="-1">Share</button></span></div><span class="toast t1">saved to Downloads\MANTIS</span><div class="fake-in" style="letter-spacing:0;color:var(--dim)">friend's wallet address <span style="display:inline-block;width:40%;height:10px;background:var(--ink);opacity:.8"></span></div><span class="toast t2">✓ sent encrypted. Only their key opens it</span></div>
       </div>
     </div>
   </div>
@@ -278,11 +277,11 @@ section.band{padding:clamp(72px,10vw,120px) 0}
   <p class="lede">Watch one file go through MANTIS. Tap a step to jump to it.</p>
   <div class="pipe" id="pipe">
     <div class="steps" role="tablist">
-      <button class="st" role="tab"><b>lock</b>encrypt on your PC<i></i></button>
-      <button class="st" role="tab"><b>seal</b>sign the file list<i></i></button>
-      <button class="st" role="tab"><b>store</b>Solana + Arweave<i></i></button>
-      <button class="st" role="tab"><b>share</b>wallet to wallet<i></i></button>
-      <button class="st" role="tab"><b>recover</b>get it all back<i></i></button>
+      <button type="button" class="st" role="tab"><b>lock</b>encrypt on your PC<i></i></button>
+      <button type="button" class="st" role="tab"><b>seal</b>sign the file list<i></i></button>
+      <button type="button" class="st" role="tab"><b>store</b>Solana + Arweave<i></i></button>
+      <button type="button" class="st" role="tab"><b>share</b>wallet to wallet<i></i></button>
+      <button type="button" class="st" role="tab"><b>recover</b>get it all back<i></i></button>
     </div>
     <div class="stage2">
       <div class="scene">
@@ -300,7 +299,7 @@ section.band{padding:clamp(72px,10vw,120px) 0}
       </div>
       <div class="scene">
         <div class="chips"><div class="chip2" id="chA">notes.txt <em>4 KB</em></div><div class="chip2 big" id="chB">video.mp4 <em>180 MB</em></div></div>
-        <div class="cost">cost preview<br>in SOL + USD<button tabindex="-1">confirm</button><div class="ringx r2b"></div></div>
+        <div class="cost">cost preview<br>in SOL + USD<button type="button" tabindex="-1">confirm</button><div class="ringx r2b"></div></div>
         <div class="lanes">
           <div class="lane" id="lnA"><b>Solana</b>on-chain, up to 25 MB<div class="blocks"><i></i><i></i><i></i><i></i><i class="nw"></i></div></div>
           <div class="lane" id="lnB"><b>Arweave via Irys</b>up to 250 MB<div class="weave"><b></b></div></div>
@@ -326,7 +325,7 @@ section.band{padding:clamp(72px,10vw,120px) 0}
         <div class="c4"><div class="fh"><span>notes.txt</span><em>Downloads\MANTIS</em></div><pre id="c4t"></pre></div></div>
       </div>
     </div>
-    <div class="cap"><span id="cap"></span><button id="pp" aria-pressed="false">pause</button></div>
+    <div class="cap"><span id="cap"></span><button type="button" id="pp" aria-pressed="false">pause</button></div>
   </div>
 </div></section>
 
@@ -546,11 +545,11 @@ details p{margin:10px 0 0}
   <h2 class="scr">Docs</h2>
   <p class="lede">Short and to the point. The full text lives in the <a href="https://github.com/hzpwe/mantis#readme" style="color:var(--hi)">README</a> and <a href="https://github.com/hzpwe/mantis/blob/main/SECURITY.md" style="color:var(--hi)">SECURITY.md</a>.</p>
   <div class="tabs" role="tablist" id="tabs">
-    <button class="tab" role="tab" id="t-install" aria-controls="p-install" aria-selected="true">Install</button>
-    <button class="tab" role="tab" id="t-start" aria-controls="p-start" aria-selected="false">First launch</button>
-    <button class="tab" role="tab" id="t-sec" aria-controls="p-sec" aria-selected="false">Security</button>
-    <button class="tab" role="tab" id="t-build" aria-controls="p-build" aria-selected="false">Build</button>
-    <button class="tab" role="tab" id="t-faq" aria-controls="p-faq" aria-selected="false">FAQ</button>
+    <button type="button" class="tab" role="tab" id="t-install" aria-controls="p-install" aria-selected="true">Install</button>
+    <button type="button" class="tab" role="tab" id="t-start" aria-controls="p-start" aria-selected="false">First launch</button>
+    <button type="button" class="tab" role="tab" id="t-sec" aria-controls="p-sec" aria-selected="false">Security</button>
+    <button type="button" class="tab" role="tab" id="t-build" aria-controls="p-build" aria-selected="false">Build</button>
+    <button type="button" class="tab" role="tab" id="t-faq" aria-controls="p-faq" aria-selected="false">FAQ</button>
   </div>
 
   <div class="panel" role="tabpanel" id="p-install" aria-labelledby="t-install">
@@ -559,7 +558,7 @@ details p{margin:10px 0 0}
       <li>Grab <b>MANTIS_0.3.0_x64-setup.exe</b> (or the <b>.msi</b> for managed installs) from the <a href="https://github.com/hzpwe/mantis/releases/latest">latest release</a>.</li>
       <li>Check the hash. It must match <b>SHA256SUMS.txt</b>:</li>
     </ol>
-    <div class="code"><pre>certutil -hashfile MANTIS_0.3.0_x64-setup.exe SHA256</pre><button class="copy">Copy</button></div>
+    <div class="code"><pre>certutil -hashfile MANTIS_0.3.0_x64-setup.exe SHA256</pre><button type="button" class="copy">Copy</button></div>
     <div class="tty" id="tty" aria-label="What a matching check looks like"></div>
     <p class="note">The installers are built by GitHub Actions from the repo and are not code-signed yet. SmartScreen may say <i>Unknown publisher</i>. After the hash matches, click <b>More info → Run anyway</b>.</p>
     <p>Installer: Windows 10/11 x64. On macOS and Linux, run from source: <code>pipx install git+https://github.com/hzpwe/mantis.git &amp;&amp; mantis</code>. Step-by-step help (SmartScreen, hashes, recovery) is in the <a href="https://github.com/hzpwe/mantis/blob/main/docs/USER-GUIDE.md">User Guide</a>.</p>
@@ -571,7 +570,7 @@ details p{margin:10px 0 0}
       <li>Create a master password (6+ characters).</li>
       <li>Write down your <b>12-word recovery phrase</b>. It is shown once.</li>
       <li>Optional: make the <b>3-of-5 QR Recovery Kit</b> and keep the shards in different places.</li>
-      <li>Copy your wallet address, get free Devnet SOL at <a href="https://faucet.solana.com">faucet.solana.com</a>, then hit <b>Refresh</b>.</li>
+      <li>Click <b>Get Free SOL</b> in the wallet card (next to your Devnet balance) to get 1 free Devnet SOL. If the faucet is rate-limited, copy your address to <a href="https://faucet.solana.com">faucet.solana.com</a>, then hit <b>Refresh</b>.</li>
     </ol>
     <p class="note"><b>Mainnet</b> spends real SOL and asks for an explicit confirmation. Your encrypted key stays on your PC in <code>~/.mantis/vault.enc.json</code>.</p>
   </div>
@@ -593,13 +592,13 @@ details p{margin:10px 0 0}
     <p>Needs Windows and Python 3.12. Every line is in the repo.</p>
     <div class="code"><pre>git clone https://github.com/hzpwe/mantis.git
 cd mantis
-build-windows.bat</pre><button class="copy">Copy</button></div>
+build-windows.bat</pre><button type="button" class="copy">Copy</button></div>
     <p>Run without building, or run the tests:</p>
     <div class="code"><pre>pip install -r requirements-windows.txt
 python mantis\mantis_desktop.py
 
 pip install -r requirements.txt pytest
-pytest -q</pre><button class="copy">Copy</button></div>
+pytest -q</pre><button type="button" class="copy">Copy</button></div>
     <p>The native Tauri build also needs Rust and Visual Studio C++ Build Tools: run <code>build-tauri-windows.bat</code>.</p>
   </div>
 
