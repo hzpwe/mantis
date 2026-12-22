@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import subprocess
 import time
@@ -89,6 +90,33 @@ class SnapshotInfo:
         }
 
 
+def cleanup_legacy_disk_caches(cache_dir: Optional[str | Path]) -> int:
+    """Remove any legacy v0.2.0 pubkey-named cache/DB files from ~/.mantis/ for Duress Vault plausible deniability."""
+    if cache_dir is None:
+        return 0
+    base = Path(cache_dir)
+    if not base.is_dir():
+        return 0
+    removed = 0
+    patterns = (
+        "tx_cache_*.json",
+        "tx_cache_*.json.tmp",
+        "mantis_blind_index_*.db",
+        "mantis_blind_index_*.db-journal",
+        "mantis_blind_index_*.db-wal",
+        "mantis_blind_index_*.db-shm",
+    )
+    for pat in patterns:
+        for fp in base.glob(pat):
+            try:
+                if fp.is_file():
+                    fp.unlink()
+                    removed += 1
+            except OSError:
+                pass
+    return removed
+
+
 @dataclass
 class OpMetrics:
     op: str
@@ -116,6 +144,8 @@ class OpMetrics:
     stealth_pubkey: str = ""
     metadata_stripped: bool = False
     metadata_bytes_removed: int = 0
+    metadata_status: str = "clean"
+    metadata_warning: Optional[str] = None
 
     @property
     def fee_sol(self) -> float:
@@ -182,10 +212,11 @@ class MantisDrive:
             if getattr(getattr(self.transport, "keypair", None), "seed", None) and len(self.transport.keypair.seed) == 32
             else None
         )
+        if self.cache_dir is not None:
+            cleanup_legacy_disk_caches(self.cache_dir)
         self.blind_index: Optional[BlindSearchIndex] = None
-        if self.cache_dir is not None and not self.crypto.wiped:
-            idx_path = self.cache_dir / f"mantis_blind_index_{self.network}_{self.transport.keypair.pubkey_b58[:12]}.db"
-            self.blind_index = BlindSearchIndex(idx_path, bytes(self.crypto.key_buf))
+        if not self.crypto.wiped:
+            self.blind_index = BlindSearchIndex(":memory:", bytes(self.crypto.key_buf))
 
     def local_cache_bytes(self) -> int:
         return sum(len(buf) for buf in self._file_cache.values())
@@ -403,6 +434,41 @@ class MantisDrive:
         self.last_estimate = est
         return est
 
+    def compute_burner_required_lamports(
+        self,
+        size_bytes: int,
+        storage_mode: Optional[str] = None,
+        padding_enabled: Optional[bool] = None,
+        op: str = "upload",
+    ) -> dict[str, Any]:
+        """Compute accurate required lamports for a one-time burner wallet (live Irys quote + 20% buffer + stealth manifest gas)."""
+        stealth_gas_lamports = 1_500_000
+        if op == "delete":
+            est = self.estimate_upload("delete.bin", 1, storage_mode="inline", padding_enabled=False)
+            req_lamports = stealth_gas_lamports
+            return {
+                "required_lamports": req_lamports,
+                "required_sol": round(req_lamports / LAMPORTS_PER_SOL, 6),
+                "estimate": est,
+                "op": "delete",
+            }
+        est = self.estimate_upload(
+            "pending.bin",
+            max(1, int(size_bytes)),
+            storage_mode=storage_mode,
+            padding_enabled=padding_enabled,
+        )
+        base_total = int(est.get("total_lamports") or 0)
+        buffered = int(math.ceil(base_total * 1.20)) + stealth_gas_lamports
+        min_floor = 5_000_000 if est.get("storage") == "hybrid" else 1_500_000
+        req_lamports = max(min_floor, buffered)
+        return {
+            "required_lamports": req_lamports,
+            "required_sol": round(req_lamports / LAMPORTS_PER_SOL, 6),
+            "estimate": est,
+            "op": "upload",
+        }
+
     def upload_with_guard(
         self,
         filename: str,
@@ -456,7 +522,12 @@ class MantisDrive:
                 "burner_key_wiped": m.burner_key_wiped,
                 "stealth_epoch": m.stealth_epoch,
                 "stealth_pubkey": m.stealth_pubkey,
+                "metadata_stripped": m.metadata_stripped,
+                "metadata_bytes_removed": m.metadata_bytes_removed,
+                "metadata_status": m.metadata_status,
+                "metadata_warning": m.metadata_warning,
             },
+            "metadata_warning": m.metadata_warning,
         }
 
     def wipe_local_cache(self) -> None:
@@ -481,14 +552,14 @@ class MantisDrive:
         self._manifest_chunks.clear()
         self._manifest = {"v": 1, "rev": 0, "files": {}}
         self._tx_cache.clear()
-        tx_cache_removed = False
-        fp_cache = self.tx_cache_path()
-        if fp_cache is not None and fp_cache.is_file():
+        if self.blind_index is not None:
             try:
-                fp_cache.unlink()
-                tx_cache_removed = True
-            except OSError:
+                self.blind_index.close()
+            except Exception:
                 pass
+            self.blind_index = None
+        legacy_removed = cleanup_legacy_disk_caches(self.cache_dir)
+        tx_cache_removed = legacy_removed > 0
 
         key_zeroed = self.crypto.wipe_key()
         if self.pq_signer is not None and hasattr(self.pq_signer, "wipe"):
@@ -519,29 +590,12 @@ class MantisDrive:
         }
 
     def tx_cache_path(self) -> Optional[Path]:
-        if self.cache_dir is None:
-            return None
-        pk = self.transport.keypair.pubkey_b58[:12]
-        return self.cache_dir / f"tx_cache_{self.network}_{pk}.json"
+        # Strictly in-memory tx_cache: never write pubkey-named cache files to disk (Duress Vault plausible deniability).
+        return None
 
     def save_tx_cache(self) -> None:
-        fp = self.tx_cache_path()
-        if fp is None:
-            return
-        try:
-            fp.parent.mkdir(parents=True, exist_ok=True)
-            payload = {
-                "v": 1,
-                "network": self.network,
-                "pubkey": self.transport.keypair.pubkey_b58,
-                "history_complete": self._history_complete,
-                "entries": self._tx_cache,
-            }
-            tmp = fp.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
-            tmp.replace(fp)
-        except Exception:
-            pass
+        # No-op: tx_cache lives strictly in RAM and is wiped on exit.
+        return
 
     def _apply_entries(self, items: list[tuple[str, Optional[str], int, int]]) -> None:
         """Merge raw encrypted memo items into in-memory state atomically (never wipes existing snapshots)."""
@@ -632,27 +686,9 @@ class MantisDrive:
             self.latest_pq_verify_ms = snapshots[0].pq_verify_ms
 
     def load_tx_cache(self) -> int:
-        fp = self.tx_cache_path()
-        if fp is None or not fp.is_file():
-            return 0
-        try:
-            raw = json.loads(fp.read_text(encoding="utf-8"))
-            if not isinstance(raw, dict):
-                return 0
-            entries = raw.get("entries")
-            if not isinstance(entries, dict):
-                return 0
-            self._tx_cache = entries
-            self._history_complete = bool(raw.get("history_complete", False))
-            items: list[tuple[str, Optional[str], int, int]] = []
-            for sig, meta in entries.items():
-                if isinstance(meta, dict):
-                    items.append((sig, meta.get("m"), int(meta.get("s") or 0), int(meta.get("t") or 0)))
-            self._apply_entries(items)
-            self._sync_blind_index()
-            return len(items)
-        except Exception:
-            return 0
+        # Strictly in-memory tx_cache; also remove any legacy disk cache files from older versions.
+        cleanup_legacy_disk_caches(self.cache_dir)
+        return 0
 
     def _discover_stealth_signatures(self, limit: Optional[int] = None, gap_limit: int = DEFAULT_GAP_LIMIT) -> list[dict[str, Any]]:
         if self.stealth_chain is None or self.stealth_chain.wiped:
@@ -799,10 +835,14 @@ class MantisDrive:
         strip_on = bool(priv_cfg.get("strip_metadata", True))
         metadata_stripped = False
         metadata_bytes_removed = 0
+        metadata_status = "clean"
+        metadata_warning: Optional[str] = None
         if strip_on:
             data, scrub_res = scrub_metadata_bytes(clean_name, data)
             metadata_stripped = scrub_res.scrubbed
             metadata_bytes_removed = scrub_res.bytes_removed
+            metadata_status = scrub_res.status
+            metadata_warning = scrub_res.warning
         wire_data = pad_plaintext(data) if pad_on else data
 
         file_id = os.urandom(8)
@@ -834,7 +874,13 @@ class MantisDrive:
             if burner_on:
                 ephemeral_burner = burner_wallet if burner_wallet is not None else BurnerWallet()
                 burner_pubkey_short = ephemeral_burner.short_pubkey
-                req_lamports = 5_000_000 if strategy == "hybrid" else max(1_000_000, ((len(wire_data) // max(1, self.sector_size)) + 4) * 5_000)
+                burner_quote = self.compute_burner_required_lamports(
+                    len(data),
+                    storage_mode=storage_mode or self.storage_mode,
+                    padding_enabled=pad_on,
+                    op="upload",
+                )
+                req_lamports = int(burner_quote["required_lamports"])
                 upload_transport = prepare_burner_transport(
                     self.transport,
                     ephemeral_burner,
@@ -960,9 +1006,14 @@ class MantisDrive:
                 self.stealth_chain.note_used_epoch(stealth_epoch)
             extra_results = manifest_transport.send_memos_parallel(extra_memos)
             manifest_sig, _manifest_tx_size = extra_results[0]
-        finally:
             if ephemeral_burner is not None:
                 burner_key_wiped = ephemeral_burner.wipe()
+        except Exception:
+            # On Mainnet, keep a caller-supplied (externally funded) burner alive on failure so real SOL is recoverable!
+            # On Devnet (free test SOL) or internally created burners, wipe immediately.
+            if ephemeral_burner is not None and (burner_wallet is None or self.network != "mainnet"):
+                ephemeral_burner.wipe()
+            raise
         pq_sig_tx = extra_results[n_man][0] if len(extra_results) > n_man else None
         extra_tx_sizes = [sz for _s, sz in extra_results]
 
@@ -1035,6 +1086,8 @@ class MantisDrive:
             stealth_pubkey=stealth_pubkey_short,
             metadata_stripped=metadata_stripped,
             metadata_bytes_removed=metadata_bytes_removed,
+            metadata_status=metadata_status,
+            metadata_warning=metadata_warning,
         )
         self.last_metrics = metrics
         return metrics
@@ -1224,7 +1277,13 @@ class MantisDrive:
         )
         return data, metrics
 
-    def delete_file(self, filename: str) -> OpMetrics:
+    def delete_file(
+        self,
+        filename: str,
+        use_burner: Optional[bool] = None,
+        burner_wallet: Optional[BurnerWallet] = None,
+        allow_main_wallet_funding: bool = False,
+    ) -> OpMetrics:
         if self.crypto.wiped:
             raise PermissionError("Key was wiped from this PC")
         if self.read_only:
@@ -1233,6 +1292,9 @@ class MantisDrive:
         active = self.list_files()
         if clean_name not in active:
             raise FileNotFoundError(clean_name)
+
+        priv_cfg = get_active_privacy().settings
+        burner_on = bool(priv_cfg.get("burner_wallets_enabled", False)) if use_burner is None else bool(use_burner)
 
         t0 = time.perf_counter()
         new_files: dict[str, Any] = {}
@@ -1261,7 +1323,52 @@ class MantisDrive:
             pq_wire_sig = pq_res.wire_sig
             extra_memos.append(self.crypto.encrypt_pq_sig(pq_res.manifest_sha256, pq_res.wire_sig))
 
-        extra_results = self.transport.send_memos_parallel(extra_memos)
+        used_burner = False
+        burner_pubkey_short = ""
+        burner_key_wiped = False
+        stealth_epoch: Optional[int] = None
+        stealth_pubkey_short = ""
+        ephemeral_burner: Optional[BurnerWallet] = None
+        manifest_transport = self.transport
+
+        try:
+            if burner_on:
+                ephemeral_burner = burner_wallet if burner_wallet is not None else BurnerWallet()
+                burner_pubkey_short = ephemeral_burner.short_pubkey
+                req_lamports = max(1_500_000, len(extra_memos) * 5_000 + 50_000)
+                funder_transport = prepare_burner_transport(
+                    self.transport,
+                    ephemeral_burner,
+                    self.network,
+                    required_lamports=req_lamports,
+                    allow_main_wallet_funding=allow_main_wallet_funding,
+                )
+                used_burner = True
+                if self.stealth_chain is not None and not self.stealth_chain.wiped:
+                    stealth_epoch = self.stealth_chain.next_epoch()
+                    stealth_kp = self.stealth_chain.derive_keypair(stealth_epoch)
+                    stealth_pubkey_short = f"{stealth_kp.pubkey_b58[:6]}..{stealth_kp.pubkey_b58[-5:]}"
+                    manifest_transport = prepare_stealth_transport(
+                        self.transport,
+                        stealth_kp,
+                        self.network,
+                        required_lamports=max(1_000_000, len(extra_memos) * 5_000 + 50_000),
+                        allow_main_wallet_funding=allow_main_wallet_funding,
+                        funder_transport=funder_transport,
+                    )
+                else:
+                    manifest_transport = funder_transport
+
+            extra_results = manifest_transport.send_memos_parallel(extra_memos)
+            if stealth_epoch is not None and self.stealth_chain is not None:
+                self.stealth_chain.note_used_epoch(stealth_epoch)
+            if ephemeral_burner is not None:
+                burner_key_wiped = ephemeral_burner.wipe()
+        except Exception:
+            if ephemeral_burner is not None and (burner_wallet is None or self.network != "mainnet"):
+                ephemeral_burner.wipe()
+            raise
+
         sig = extra_results[0][0]
         pq_sig_tx = extra_results[n_man][0] if len(extra_results) > n_man else None
         extra_sigs = [s for s, _sz in extra_results]
@@ -1271,6 +1378,10 @@ class MantisDrive:
         fee_rows = self.transport.fetch_memos_parallel(extra_sigs)
         fee = sum(f for _s, _m, f, _sl in fee_rows)
         slot = next((sl for s, _m, _f, sl in fee_rows if s == sig), 0)
+
+        now_ts = int(time.time())
+        for (e_sig, _e_sz), e_memo in zip(extra_results, extra_memos):
+            self._tx_cache[e_sig] = {"m": e_memo, "s": slot, "t": now_ts}
 
         self._manifest = new_manifest
         old = self._file_cache.pop(clean_name, None)
@@ -1283,7 +1394,7 @@ class MantisDrive:
             SnapshotInfo(
                 rev=new_manifest["rev"],
                 slot=slot,
-                block_time=int(time.time()),
+                block_time=now_ts,
                 manifest_sig=sig,
                 manifest=new_manifest,
                 pq_verified=pq_sig_tx is not None,
@@ -1312,6 +1423,11 @@ class MantisDrive:
             pq_sig_tx=pq_sig_tx,
             pq_sign_ms=pq_sign_ms,
             manifest_slot=slot,
+            used_burner=used_burner,
+            burner_pubkey=burner_pubkey_short,
+            burner_key_wiped=burner_key_wiped,
+            stealth_epoch=stealth_epoch,
+            stealth_pubkey=stealth_pubkey_short,
         )
         self.last_metrics = metrics
         return metrics

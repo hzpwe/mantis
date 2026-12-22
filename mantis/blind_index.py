@@ -98,18 +98,36 @@ class BlindSearchIndex:
     """
 
     def __init__(self, db_path: str | Path, master_key_bytes: bytes):
-        self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._is_memory = str(db_path) == ":memory:"
+        self.db_path = Path(db_path) if not self._is_memory else Path(":memory:")
+        self._mem_conn: Optional[sqlite3.Connection] = None
+        if not self._is_memory:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            self._mem_conn = sqlite3.connect(":memory:", check_same_thread=False)
         self._hmac_key, self._meta_key = derive_index_keys(master_key_bytes)
         self._aesgcm = AESGCM(self._meta_key)
         self._lock = threading.RLock()
         self._init_db()
 
     def _connect(self) -> sqlite3.Connection:
+        if self._is_memory:
+            if self._mem_conn is None:
+                self._mem_conn = sqlite3.connect(":memory:", check_same_thread=False)
+            return self._mem_conn
         conn = sqlite3.connect(str(self.db_path), timeout=10.0)
         conn.execute("PRAGMA journal_mode=DELETE;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         return conn
+
+    def close(self) -> None:
+        with self._lock:
+            if self._mem_conn is not None:
+                try:
+                    self._mem_conn.close()
+                except Exception:
+                    pass
+                self._mem_conn = None
 
     def _init_db(self) -> None:
         with self._lock, self._connect() as conn:

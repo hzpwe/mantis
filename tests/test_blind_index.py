@@ -156,7 +156,7 @@ def test_tamper_detection_and_solana_manifest_rebuild(tmp_path: Path) -> None:
     assert drv.blind_index.verify_against_chain_hash(chain_hash)["status"] == "verified"
 
     # Tamper directly with the SQLite .db file on disk (delete a row!)
-    with sqlite3.connect(str(drv.blind_index.db_path)) as conn:
+    with drv.blind_index._connect() as conn:
         conn.execute("DELETE FROM files WHERE rowid = (SELECT MIN(rowid) FROM files)")
 
     # Direct check detects mismatch immediately

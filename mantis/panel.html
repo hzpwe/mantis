@@ -1531,7 +1531,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
       <span>UNMOUNT &amp; WIPE ZERO-TRACE RAM</span>
       <button class="modal-x" id="wp-x" type="button">×</button>
     </div>
-    <div class="card-sub">Zero out your encryption key and local cache from this PC and unmount Drive M:\? Your encrypted files stay permanently on-chain and can be unlocked anytime with your recovery phrase.</div>
+    <div class="card-sub">Zero out your encryption key, RAM cache, session keys, and Tor temp files from this PC and unmount Drive M:\? Your encrypted files stay permanently on-chain and can be unlocked anytime with your recovery phrase.<br><br><strong style="color:var(--amber,#f59e0b)">Note:</strong> Any files you previously saved via Download to <code>Downloads\MANTIS</code> remain unencrypted on disk until you delete them manually.</div>
     <div class="modal-acts">
       <button class="kcap" id="wp-cancel" type="button">Cancel</button>
       <button class="kcap danger" id="wp-confirm" type="button">Confirm Unmount &amp; Wipe</button>
@@ -1549,6 +1549,15 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   <div class="fld-row" style="justify-content:flex-end">
     <button class="kcap pri" id="saved-open" type="button">Open Folder</button>
   </div>
+</div>
+
+<!-- METADATA SCRUBBER AMBER WARNING TOAST -->
+<div id="meta-warn-toast" style="display:none;position:fixed;right:20px;bottom:86px;z-index:9999;max-width:410px;background:#1c1508;border:1px solid #d97706;border-radius:10px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.55);color:#fde68a;font-size:12px;line-height:1.45">
+  <div class="fld-row" style="justify-content:space-between;margin-bottom:4px">
+    <strong style="font-family:var(--font-mono);font-size:11px;color:#f59e0b">METADATA NOT AUTO-STRIPPED</strong>
+    <button class="modal-x" id="meta-warn-x" type="button" style="font-size:15px;color:#fde68a">×</button>
+  </div>
+  <div id="meta-warn-msg"></div>
 </div>
 
 <!-- 7-STEP SPOTLIGHT GUIDED TOUR -->
@@ -1607,6 +1616,19 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
         <div><button class="kcap" id="bqr-use-main" type="button">Fund from Main Vault &amp; Upload</button></div>
       </div>
     </details>
+    <div id="bqr-recovery" style="display:none;margin-top:8px;padding:12px;border-radius:8px;border:1px solid #d97706;background:rgba(217,119,6,.10)">
+      <div style="font-family:var(--font-mono);font-size:11px;color:#f59e0b;font-weight:700;margin-bottom:4px">OPERATION FAILED — BURNER KEY RETAINED IN RAM</div>
+      <div id="bqr-rec-err" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;line-height:1.4"></div>
+      <div style="font-size:11.5px;color:#fde68a;margin-bottom:8px">Your one-time wallet key is still held in RAM so your SOL is safe. Retry using the funded burner, or sweep/refund its SOL to any Solana address you choose.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <button class="kcap primary" id="bqr-retry" type="button">Retry with Funded Burner</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input class="in" id="bqr-refund-dest" type="text" placeholder="Destination Solana address for SOL refund…" style="flex:1;min-width:180px;font-family:var(--font-mono);font-size:11px">
+        <button class="kcap" id="bqr-refund-btn" type="button">Refund / Sweep SOL</button>
+      </div>
+      <div id="bqr-refund-msg" style="font-size:11px;margin-top:6px;font-family:var(--font-mono)"></div>
+    </div>
     <div class="bqr-foot">
       <button class="kcap danger" id="bqr-cancel" type="button">Cancel &amp; Wipe Key</button>
       <button class="kcap primary" id="bqr-go" type="button" disabled>Upload with Burner Wallet</button>
@@ -2248,10 +2270,19 @@ async function executeUpload(extraOpts){
     var r = await api("/api/upload", upBody);
     if(r && r.ok){
       var metaNote = (r.actual && r.actual.metadata_stripped) ? (" · stripped " + r.actual.metadata_bytes_removed + " B metadata") : "";
+      var metaWarn = r.metadata_warning || (r.actual && r.actual.metadata_warning);
+      if(metaWarn){ showMetaWarningToast(metaWarn); log("Metadata notice: " + metaWarn); }
       log("Encrypted & uploaded: " + PENDING.file.name + metaNote);
       clearPending(); await refresh();
     }
-    else { $("pend-note").textContent = (r && r.error) || "Upload failed"; log("Upload error: " + ((r && r.error) || "failed")); }
+    else {
+      var errTxt = (r && (r.error || r.message)) || "Upload failed";
+      $("pend-note").textContent = errTxt;
+      log("Upload error: " + errTxt);
+      if(r && r.burner_recoverable && r.burner_id){
+        openBurnerRecoveryModal(r.burner_id, "upload", errTxt);
+      }
+    }
   } catch(e){ $("pend-note").textContent = String(e); }
   finally {
     clearInterval(UPLOAD_POLL); LIVE_PROG = null; renderOledMatrix(null);
@@ -2259,7 +2290,17 @@ async function executeUpload(extraOpts){
   }
 }
 
-var BQR_STATE = null, BQR_POLL = null;
+var META_WARN_T = null;
+function showMetaWarningToast(msg){
+  var el = $("meta-warn-toast"); if(!el) return;
+  $("meta-warn-msg").textContent = msg;
+  el.style.display = "block";
+  clearTimeout(META_WARN_T);
+  META_WARN_T = setTimeout(function(){ el.style.display = "none"; }, 14000);
+}
+if($("meta-warn-x")) $("meta-warn-x").onclick = function(){ $("meta-warn-toast").style.display = "none"; };
+
+var BQR_STATE = null, BQR_POLL = null, BQR_OP = "upload";
 function stopBurnerPoll(){ if(BQR_POLL){ clearInterval(BQR_POLL); BQR_POLL = null; } }
 function closeBurnerModalOnly(){
   stopBurnerPoll();
@@ -2274,6 +2315,17 @@ async function cancelBurnerModal(){
     log("Pending burner wallet wiped from RAM.");
   }
 }
+function openBurnerRecoveryModal(burnerId, opMode, errMsg){
+  stopBurnerPoll();
+  BQR_OP = opMode || "upload";
+  BQR_STATE = { burner_id: burnerId, op: BQR_OP };
+  if($("bqr-recovery")) $("bqr-recovery").style.display = "block";
+  if($("bqr-rec-err")) $("bqr-rec-err").textContent = errMsg || "Operation failed";
+  if($("bqr-refund-msg")) $("bqr-refund-msg").textContent = "";
+  $("bqr-status-txt").textContent = "KEY RETAINED · SOL SAFE";
+  $("bqr-go").disabled = true;
+  $("burner-qr-modal").classList.add("on");
+}
 async function checkBurnerBalance(){
   if(!BQR_STATE || !BQR_STATE.burner_id) return;
   try {
@@ -2282,7 +2334,7 @@ async function checkBurnerBalance(){
       var pill = $("bqr-pill"), txt = $("bqr-status-txt"), go = $("bqr-go");
       if(r.funded){
         pill.classList.add("ok");
-        txt.textContent = "FUNDED · READY TO UPLOAD (" + Number(r.balance_sol).toFixed(6) + " SOL)";
+        txt.textContent = (BQR_OP === "delete" ? "FUNDED · READY TO DELETE (" : "FUNDED · READY TO UPLOAD (") + Number(r.balance_sol).toFixed(6) + " SOL)";
         go.disabled = false;
         stopBurnerPoll();
       } else {
@@ -2293,9 +2345,13 @@ async function checkBurnerBalance(){
     }
   } catch(e){}
 }
-async function openBurnerFundingModal(){
-  if(!PENDING) return;
+async function openBurnerFundingModal(opMode){
+  BQR_OP = opMode || "upload";
+  if(BQR_OP === "upload" && !PENDING) return;
+  if(BQR_OP === "delete" && !DEL_TARGET) return;
   stopBurnerPoll();
+  if($("bqr-recovery")) $("bqr-recovery").style.display = "none";
+  if($("bqr-refund-msg")) $("bqr-refund-msg").textContent = "";
   $("bqr-svg").innerHTML = "";
   $("bqr-addr").textContent = "Generating ephemeral key in RAM…";
   $("bqr-sol").textContent = "—";
@@ -2303,10 +2359,12 @@ async function openBurnerFundingModal(){
   $("bqr-pill").classList.remove("ok");
   $("bqr-status-txt").textContent = "PREPARING…";
   $("bqr-go").disabled = true;
+  $("bqr-go").textContent = (BQR_OP === "delete") ? "Delete with Burner Wallet" : "Upload with Burner Wallet";
   if($("bqr-alt-details")) $("bqr-alt-details").open = false;
   $("burner-qr-modal").classList.add("on");
   try {
-    var r = await api("/api/privacy/burner/prepare", { size_bytes: PENDING.file.size });
+    var prepBody = (BQR_OP === "delete") ? { op: "delete", size_bytes: 0 } : { op: "upload", size_bytes: PENDING.file.size };
+    var r = await api("/api/privacy/burner/prepare", prepBody);
     if(!r || !r.ok){
       $("bqr-status-txt").textContent = (r && r.error) || "Failed to prepare burner wallet";
       return;
@@ -2341,17 +2399,45 @@ if($("bqr-check")) $("bqr-check").onclick = checkBurnerBalance;
 if($("bqr-cancel")) $("bqr-cancel").onclick = cancelBurnerModal;
 if($("bqr-go")) $("bqr-go").onclick = async function(){
   if(!BQR_STATE || !BQR_STATE.burner_id) return;
-  var bid = BQR_STATE.burner_id;
+  var bid = BQR_STATE.burner_id, op = BQR_OP;
   BQR_STATE = null;
   closeBurnerModalOnly();
-  await executeUpload({ burner_id: bid });
+  if(op === "delete") await executeDelete({ burner_id: bid });
+  else await executeUpload({ burner_id: bid });
 };
 if($("bqr-use-main")) $("bqr-use-main").onclick = async function(){
   if(!BQR_STATE || !BQR_STATE.burner_id) return;
-  var bid = BQR_STATE.burner_id;
+  var bid = BQR_STATE.burner_id, op = BQR_OP;
   BQR_STATE = null;
   closeBurnerModalOnly();
-  await executeUpload({ burner_id: bid, allow_main_wallet_funding: true });
+  if(op === "delete") await executeDelete({ burner_id: bid, allow_main_wallet_funding: true });
+  else await executeUpload({ burner_id: bid, allow_main_wallet_funding: true });
+};
+if($("bqr-retry")) $("bqr-retry").onclick = async function(){
+  if(!BQR_STATE || !BQR_STATE.burner_id) return;
+  var bid = BQR_STATE.burner_id, op = BQR_OP;
+  closeBurnerModalOnly();
+  if(op === "delete") await executeDelete({ burner_id: bid });
+  else await executeUpload({ burner_id: bid });
+};
+if($("bqr-refund-btn")) $("bqr-refund-btn").onclick = async function(){
+  if(!BQR_STATE || !BQR_STATE.burner_id) return;
+  var dest = ($("bqr-refund-dest").value || "").trim();
+  if(!dest){ $("bqr-refund-msg").textContent = "Enter a valid Solana destination address."; return; }
+  $("bqr-refund-btn").disabled = true;
+  $("bqr-refund-msg").textContent = "Sweeping SOL…";
+  try {
+    var r = await api("/api/privacy/burner/refund", { burner_id: BQR_STATE.burner_id, destination: dest });
+    if(r && r.ok){
+      $("bqr-refund-msg").textContent = "Refunded " + Number(r.refunded_sol).toFixed(6) + " SOL · burner wiped.";
+      log("Burner refunded " + Number(r.refunded_sol).toFixed(6) + " SOL to " + dest);
+      BQR_STATE = null;
+      setTimeout(closeBurnerModalOnly, 1800);
+    } else {
+      $("bqr-refund-msg").textContent = (r && r.error) || "Refund failed";
+    }
+  } catch(e){ $("bqr-refund-msg").textContent = String(e); }
+  finally { $("bqr-refund-btn").disabled = false; }
 };
 
 $("btn-upload-go").onclick = async function(){
@@ -2396,12 +2482,41 @@ function openDeleteModal(name){
   $("del-modal").classList.add("on");
 }
 $("del-cancel").onclick = $("del-x").onclick = function(){ $("del-modal").classList.remove("on"); };
+async function executeDelete(extraOpts){
+  if(!DEL_TARGET) return;
+  var opts = extraOpts || {};
+  $("del-confirm").disabled = true; $("del-confirm").textContent = "Deleting…";
+  var body = { filename: DEL_TARGET };
+  if(opts.burner_id) body.burner_id = opts.burner_id;
+  if(opts.allow_main_wallet_funding) body.allow_main_wallet_funding = true;
+  var r = await api("/api/delete", body);
+  if(r && r.ok){
+    $("del-modal").classList.remove("on");
+    log("Deleted from manifest: " + DEL_TARGET + (r.used_burner ? " (stealth epoch #" + r.stealth_epoch + ")" : ""));
+    await refresh();
+  } else if(r && r.burner_required){
+    $("del-modal").classList.remove("on");
+    $("del-confirm").disabled = false; $("del-confirm").textContent = "Delete";
+    await openBurnerFundingModal("delete");
+  } else {
+    var errTxt = (r && r.error) || "Delete failed";
+    $("del-err").textContent = errTxt;
+    $("del-confirm").disabled = false; $("del-confirm").textContent = "Delete";
+    if(r && r.burner_recoverable && r.burner_id){
+      openBurnerRecoveryModal(r.burner_id, "delete", errTxt);
+    }
+  }
+}
 $("del-confirm").onclick = async function(){
   if(!DEL_TARGET) return;
-  $("del-confirm").disabled = true; $("del-confirm").textContent = "Deleting…";
-  var r = await api("/api/delete", { filename: DEL_TARGET });
-  if(r && r.ok){ $("del-modal").classList.remove("on"); log("Deleted from manifest: " + DEL_TARGET); await refresh(); }
-  else { $("del-err").textContent = (r && r.error) || "Delete failed"; $("del-confirm").disabled = false; $("del-confirm").textContent = "Delete"; }
+  var isMainnet = !!(ST && ST.network === "mainnet");
+  var burnerOn = !!(PRIV_ST && PRIV_ST.settings && PRIV_ST.settings.burner_wallets_enabled);
+  if(isMainnet && burnerOn){
+    $("del-modal").classList.remove("on");
+    await openBurnerFundingModal("delete");
+    return;
+  }
+  await executeDelete({});
 };
 
 function openTagModal(name){
@@ -2737,7 +2852,7 @@ $("wp-confirm").onclick = async function(){
   $("chassis").classList.add("wiping");
   setTimeout(function(){ $("chassis").classList.remove("wiping"); }, 950);
   await api("/api/wipe", {});
-  log("Zero-trace wipe complete — key & local cache erased");
+  log("Zero-trace wipe complete — RAM keys & Tor temp erased (manual downloads in Downloads\\MANTIS remain on disk)");
   await refresh();
 };
 

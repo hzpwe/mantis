@@ -7,6 +7,7 @@ import struct
 import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Optional
 
 _JPEG_STRIP_MARKERS = {
     0xE1: "APP1(EXIF/GPS/XMP)",
@@ -38,6 +39,8 @@ class ScrubResult:
     file_type: str = "other"
     bytes_removed: int = 0
     fields_removed: list[str] = field(default_factory=list)
+    status: str = "clean"
+    warning: Optional[str] = None
 
 
 def _scrub_jpeg(data: bytes) -> tuple[bytes, ScrubResult]:
@@ -94,7 +97,7 @@ def _scrub_jpeg(data: bytes) -> tuple[bytes, ScrubResult]:
 
     if not removed_fields:
         return data, ScrubResult(False, "jpeg", 0, [])
-    return bytes(out), ScrubResult(True, "jpeg", removed_bytes, removed_fields)
+    return bytes(out), ScrubResult(True, "jpeg", removed_bytes, removed_fields, status="scrubbed")
 
 
 def _scrub_png(data: bytes) -> tuple[bytes, ScrubResult]:
@@ -127,7 +130,7 @@ def _scrub_png(data: bytes) -> tuple[bytes, ScrubResult]:
 
     if not removed_fields:
         return data, ScrubResult(False, "png", 0, [])
-    return bytes(out), ScrubResult(True, "png", removed_bytes, removed_fields)
+    return bytes(out), ScrubResult(True, "png", removed_bytes, removed_fields, status="scrubbed")
 
 
 def _scrub_webp(data: bytes) -> tuple[bytes, ScrubResult]:
@@ -166,7 +169,7 @@ def _scrub_webp(data: bytes) -> tuple[bytes, ScrubResult]:
         body[vp8x_offset] &= ~(0x08 | 0x04)
 
     out = b"RIFF" + struct.pack("<I", len(body)) + bytes(body)
-    return out, ScrubResult(True, "webp", removed_bytes, removed_fields)
+    return out, ScrubResult(True, "webp", removed_bytes, removed_fields, status="scrubbed")
 
 
 def _scrub_pdf(data: bytes) -> tuple[bytes, ScrubResult]:
@@ -210,9 +213,37 @@ def _scrub_pdf(data: bytes) -> tuple[bytes, ScrubResult]:
             if "XMP" not in removed_fields:
                 removed_fields.append("XMP")
 
+    has_compressed_streams = (
+        b"/ObjStm" in data
+        or (b"/Metadata" in data and b"/FlateDecode" in data)
+        or bool(re.search(rb"/Type\s*/Metadata[^>]{0,400}/Filter\s*(?:\[\s*)?/FlateDecode", data))
+    )
+    if has_compressed_streams:
+        warn = (
+            "This PDF contains compressed streams (/ObjStm or FlateDecode). "
+            "Top-level metadata fields were checked, but metadata inside compressed PDF streams cannot be stripped without re-encoding."
+        )
+        if removed_fields:
+            return bytes(buf), ScrubResult(
+                True,
+                "pdf",
+                removed_bytes,
+                removed_fields,
+                status="pdf_compressed_streams_detected",
+                warning=warn,
+            )
+        return data, ScrubResult(
+            False,
+            "pdf",
+            0,
+            [],
+            status="pdf_compressed_streams_detected",
+            warning=warn,
+        )
+
     if not removed_fields:
-        return data, ScrubResult(False, "pdf", 0, [])
-    return bytes(buf), ScrubResult(True, "pdf", removed_bytes, removed_fields)
+        return data, ScrubResult(False, "pdf", 0, [], status="clean")
+    return bytes(buf), ScrubResult(True, "pdf", removed_bytes, removed_fields, status="scrubbed")
 
 
 def scrub_metadata_bytes(filename: str, data: bytes) -> tuple[bytes, ScrubResult]:
@@ -231,4 +262,15 @@ def scrub_metadata_bytes(filename: str, data: bytes) -> tuple[bytes, ScrubResult
             return _scrub_pdf(data)
     except Exception:
         return data, ScrubResult(False, "other", 0, [])
-    return data, ScrubResult(False, "other", 0, [])
+    ext_lbl = ext.lstrip(".").upper() if ext else "UNKNOWN"
+    return data, ScrubResult(
+        False,
+        ext_lbl.lower() if ext else "other",
+        0,
+        [],
+        status="unsupported_format",
+        warning=(
+            f"Metadata scrubber does not support {ext_lbl} files automatically "
+            "(supported: JPEG, PNG, WebP, uncompressed PDF). Any embedded metadata in this file was not stripped."
+        ),
+    )

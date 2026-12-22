@@ -20,10 +20,10 @@ from blind_index import normalize_tags
 from burner_wallet import PendingBurnerStore
 from qr_svg import qr_to_svg
 from solana_transport import SolanaDevnetTransport
-from mantis_drive import MantisDrive
+from mantis_drive import MantisDrive, cleanup_legacy_disk_caches
 from pricing import fetch_sol_usd_price
 from privacy import DEFAULT_PRIVACY_SETTINGS, PrivacyState, sanitize_privacy_settings, set_active_privacy
-from solana_transport import LAMPORTS_PER_SOL, Keypair, SolanaDevnetTransport
+from solana_transport import LAMPORTS_PER_SOL, Keypair, SolanaDevnetTransport, b58decode
 from mantis_tun import MantisTun
 from shamir_recovery import parse_shard, recover_vault_from_shards, split_vault_recovery
 from vault_auth import (
@@ -216,6 +216,7 @@ class MantisPanelServer:
         self.port = port
         self.mountpoint = mountpoint
         self.data_dir = Path(data_dir) if data_dir is not None else default_data_dir()
+        cleanup_legacy_disk_caches(self.data_dir)
         self.vault_path = vault_file_path(self.data_dir)
         self._settings = load_settings(self.data_dir)
         self.privacy = PrivacyState(self._settings.get("privacy"))
@@ -934,9 +935,16 @@ class MantisPanelServer:
                         return
                     size_bytes = int(data.get("size_bytes") or 0)
                     smode = str(data.get("storage_mode") or "").strip().lower() or None
-                    est = panel_ref.drive.estimate_upload("pending.bin", max(1, size_bytes), storage_mode=smode)
-                    # Cover file chunks/Irys + stealth manifest epoch gas in ONE single deposit!
-                    req_lamports = max(5_000_000, int(est.get("total_lamports") or 0) * 2 + 1_500_000)
+                    op_kind = str(data.get("op") or "upload").strip().lower()
+                    if op_kind not in ("upload", "delete"):
+                        op_kind = "upload"
+                    quote_res = panel_ref.drive.compute_burner_required_lamports(
+                        size_bytes,
+                        storage_mode=smode,
+                        op=op_kind,
+                    )
+                    est = quote_res["estimate"]
+                    req_lamports = int(quote_res["required_lamports"])
                     req_sol = round(req_lamports / LAMPORTS_PER_SOL, 6)
                     sol_usd = float(est.get("sol_usd_price") or 0.0)
                     req_usd = round(req_sol * sol_usd, 4) if sol_usd > 0 else None
@@ -1004,6 +1012,51 @@ class MantisPanelServer:
                     bw = panel_ref.pending_burners.pop(bid) if bid else None
                     wiped = bw.wipe() if bw is not None else False
                     self._send_json({"ok": True, "burner_id": bid, "wiped": wiped})
+                    return
+                elif parsed.path == "/api/privacy/burner/refund":
+                    if not self._require_unlocked():
+                        return
+                    bid = str(data.get("burner_id") or "").strip()
+                    dest = str(data.get("destination") or "").strip()
+                    if not bid or not dest:
+                        self._send_json({"ok": False, "error": "burner_id and destination address are required"}, code=400)
+                        return
+                    try:
+                        dest_bytes = b58decode(dest)
+                        if len(dest_bytes) != 32:
+                            raise ValueError("Invalid length")
+                    except Exception:
+                        self._send_json({"ok": False, "error": "Invalid Solana destination address"}, code=400)
+                        return
+                    bw = panel_ref.pending_burners.peek(bid)
+                    if bw is None:
+                        self._send_json({"ok": False, "error": "Pending burner wallet not found or already wiped"}, code=404)
+                        return
+                    try:
+                        btr = SolanaDevnetTransport(bw.require_keypair(), tun=panel_ref.drive.transport.tun)
+                        bal = int(btr.get_balance())
+                        sweep_lamports = bal - 5_000
+                        if sweep_lamports <= 0:
+                            self._send_json(
+                                {"ok": False, "error": f"Burner balance ({bal} lamports) is too low to cover the 5,000 lamport transfer fee"},
+                                code=400,
+                            )
+                            return
+                        tx_sig = btr.transfer_sol(dest, sweep_lamports)
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": f"Refund failed: {exc}", "burner_recoverable": True, "burner_id": bid}, code=502)
+                        return
+                    popped = panel_ref.pending_burners.pop(bid)
+                    wiped = popped.wipe() if popped is not None else False
+                    self._send_json({
+                        "ok": True,
+                        "burner_id": bid,
+                        "destination": dest,
+                        "tx_sig": tx_sig,
+                        "refunded_lamports": sweep_lamports,
+                        "refunded_sol": round(sweep_lamports / LAMPORTS_PER_SOL, 6),
+                        "wiped": wiped,
+                    })
                     return
                 elif parsed.path == "/api/wipe-on-exit":
                     panel_ref.pending_burners.wipe_all()
@@ -1193,10 +1246,10 @@ class MantisPanelServer:
                         panel_ref.upload_progress.update({"active": True, "stage": "encrypting", "filename": fname,
                             "bytes_total": len(payload) if isinstance(payload, bytes) else int(payload), "started_at": _tm.time()})
                     panel_ref.drive.progress_cb = panel_ref._progress_update
+                    burner_id = str(data.get("burner_id") or "").strip()
+                    burner_obj = panel_ref.pending_burners.peek(burner_id) if burner_id else None
+                    allow_main_fund = bool(data.get("allow_main_wallet_funding", False))
                     try:
-                        burner_id = str(data.get("burner_id") or "").strip()
-                        burner_obj = panel_ref.pending_burners.pop(burner_id) if burner_id else None
-                        allow_main_fund = bool(data.get("allow_main_wallet_funding", False))
                         res = panel_ref.drive.upload_with_guard(
                             fname,
                             payload,
@@ -1210,7 +1263,18 @@ class MantisPanelServer:
                     except Exception as exc:
                         with panel_ref._prog_lock:
                             panel_ref.upload_progress.update({"active": False, "stage": "error", "error": str(exc)})
-                        self._send_json({"ok": False, "status": "error", "error": str(exc), "message": str(exc)}, code=500)
+                        recoverable = bool(burner_id and panel_ref.pending_burners.peek(burner_id) is not None)
+                        self._send_json(
+                            {
+                                "ok": False,
+                                "status": "error",
+                                "error": str(exc),
+                                "message": str(exc),
+                                "burner_recoverable": recoverable,
+                                "burner_id": burner_id if recoverable else None,
+                            },
+                            code=500,
+                        )
                         return
                     finally:
                         panel_ref.drive.progress_cb = None
@@ -1221,7 +1285,15 @@ class MantisPanelServer:
                         else:
                             panel_ref.upload_progress.update({"active": False, "stage": "error", "error": str(res.get("message") or res.get("status") or "Upload not sent")})
                     if res.get("ok"):
+                        if burner_id:
+                            popped_bw = panel_ref.pending_burners.pop(burner_id)
+                            if popped_bw is not None and not popped_bw.wiped:
+                                popped_bw.wipe()
                         panel_ref.refresh_balance()
+                    else:
+                        if burner_id and panel_ref.pending_burners.peek(burner_id) is not None:
+                            res["burner_recoverable"] = True
+                            res["burner_id"] = burner_id
                     code = 200 if res.get("ok") else (413 if res.get("status") == "blocked" else 409)
                     self._send_json(res, code=code)
                 elif parsed.path == "/api/delete":
@@ -1235,17 +1307,61 @@ class MantisPanelServer:
                     if panel_ref.drive.read_only:
                         self._send_json({"ok": False, "error": "Cannot delete files in Time Machine mode — return to Now first"}, code=409)
                         return
+                    burner_id = str(data.get("burner_id") or "").strip()
+                    allow_main_fund = bool(data.get("allow_main_wallet_funding", False))
+                    burner_on = bool(panel_ref.privacy.settings.get("burner_wallets_enabled", False))
+                    if panel_ref.network == "mainnet" and burner_on and not burner_id and not allow_main_fund:
+                        q = panel_ref.drive.compute_burner_required_lamports(0, op="delete")
+                        self._send_json(
+                            {
+                                "ok": False,
+                                "status": "burner_required",
+                                "burner_required": True,
+                                "required_lamports": q["required_lamports"],
+                                "required_sol": q["required_sol"],
+                                "error": "Mainnet Burner Mode requires funding a one-time wallet for stealth delete.",
+                            },
+                            code=409,
+                        )
+                        return
+                    burner_obj = panel_ref.pending_burners.peek(burner_id) if burner_id else None
                     try:
-                        metrics = panel_ref.drive.delete_file(fname)
+                        metrics = panel_ref.drive.delete_file(
+                            fname,
+                            burner_wallet=burner_obj,
+                            allow_main_wallet_funding=allow_main_fund,
+                        )
+                        if burner_id:
+                            popped_bw = panel_ref.pending_burners.pop(burner_id)
+                            if popped_bw is not None and not popped_bw.wiped:
+                                popped_bw.wipe()
                         panel_ref.refresh_balance()
                     except FileNotFoundError:
                         self._send_json({"ok": False, "error": f"File not found: {fname}"}, code=404)
                         return
                     except PermissionError as exc:
-                        self._send_json({"ok": False, "error": str(exc)}, code=409)
+                        recoverable = bool(burner_id and panel_ref.pending_burners.peek(burner_id) is not None)
+                        self._send_json(
+                            {
+                                "ok": False,
+                                "error": str(exc),
+                                "burner_recoverable": recoverable,
+                                "burner_id": burner_id if recoverable else None,
+                            },
+                            code=409,
+                        )
                         return
                     except Exception as exc:
-                        self._send_json({"ok": False, "error": f"Delete error: {exc}"}, code=500)
+                        recoverable = bool(burner_id and panel_ref.pending_burners.peek(burner_id) is not None)
+                        self._send_json(
+                            {
+                                "ok": False,
+                                "error": f"Delete error: {exc}",
+                                "burner_recoverable": recoverable,
+                                "burner_id": burner_id if recoverable else None,
+                            },
+                            code=500,
+                        )
                         return
                     st = panel_ref.build_status()
                     self._send_json({
@@ -1253,6 +1369,9 @@ class MantisPanelServer:
                         "deleted": fname,
                         "tx_sig": metrics.tx_signatures[0] if metrics.tx_signatures else None,
                         "fee_sol": metrics.fee_sol,
+                        "used_burner": metrics.used_burner,
+                        "stealth_epoch": metrics.stealth_epoch,
+                        "stealth_pubkey": metrics.stealth_pubkey,
                         "files": st["files"],
                         "status": st,
                     })

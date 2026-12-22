@@ -228,10 +228,15 @@ def save_encrypted_vault(
     if pq_key_blob_b64:
         inner_obj["pq_key_blob_b64"] = str(pq_key_blob_b64)
 
+    slots = [_encrypt_slot(inner_obj, password), _make_noise_slot()]
+    # Randomly order the 2 indistinguishable slots on initial creation too
+    if os.urandom(1)[0] & 1:
+        slots.reverse()
+
     doc = {
         "v": 3,
         "network": network,
-        "slots": [_encrypt_slot(inner_obj, password), _make_noise_slot()],
+        "slots": slots,
     }
     return _write_vault_doc(vault_path, doc)
 
@@ -273,12 +278,13 @@ def decrypt_vault_bundle(vault_path: Path, password: str) -> dict[str, Any]:
     inner: Optional[dict[str, Any]] = None
     slot_index: int = 0
     if int(doc.get("v", 1)) >= 3 and isinstance(doc.get("slots"), list):
+        # Constant-work: always evaluate ALL slots (never break early after slot 0)
+        # to eliminate 1x vs 2x scrypt timing side-channel.
         for idx, slot_doc in enumerate(doc["slots"]):
             cand = _try_decrypt_slot_dict(slot_doc, password)
-            if cand is not None:
+            if cand is not None and inner is None:
                 inner = cand
                 slot_index = idx
-                break
     else:
         inner = _try_decrypt_slot_dict(doc, password)
 
@@ -353,7 +359,7 @@ def setup_duress_vault(
         "has_slot2": False,
         "seed_b64": base64.b64encode(decoy_kp.seed).decode("ascii"),
         "drive_master_key": decoy_mk,
-        "mnemonic": decoy_mnemonic,
+        "mnemonic": " ".join(decoy_mnemonic) if isinstance(decoy_mnemonic, (list, tuple)) else str(decoy_mnemonic).strip(),
     }
     if decoy_pq_key_blob_b64:
         decoy_inner["pq_key_blob_b64"] = decoy_pq_key_blob_b64
