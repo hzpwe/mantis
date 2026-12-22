@@ -78,10 +78,11 @@ body.pre .hero .wrap>*{opacity:0;transform:translateY(18px)}
   <h1 class="word">MANTIS</h1>
   <p class="tag">your files, turned into noise on your PC. stored on Solana and Arweave. only your key turns them back.</p>
   <div class="cta">
-    <a class="btn go" href="https://github.com/hzpwe/mantis/releases/tag/v0.4.0">download for windows</a>
+    <a class="btn go" href="https://github.com/hzpwe/mantis/releases/tag/v0.4.1">download v0.4.1</a>
+    <a class="btn" href="https://github.com/hzpwe/mantis/releases/tag/v0.4.1">windows · macOS · linux</a>
     <a class="btn" href="https://github.com/hzpwe/mantis">source on github</a>
   </div>
-  <div class="meta">v0.4.0 / Windows 10/11 x64 installer · source on macOS &amp; Linux / MIT / Devnet by default</div>
+  <div class="meta">v0.4.1 / Windows .exe .msi · macOS .dmg · Linux .AppImage .deb / MIT / Devnet by default<br>unlimited vault · 1 GB/file · 8 themes · Zcash Gold</div>
   <div class="status" id="term" aria-hidden="true"></div>
   <div class="hint">click the mantis to re-encrypt it</div>
 </div></section>
@@ -153,7 +154,7 @@ body.pre .hero .wrap>*{opacity:0;transform:translateY(18px)}
     <div class="win" aria-hidden="true">
       <div class="wt"><b><img src="assets/mascot.webp" alt="">MANTIS</b><span>devnet &nbsp;—&nbsp; ▢ &nbsp;✕</span></div>
       <div class="wb2">
-        <div class="qsc"><h3>Installing MANTIS</h3><span>MANTIS_0.4.0_x64-setup.exe</span><div class="pbar"><b></b></div><span class="okl">✓ hash matches SHA256SUMS.txt</span><span class="okl l2">✓ installed. Launch MANTIS</span></div>
+        <div class="qsc"><h3>Installing MANTIS</h3><span>MANTIS_0.4.1_x64-setup.exe</span><div class="pbar"><b></b></div><span class="okl">✓ hash matches SHA256SUMS.txt</span><span class="okl l2">✓ installed. Launch MANTIS</span></div>
         <div class="qsc"><h3>Create a master password</h3><div class="fake-in" id="pw"></div><div class="pbar"><b></b></div><span style="color:var(--dim)">at least 6 characters</span><button type="button" class="fake-btn" tabindex="-1">Continue</button></div>
         <div class="qsc"><h3>Your 12-word recovery phrase</h3><div class="wgrid" id="wg"></div><span class="warn2">Shown once. Write it on paper. Never share it.</span><button type="button" class="mini" tabindex="-1" style="align-self:flex-start">Make QR recovery kit (optional)</button></div>
         <div class="qsc"><h3>Your wallet</h3><div class="addr"><span class="rd"></span><button type="button" tabindex="-1">Copy</button></div><span class="chipf">Get Free SOL → 1 Devnet SOL</span><div class="bal"><b>Devnet</b><span class="okl">✓ free test SOL received. Click Refresh</span></div></div>
@@ -302,7 +303,7 @@ section.band{padding:clamp(72px,10vw,120px) 0}
         <div class="cost">cost preview<br>in SOL + USD<button type="button" tabindex="-1">confirm</button><div class="ringx r2b"></div></div>
         <div class="lanes">
           <div class="lane" id="lnA"><b>Solana</b>on-chain, up to 25 MB<div class="blocks"><i></i><i></i><i></i><i></i><i class="nw"></i></div></div>
-          <div class="lane" id="lnB"><b>Arweave via Irys</b>up to 250 MB<div class="weave"><b></b></div></div>
+          <div class="lane" id="lnB"><b>Arweave via Irys</b>up to 1 GB/file<div class="weave"><b></b></div></div>
         </div>
       </div>
       <div class="scene">
@@ -378,7 +379,7 @@ section.band{padding:clamp(72px,10vw,120px) 0}
 </style>
 <section class="band" id="app" style="background:linear-gradient(180deg,transparent,rgba(5,6,5,.94) 18%,rgba(5,6,5,.94) 82%,transparent)"><div class="wrap">
   <h2 class="scr">The desktop app</h2>
-  <p class="lede">A native Windows app built on Tauri v2. Your files stay on one clean screen; Security, Time Machine, Share, 3-of-5 QR and Settings open as centered panels, and every feature explains itself with a short animated guide the first time you click it. Seven themes. Fonts ship inside, so the interface makes zero web requests. Opened files land in <code>Downloads\MANTIS</code>, and no WinFsp is needed.</p>
+  <p class="lede">A native Windows app built on Tauri v2. Your files stay on one clean screen; Security, Time Machine, Share, 3-of-5 QR and Settings open as centered panels, and every feature explains itself with a short animated guide the first time you click it. Eight themes, including Zcash Gold. The first launch opens a short OPSEC briefing: never fund a Mainnet wallet from a KYC exchange or your personal wallet, and Devnet (free test SOL) vs. Mainnet (real SOL, permanent) is explained in one screen. Fonts ship inside, so the interface makes zero web requests. Opened files land in <code>Downloads\MANTIS</code>, and no WinFsp is needed.</p>
   <div class="shot"><figure id="shot"><img src="assets/v3-files.webp" alt="MANTIS v0.3.0 Files screen: encrypted file table, wallet, ingest bay and privacy shield" loading="lazy" width="1280" height="820"></figure></div>
   <div class="thumbs">
     <figure><img src="assets/v3-security.webp" alt="Security panel with Tor card and switches" loading="lazy" width="1280" height="820"><figcaption><b>Security.</b> One-click Tor with a live 3-hop route, plus every privacy switch on one screen.</figcaption></figure>
@@ -459,7 +460,7 @@ section.band{padding:clamp(72px,10vw,120px) 0}
 </style>
 <section class="band" id="features"><div class="wrap">
   <h2 class="scr">Everything inside</h2>
-  <p class="lede">All the features of v0.4.0, each in one line.</p>
+  <p class="lede">All the features of v0.4.1, each in one line.</p>
   <div class="fxg" id="fxg">
     <article class="fx"><div class="vz v-share"><i class="ln"></i><i class="n a">you</i><i class="n b">friend</i><i class="pk"></i><span class="x">others: ✕</span></div><h3>Wallet-to-wallet sharing</h3><p>Send an encrypted file to another Solana wallet. Only that wallet's key can open it.</p></article>
     <article class="fx"><div class="vz v-time"><span class="lb">older</span><span class="lb2">now</span><i class="ln"></i><i class="d" style="--p:6%"></i><i class="d" style="--p:27%"></i><i class="d" style="--p:48%"></i><i class="d" style="--p:69%"></i><i class="d" style="--p:90%"></i><i class="ph"></i><span class="cap2">every write = a snapshot</span></div><h3>Time Machine</h3><p>Every change is an on-chain snapshot. Scroll back and download any earlier version.</p></article>
@@ -472,7 +473,7 @@ section.band{padding:clamp(72px,10vw,120px) 0}
       <path class="l1" d="M72 60 C150 60 150 24 220 24" stroke="#a5c184" stroke-width="2" fill="none"/><path class="l2" d="M72 60 L220 60" stroke="#a5c184" stroke-width="2" fill="none"/></svg></div><h3>Multi-RPC failover</h3><p>MANTIS-TUN switches to another Solana node if one goes down.</p></article>
     <article class="fx"><div class="vz v-net"><i class="tg"><i class="kn"></i></i><span class="t1">devnet</span><span class="t2">mainnet</span><span class="cf">real SOL. confirm?</span></div><h3>Devnet by default</h3><p>Free test network out of the box. Mainnet always asks you to confirm first.</p></article>
     <article class="fx"><div class="vz v-wipe"><i class="tx" style="top:22px;width:70%"></i><i class="tx" style="top:42px;width:55%"></i><i class="tx" style="top:62px;width:80%"></i><i class="tx" style="top:82px;width:40%"></i><i class="wb"></i><i class="lk"><span class="lock"></span></i></div><h3>Zero-trace lock and wipe</h3><p>One click locks the vault and clears what was on screen.</p></article>
-    <article class="fx"><div class="vz v-theme"><i class="pnl"><i style="top:10px;width:40%"></i><i style="top:30px;width:70%;opacity:.4"></i><i style="top:46px;width:60%;opacity:.4"></i><i style="top:62px;width:75%;opacity:.4"></i><span class="nm"></span></i></div><h3>7 themes</h3><p>Olive, Mono, Bone, Titan, Sand, Oxblood and ASCII. Fonts ship inside the app.</p></article>
+    <article class="fx"><div class="vz v-theme"><i class="pnl"><i style="top:10px;width:40%"></i><i style="top:30px;width:70%;opacity:.4"></i><i style="top:46px;width:60%;opacity:.4"></i><i style="top:62px;width:75%;opacity:.4"></i><span class="nm"></span></i></div><h3>8 themes</h3><p>Olive, Mono, Bone, Titan, Sand, Oxblood, ASCII and the new Zcash Gold. Fonts ship inside the app.</p></article>
     <article class="fx"><div class="vz v-drive"><i class="dv"></i><span class="dn">MANTIS (M:)</span><i class="bar"><b></b></i><span class="cmd">&gt; mantis_cli.py mount</span></div><h3>Drive letter (optional)</h3><p>Power users can mount it as <code>M:\</code> with WinFsp from the CLI. The app doesn't need it.</p></article>
   </div>
 </div></section>
@@ -508,7 +509,7 @@ section.band{padding:clamp(72px,10vw,120px) 0}
 
 <section class="band" id="stealthkem"><div class="wrap">
   <h2 class="scr">StealthKEM &times; Zcash</h2>
-  <p class="lede">New in v0.4.0. Built on Anthropic's 000012 post-quantum Zcash proposal: one Viewing Key, unlimited unlinkable addresses.</p>
+  <p class="lede">Updated in v0.4.1: real file picker, .skem seal / download / unseal, 3-step guide and Zashi / Zingo link copy. Built on Anthropic's 000012 post-quantum Zcash proposal: one Viewing Key, unlimited unlinkable addresses.</p>
   <div class="rows">
     <div class="row"><code class="scr">1 key &rarr; &infin; addresses</code><span>One Viewing Key derives unlimited unlinkable 1,584 B post-quantum addresses (Diversified ML-KEM-1024). Nobody can tell two deliveries go to the same person.</span></div>
     <div class="row"><code class="scr">Trial scan</code><span>MANTIS finds your own envelopes among decoys in milliseconds. The key lives only in RAM and is never logged.</span></div>
@@ -564,12 +565,12 @@ details p{margin:10px 0 0}
   </div>
 
   <div class="panel" role="tabpanel" id="p-install" aria-labelledby="t-install">
-    <h3>Install on Windows</h3>
+    <h3>Install (Windows · macOS · Linux)</h3>
     <ol>
-      <li>Grab <b>MANTIS_0.4.0_x64-setup.exe</b> (or the <b>.msi</b> for managed installs) from the <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.0">v0.4.0 release</a>.</li>
+      <li>Grab <b>MANTIS_0.4.1_x64-setup.exe</b> (or the <b>.msi</b>) on Windows, the <b>.dmg</b> on macOS, or the <b>.AppImage</b> / <b>.deb</b> on Linux from the <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.1">v0.4.1 release</a>. To check the hash on macOS run <b>shasum -a 256</b>, on Linux <b>sha256sum</b>.</li>
       <li>Check the hash. It must match <b>SHA256SUMS.txt</b>:</li>
     </ol>
-    <div class="code"><pre>certutil -hashfile MANTIS_0.4.0_x64-setup.exe SHA256</pre><button type="button" class="copy">Copy</button></div>
+    <div class="code"><pre>certutil -hashfile MANTIS_0.4.1_x64-setup.exe SHA256</pre><button type="button" class="copy">Copy</button></div>
     <div class="tty" id="tty" aria-label="What a matching check looks like"></div>
     <p class="note">The installers are built by GitHub Actions from the repo and are not code-signed yet. SmartScreen may say <i>Unknown publisher</i>. After the hash matches, click <b>More info → Run anyway</b>.</p>
     <p>Installer: Windows 10/11 x64. On macOS and Linux, run from source: <code>pipx install git+https://github.com/hzpwe/mantis.git &amp;&amp; mantis</code>. Step-by-step help (SmartScreen, hashes, recovery) is in the <a href="https://github.com/hzpwe/mantis/blob/main/docs/USER-GUIDE.md">User Guide</a>.</p>
@@ -887,7 +888,7 @@ document.querySelectorAll('.scr').forEach(el => io.observe(el));
 const CAP = [
   'Add a file. MANTIS encrypts it with AES-256-GCM right on your PC. The key never leaves your machine.',
   'MANTIS hashes every file and the whole list, then signs the list with Falcon-512. Swap or edit anything and the seal breaks.',
-  'You see the cost in SOL and USD and confirm. Small files go on-chain to Solana (up to 25 MB), big ones to Arweave via Irys (up to 250 MB).',
+  'You see the cost in SOL and USD and confirm. Small files go on-chain to Solana (up to 25 MB), big ones to Arweave via Irys (up to 1 GB per file, unlimited vault).',
   'Share a file with another wallet. MANTIS encrypts it to their key (Ed25519 to X25519), so only that wallet can open it. Everyone else sees noise.',
   'New PC? Type your 12 words, or load photos of any 3 of your 5 QR shards. Your files come back decrypted.'
 ];
@@ -945,7 +946,7 @@ show(0);
 /* ---------- docs: animated hash check + first-launch stepper ---------- */
 const tty = $('#tty');
 function runTTY() {
-  const L = [['p', 'C:\\Users\\you\\Downloads> '], ['c', 'certutil -hashfile MANTIS_0.4.0_x64-setup.exe SHA256'], ['n', 'SHA256 hash of MANTIS_0.4.0_x64-setup.exe:'], ['bar', ''], ['n', 'CertUtil: -hashfile command completed successfully.'], ['ok', '✓ same as the line in SHA256SUMS.txt. Safe to run.']];
+  const L = [['p', 'C:\\Users\\you\\Downloads> '], ['c', 'certutil -hashfile MANTIS_0.4.1_x64-setup.exe SHA256'], ['n', 'SHA256 hash of MANTIS_0.4.1_x64-setup.exe:'], ['bar', ''], ['n', 'CertUtil: -hashfile command completed successfully.'], ['ok', '✓ same as the line in SHA256SUMS.txt. Safe to run.']];
   tty.innerHTML = '<span class="p">' + L[0][1].replace(/\\/g, '&#92;') + '</span><span id="tc"></span>';
   let k = 0; const cmd = L[1][1];
   const t = setInterval(() => {
@@ -991,7 +992,7 @@ new IntersectionObserver(es => es.forEach(e => { clearInterval(lostI); if (e.isI
 const fxg = $('#fxg'); new IntersectionObserver(es => es.forEach(e => fxg.classList.toggle('paused-all', !e.isIntersecting))).observe(fxg);
 
 /* ---------- status line ---------- */
-const T = ['aes-256-gcm ......... sealed', 'falcon-512 manifest . signed', 'solana inline ....... up to 25 MB', 'arweave via irys .... up to 250 MB', 'telemetry ........... none', 'official token ...... none'];
+const T = ['aes-256-gcm ......... sealed', 'falcon-512 manifest . signed', 'solana inline ....... up to 25 MB', 'arweave via irys .... 1 GB/file', 'telemetry ........... none', 'official token ...... none'];
 const term = $('#term'); let li = 0, ci = 0;
 function type() {
   const line = T[li % T.length];
