@@ -1,8 +1,11 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+import sys
 from PyInstaller.utils.hooks import collect_submodules
 
 block_cipher = None
+IS_WIN = sys.platform == "win32"
+PQ_NAME = "mantis-pq.exe" if IS_WIN else "mantis-pq"
 
 hiddenimports = [
     "bip39_english",
@@ -31,18 +34,32 @@ hiddenimports = [
     "metadata_scrubber",
     "sqlite3",
     "certifi",
-    "pystray._win32",
-    "PIL._tkinter_finder",
-    "webview.platforms.edgechromium",
-    "webview.platforms.winforms",
 ]
+if IS_WIN:
+    hiddenimports += [
+        "pystray._win32",
+        "PIL._tkinter_finder",
+        "webview.platforms.edgechromium",
+        "webview.platforms.winforms",
+    ]
+elif sys.platform == "darwin":
+    hiddenimports += [
+        "pystray._darwin",
+        "webview.platforms.cocoa",
+    ]
+else:
+    hiddenimports += [
+        "pystray._appindicator",
+        "pystray._gtk",
+        "webview.platforms.gtk",
+    ]
 hiddenimports += collect_submodules("cryptography")
 
 a = Analysis(
     ["mantis/mantis_desktop.py"],
     pathex=["mantis"],
     binaries=[
-        ("mantis/bin/mantis-pq.exe", "bin"),
+        (f"mantis/bin/{PQ_NAME}", "bin"),
     ],
     datas=[
         ("mantis/panel.html", "."),
@@ -86,5 +103,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon="assets/mantis.ico",
+    icon="assets/mantis.ico" if IS_WIN else "assets/mantis-mascot.png",
 )

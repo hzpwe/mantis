@@ -30,7 +30,10 @@
     "active": true,
     "targets": [
       "nsis",
-      "msi"
+      "msi",
+      "dmg",
+      "appimage",
+      "deb"
     ],
     "externalBin": [
       "binaries/mantis-backend"

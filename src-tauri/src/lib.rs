@@ -137,6 +137,13 @@ fn spawn_backend(port: u16, api_token: &str) -> Option<Child> {
                 "mantis-backend.exe",
                 "mantis-backend",
                 "binaries/mantis-backend-x86_64-pc-windows-msvc.exe",
+                "binaries/mantis-backend-x86_64-unknown-linux-gnu",
+                "binaries/mantis-backend-aarch64-unknown-linux-gnu",
+                "binaries/mantis-backend-x86_64-apple-darwin",
+                "binaries/mantis-backend-aarch64-apple-darwin",
+                "mantis-backend-x86_64-unknown-linux-gnu",
+                "mantis-backend-aarch64-apple-darwin",
+                "mantis-backend-x86_64-apple-darwin",
                 "MANTIS-backend.exe",
             ] {
                 let p = dir.join(bin);

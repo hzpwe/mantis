@@ -1,0 +1,162 @@
+name: Build MANTIS Native Tauri App (macOS + Linux)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-tauri-unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            artifact: MANTIS-tauri-linux-x64
+            rust_target: x86_64-unknown-linux-gnu
+            pq_name: mantis-pq
+            sidecar_name: mantis-backend-x86_64-unknown-linux-gnu
+            tor_bundle: tor-expert-bundle-linux-x86_64-16.0.4.tar.gz
+            tor_sha256: a5ac5838df392c793e98170ff86b4de01d85e9ac11a6471e5c8b6b60c83fc6c7
+          - os: macos-latest
+            artifact: MANTIS-tauri-macos-arm64
+            rust_target: aarch64-apple-darwin
+            pq_name: mantis-pq
+            sidecar_name: mantis-backend-aarch64-apple-darwin
+            tor_bundle: tor-expert-bundle-macos-aarch64-16.0.4.tar.gz
+            tor_sha256: cad68d130daeaa24a10a6dd3c42174f5c20cbc0a91e84a9e0a88422fafebf0c8
+          - os: macos-13
+            artifact: MANTIS-tauri-macos-x64
+            rust_target: x86_64-apple-darwin
+            pq_name: mantis-pq
+            sidecar_name: mantis-backend-x86_64-apple-darwin
+            tor_bundle: tor-expert-bundle-macos-x86_64-16.0.4.tar.gz
+            tor_sha256: ef8d2b4e251b4649816caccac4b1006c0b44aa1d61ee7f08f3e10bb7724a6fd0
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux Tauri system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libgtk-3-dev \
+            libxdo-dev \
+            libssl-dev
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies + PyInstaller + pytest
+        run: |
+          python -m pip install --upgrade pip
+          pip install cryptography requests PySocks certifi pywebview pystray Pillow pyinstaller pytest
+
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run MANTIS test suite
+        run: pytest -q
+
+      - name: Build Falcon-512 pq-helper from source
+        working-directory: pq-helper
+        run: |
+          cargo build --release
+          mkdir -p ../mantis/bin
+          cp -f "target/release/${{ matrix.pq_name }}" "../mantis/bin/${{ matrix.pq_name }}"
+          chmod +x "../mantis/bin/${{ matrix.pq_name }}"
+
+      - name: Build Python backend sidecar (PyInstaller)
+        run: pyinstaller --clean --noconfirm mantis.spec
+
+      - name: Stage sidecar for Tauri externalBin
+        run: |
+          mkdir -p src-tauri/binaries
+          cp -f dist/MANTIS "src-tauri/binaries/${{ matrix.sidecar_name }}"
+          chmod +x "src-tauri/binaries/${{ matrix.sidecar_name }}"
+          ls -lh "src-tauri/binaries/${{ matrix.sidecar_name }}"
+
+      - name: Download and verify official Tor Expert Bundle 16.0.4
+        run: |
+          mkdir -p src-tauri/resources/tor
+          curl -fsSL -o /tmp/tor-expert-bundle.tar.gz \
+            "https://dist.torproject.org/torbrowser/16.0.4/${{ matrix.tor_bundle }}"
+          echo "${{ matrix.tor_sha256 }}  /tmp/tor-expert-bundle.tar.gz" | shasum -a 256 -c -
+          mkdir -p /tmp/tor-extract
+          tar -xzf /tmp/tor-expert-bundle.tar.gz -C /tmp/tor-extract
+          cp -f /tmp/tor-extract/tor/* src-tauri/resources/tor/
+          chmod +x src-tauri/resources/tor/tor || true
+          ls -lh src-tauri/resources/tor
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Set up Node.js (for prebuilt Tauri v2 CLI)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build Tauri v2 native bundles
+        working-directory: src-tauri
+        run: npx --yes @tauri-apps/cli@2 build
+
+      - name: Collect installers and compute SHA-256 checksums
+        run: |
+          mkdir -p release-artifacts
+          found=0
+          shopt -s nullglob
+          for f in \
+            src-tauri/target/release/bundle/dmg/*.dmg \
+            src-tauri/target/release/bundle/appimage/*.AppImage \
+            src-tauri/target/release/bundle/deb/*.deb
+          do
+            cp -f "$f" "release-artifacts/$(basename "$f")"
+            found=1
+          done
+          if [ "$found" -ne 1 ]; then
+            echo "No Tauri dmg/AppImage/deb bundles found"
+            find src-tauri/target/release/bundle -maxdepth 3 -type f || true
+            exit 1
+          fi
+          (
+            cd release-artifacts
+            if command -v sha256sum >/dev/null 2>&1; then
+              sha256sum * > SHA256SUMS.txt
+            else
+              shasum -a 256 * > SHA256SUMS.txt
+            fi
+          )
+          ls -lh release-artifacts
+
+      - name: Upload Tauri Unix installers artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: release-artifacts/*
+          retention-days: 30
+
+      - name: Attach installers to GitHub Release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ github.ref_name }}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" release-artifacts/* --title "MANTIS $tag" --notes "Automated macOS/Linux Tauri v2 build from GitHub Actions. Verify checksums in SHA256SUMS.txt."
+          else
+            gh release upload "$tag" release-artifacts/* --clobber
+          fi

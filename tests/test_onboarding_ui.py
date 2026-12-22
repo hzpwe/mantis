@@ -28,6 +28,9 @@ def test_onboard_modal_four_steps_and_persistence():
     assert '[data-theme="zcash"]' in h
     assert 'data-th="zcash"' in h
     assert "ZCASH GOLD" in h
+    assert "DEVNET (Free Sandbox)" in h
+    assert "MAINNET (Permanent Storage)" in h
+    assert "Unlimited vault · 1 GB/file" in h
 
 
 def test_tour_selectors_exist():
