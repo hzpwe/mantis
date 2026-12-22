@@ -81,7 +81,7 @@ BG_PNG_PATH = _pick_resource("assets/mantis-bg-amber.png", "mantis-bg-amber.png"
 JSQR_JS_PATH = _pick_resource("assets/jsQR.min.js", "jsQR.min.js")
 FONTS_DIR = _pick_resource("assets/fonts/outfit-400.woff2").parent
 UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024
-HYBRID_UPLOAD_LIMIT_BYTES = 250 * 1024 * 1024
+HYBRID_UPLOAD_LIMIT_BYTES = 1024 * 1024 * 1024
 RAM_PREVIEW_MAX_BYTES = 25 * 1024 * 1024
 _DANGEROUS_PREVIEW_MIMES = {
     "text/html",

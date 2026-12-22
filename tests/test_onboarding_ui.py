@@ -15,14 +15,19 @@ def _html():
 def test_onboard_modal_four_steps_and_persistence():
     h = _html()
     assert 'id="onboard-modal"' in h
-    assert len(re.findall(r'class="ob-step[^"]*" data-step="\d"', h)) == 4
-    for t in ("What is MANTIS?", "Your Vault &amp; 12 Recovery Words", "Free Devnet vs Mainnet", "Upload &amp; View Safely"):
+    assert "WELCOME &amp; OPSEC BRIEFING" in h
+    assert "OPSEC WARNING: Never fund your MANTIS wallet from a KYC exchange (Binance, Coinbase, Kraken, OKX)" in h
+    for t in ("Encrypted Drive M:\\", "Tor &amp; Privacy Shield", "Zcash × StealthKEM"):
         assert t in h
-    for bid in ("ob-skip", "ob-back", "ob-next", "btn-quick-guide"):
+    assert "Don't show on startup" in h
+    for bid in ("ob-skip", "ob-back", "ob-next", "btn-quick-guide", "ob-hide-startup"):
         assert f'id="{bid}"' in h
     assert 'localStorage.setItem("mantis_onboarded_v1", "1")' in h
-    assert 'localStorage.getItem("mantis_onboarded_v1")' in h
+    assert 'localStorage.getItem("mantis_opsec_hide_v041")' in h
     assert "mantis_tour_done_v1" in h
+    assert '[data-theme="zcash"]' in h
+    assert 'data-th="zcash"' in h
+    assert "ZCASH GOLD" in h
 
 
 def test_tour_selectors_exist():
