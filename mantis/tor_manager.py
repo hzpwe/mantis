@@ -198,9 +198,10 @@ class TorManager:
         finally:
             rc = proc.poll()
             with self._lock:
-                if self._proc is proc and rc not in (None, 0) and self.bootstrap_pct < 100:
+                if self._proc is proc and rc not in (None, 0):
                     self.mode = "error"
-                    self.last_error = f"Bundled Tor exited early (code {rc})"
+                    self.bootstrap_pct = 0
+                    self.last_error = f"Bundled Tor exited unexpectedly (code {rc})"
 
     def stop(self) -> None:
         """Terminate managed Tor process and securely remove its temporary DataDirectory."""
