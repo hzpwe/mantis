@@ -563,7 +563,12 @@ def download_hybrid_file(
         expected_merkle_root_hex=merkle_root_hex,
         wrapped_key_b64=wrapped_key_b64,
     )
+    from padding import unpad_plaintext
+
+    unpadded = unpad_plaintext(plaintext)
     expected_sha = str(meta.get("sha256") or "")
-    if expected_sha and hashlib.sha256(plaintext).hexdigest() != expected_sha:
-        raise ValueError("Plaintext SHA-256 mismatch after hybrid decryption")
-    return plaintext
+    if expected_sha and hashlib.sha256(unpadded).hexdigest() != expected_sha:
+        if hashlib.sha256(plaintext).hexdigest() != expected_sha:
+            raise ValueError("Plaintext SHA-256 mismatch after hybrid decryption")
+        return plaintext
+    return unpadded

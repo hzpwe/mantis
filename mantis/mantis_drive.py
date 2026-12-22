@@ -694,6 +694,7 @@ class MantisDrive:
         if self.stealth_chain is None or self.stealth_chain.wiped:
             return []
         import inspect
+        from concurrent.futures import ThreadPoolExecutor
         try:
             sig_params = inspect.signature(self.transport.list_all_signatures).parameters
         except Exception:
@@ -704,19 +705,35 @@ class MantisDrive:
         found: list[dict[str, Any]] = []
         consecutive_empty = 0
         epoch = 0
-        while consecutive_empty < gap_limit:
-            skp = self.stealth_chain.derive_keypair(epoch)
+        batch_size = max(1, min(int(gap_limit), 4))
+
+        def _probe(ep: int) -> tuple[int, list[dict[str, Any]], bool]:
+            skp = self.stealth_chain.derive_keypair(ep)  # type: ignore[union-attr]
             try:
-                ep_sigs = self.transport.list_all_signatures(limit_total=limit, address=skp.pubkey_b58)
+                return ep, self.transport.list_all_signatures(limit_total=limit, address=skp.pubkey_b58), True
             except Exception:
-                break
-            if ep_sigs:
-                self.stealth_chain.note_used_epoch(epoch)
-                found.extend(ep_sigs)
-                consecutive_empty = 0
-            else:
-                consecutive_empty += 1
-            epoch += 1
+                return ep, [], False
+
+        with ThreadPoolExecutor(max_workers=batch_size) as pool:
+            while consecutive_empty < gap_limit:
+                wave = list(range(epoch, epoch + batch_size))
+                results = list(pool.map(_probe, wave))
+                aborted = False
+                for ep, ep_sigs, ok in results:
+                    if not ok:
+                        aborted = True
+                        break
+                    if ep_sigs:
+                        self.stealth_chain.note_used_epoch(ep)
+                        found.extend(ep_sigs)
+                        consecutive_empty = 0
+                    else:
+                        consecutive_empty += 1
+                        if consecutive_empty >= gap_limit:
+                            break
+                if aborted or consecutive_empty >= gap_limit:
+                    break
+                epoch += batch_size
         return found
 
     def sync_from_chain(self, limit: Optional[int] = None, scan_stealth: bool = True, gap_limit: int = DEFAULT_GAP_LIMIT) -> dict[str, Any]:

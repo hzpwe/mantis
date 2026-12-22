@@ -16,13 +16,31 @@ struct BackendState {
     child: Arc<Mutex<Option<Child>>>,
 }
 
+
+fn kill_process_tree(child: &mut Child) {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let pid = child.id().to_string();
+        let _ = Command::new("taskkill")
+            .args(["/F", "/T", "/PID", &pid])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .status();
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 impl BackendState {
     fn wipe_and_kill_child(&self) {
         trigger_wipe_on_exit_api(self.port, &self.api_token);
         if let Ok(mut guard) = self.child.lock() {
             if let Some(mut c) = guard.take() {
-                let _ = c.kill();
-                let _ = c.wait();
+                kill_process_tree(&mut c);
             }
         }
         clear_webview2_cache();
@@ -245,7 +263,7 @@ pub fn run() {
         .on_window_event(move |window, event| {
             if let WindowEvent::CloseRequested { .. } = event {
                 let st = window.app_handle().state::<BackendState>();
-                trigger_wipe_on_exit_api(st.port, &st.api_token);
+                st.wipe_and_kill_child();
             }
         })
         .setup(move |app| {
@@ -316,8 +334,7 @@ pub fn run() {
             trigger_wipe_on_exit_api(port, &token_for_exit);
             if let Ok(mut guard) = child_for_exit.lock() {
                 if let Some(mut c) = guard.take() {
-                    let _ = c.kill();
-                    let _ = c.wait();
+                    kill_process_tree(&mut c);
                 }
             }
             clear_webview2_cache();
