@@ -349,13 +349,22 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .net-seg-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .85; }
 
 /* Universal Flat 2D Loading System (works across all 7 themes) */
+/* 05 · MATRIX MANTIS — 11x11 flat micro-block loader (pure SVG, currentColor + var(--accent)) */
 .mantis-spinner {
-  display: inline-block; width: 12px; height: 12px; flex-shrink: 0;
-  border: 2px solid currentColor; border-right-color: transparent;
-  border-radius: 50%; animation: mantis-spin .65s linear infinite;
-  vertical-align: -2px;
+  display: inline-block; width: 16px; height: 16px; flex-shrink: 0; vertical-align: -3px;
+  color: currentColor; line-height: 0;
 }
-.mantis-spinner.lg { width: 22px; height: 22px; border-width: 2.5px; color: var(--accent); }
+.mantis-spinner > svg { width: 100%; height: 100%; display: block; shape-rendering: crispEdges; overflow: visible; }
+.mantis-spinner.lg { width: 44px; height: 44px; color: var(--text, currentColor); }
+.mantis-spinner.xl { width: 64px; height: 64px; }
+.mx-b { animation: mxWave 2.4s ease-in-out infinite; }
+.mx-body { fill: currentColor; }
+.mx-ant { fill: var(--accent); }
+.mx-eye { fill: var(--accent-hi, var(--accent)); animation: mxEye 2.4s ease-in-out infinite; }
+@keyframes mxWave { 0%, 100% { opacity: .28; } 50% { opacity: 1; } }
+@keyframes mxEye { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mx-b, .mx-eye { animation: none; opacity: .9; } }
+.tor-boot-ind { display: inline-flex; align-items: center; gap: 6px; }
 .btn-loading {
   display: inline-flex !important; align-items: center; justify-content: center; gap: 6px;
   opacity: .85; pointer-events: none;
@@ -674,7 +683,8 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .side-col { display: flex; flex-direction: column; gap: 11px; min-height: 0; overflow-y: auto; padding-right: 2px; }
 .bal-ref-btn { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:6px; border-radius:5px; border:1px solid var(--border); background:var(--surface-2,rgba(255,255,255,.04)); color:var(--text-muted); cursor:pointer; font-size:12px; line-height:1; padding:0; vertical-align:middle; transition:color .15s,border-color .15s; }
 .bal-ref-btn:hover { color:var(--accent); border-color:var(--accent); }
-.bal-ref-btn.spin { animation: mantis-spin .7s linear infinite; pointer-events:none; }
+.bal-ref-btn.loading { pointer-events:none; color:var(--accent); }
+.bal-ref-btn .mantis-spinner { width:14px; height:14px; vertical-align:0; }
 @keyframes mantis-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .pend-note { max-height: 92px; overflow-y: auto; word-break: break-word; }
 .inline-act-btn { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:4px; border:1px solid var(--accent); background:rgba(34,197,94,.12); color:var(--accent); font-family:var(--font-mono); font-size:10.5px; cursor:pointer; }
@@ -825,6 +835,12 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
   display: none; align-items: center; justify-content: center; padding: 24px;
 }
 #auth-overlay.on { display: flex; }
+#auth-overlay .auth-watermark {
+  position: absolute; left: 50%; top: 50%; width: min(78vmin, 760px); height: auto;
+  transform: translate(-50%, -50%); opacity: .07; pointer-events: none; user-select: none;
+  z-index: 0; filter: grayscale(.2);
+}
+#auth-overlay .auth-card { position: relative; z-index: 1; }
 .auth-card {
   width: 100%; max-width: 470px; background: var(--surf); border: 1px solid var(--border-bar);
   border-radius: var(--rad-lg); padding: 26px 28px; display: flex; flex-direction: column; gap: 16px;
@@ -1417,6 +1433,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 
 <!-- AUTH / VAULT LOCK OVERLAY -->
 <div id="auth-overlay">
+  <img class="auth-watermark" src="/assets/mantis-mascot.png" alt="" aria-hidden="true" draggable="false">
   <div class="auth-card">
     <div class="auth-head">
       <div class="mascot-badge"><img src="/assets/mantis-mascot.png" alt="MANTIS"></div>
@@ -2925,7 +2942,7 @@ $("btn-refresh-chain").onclick = async function(){ await withBtnLoading($("btn-r
 if($("btn-bal-refresh")){
   $("btn-bal-refresh").onclick = async function(){
     var b = $("btn-bal-refresh");
-    b.classList.add("spin");
+    b.classList.add("loading"); b.innerHTML = '<span class="mantis-spinner"></span>';
     try {
       var r = await api("/api/balance/refresh", {});
       if(r && r.ok){
@@ -2941,7 +2958,7 @@ if($("btn-bal-refresh")){
     } catch(e){
       log("Balance refresh failed: " + e);
     } finally {
-      b.classList.remove("spin");
+      b.classList.remove("loading"); b.textContent = "↻";
     }
   };
 }
@@ -3352,7 +3369,7 @@ function renderPrivacyPanel(st){
     if(torOn){
       if(mode === "bundled" && !ready){
         led.classList.add("warn");
-        txt.textContent = "BOOTSTRAPPING " + pct + "%";
+        txt.innerHTML = '<span class="tor-boot-ind"><span class="mantis-spinner"></span><span>BOOTSTRAPPING ' + pct + '%</span></span>';
       } else if(ready && rtt != null){
         txt.textContent = "TOR CIRCUIT READY · 3 HOPS · " + Math.round(rtt) + " ms";
       } else if(ready && mode === "bundled"){
@@ -3502,6 +3519,24 @@ if($("dur-remove")) $("dur-remove").onclick = async function(){
     } catch(e){ msg.classList.add("err"); msg.textContent = String(e); }
   });
 };
+})();
+</script>
+<script>
+/* 05 · MATRIX MANTIS loader: fills every .mantis-spinner with the 11x11 block SVG (offline, no CDN) */
+var MANTIS_MX_SVG = "<svg viewBox='0 0 64 64' fill='none' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'><rect class='mx-b mx-ant' x='2.9' y='2.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.00s'/><rect class='mx-b mx-ant' x='8.3' y='2.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.00s'/><rect class='mx-b mx-ant' x='51.5' y='2.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.00s'/><rect class='mx-b mx-ant' x='56.9' y='2.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.00s'/><rect class='mx-b mx-ant' x='13.7' y='8.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.14s'/><rect class='mx-b mx-ant' x='46.1' y='8.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.14s'/><rect class='mx-b mx-ant' x='19.1' y='13.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.28s'/><rect class='mx-b mx-ant' x='40.7' y='13.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.28s'/><rect class='mx-b mx-body' x='8.3' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='13.7' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='19.1' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='24.5' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='29.9' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='35.3' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='40.7' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='46.1' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='51.5' y='19.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.42s'/><rect class='mx-b mx-body' x='8.3' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-eye' x='13.7' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-eye' x='19.1' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-body' x='24.5' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-body' x='29.9' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-body' x='35.3' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-eye' x='40.7' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-eye' x='46.1' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-body' x='51.5' y='24.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.56s'/><rect class='mx-b mx-body' x='13.7' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-body' x='19.1' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-eye' x='24.5' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-body' x='29.9' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-eye' x='35.3' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-body' x='40.7' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-body' x='46.1' y='29.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.70s'/><rect class='mx-b mx-body' x='13.7' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='19.1' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='24.5' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='29.9' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='35.3' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='40.7' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='46.1' y='35.3' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.84s'/><rect class='mx-b mx-body' x='19.1' y='40.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.98s'/><rect class='mx-b mx-body' x='24.5' y='40.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.98s'/><rect class='mx-b mx-body' x='29.9' y='40.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.98s'/><rect class='mx-b mx-body' x='35.3' y='40.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.98s'/><rect class='mx-b mx-body' x='40.7' y='40.7' width='4.2' height='4.2' rx='0.9' style='animation-delay:-1.98s'/><rect class='mx-b mx-body' x='24.5' y='46.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.12s'/><rect class='mx-b mx-body' x='29.9' y='46.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.12s'/><rect class='mx-b mx-body' x='35.3' y='46.1' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.12s'/><rect class='mx-b mx-ant' x='13.7' y='51.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.26s'/><rect class='mx-b mx-body' x='29.9' y='51.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.26s'/><rect class='mx-b mx-ant' x='46.1' y='51.5' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.26s'/><rect class='mx-b mx-ant' x='19.1' y='56.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.40s'/><rect class='mx-b mx-ant' x='40.7' y='56.9' width='4.2' height='4.2' rx='0.9' style='animation-delay:-2.40s'/></svg>";
+function mantisLoaderHTML(cls){ return '<span class="mantis-spinner' + (cls ? ' ' + cls : '') + '" role="status" aria-label="Loading">' + MANTIS_MX_SVG + '</span>'; }
+function mantisFillLoaders(root){
+  (root || document).querySelectorAll && (root || document).querySelectorAll(".mantis-spinner").forEach(function(el){
+    if(!el.firstElementChild){ el.innerHTML = MANTIS_MX_SVG; el.setAttribute("role","status"); el.setAttribute("aria-label","Loading"); }
+  });
+}
+(function(){
+  function start(){
+    mantisFillLoaders(document);
+    try { new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var t=ms[i].target; if(t && t.nodeType===1) mantisFillLoaders(t); } })
+      .observe(document.body, { childList: true, subtree: true }); } catch(e){}
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
 </script>
 </body>
