@@ -19,3 +19,6 @@ mantis-D/
 dist/
 build/
 .pytest_cache/
+
+# Built from source in pq-helper during CI/build
+mantis/bin/*.exe
