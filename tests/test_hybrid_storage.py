@@ -192,7 +192,7 @@ def test_pricing_hybrid_vs_inline() -> None:
     assert est_big["storage"] == "hybrid"
     assert est_big["total_txs"] == 2  # 1 manifest + 1 PQ
     assert est_big["arweave_lamports"] == 210_000
-    assert est_big["hard_limit_mb"] == 250
+    assert est_big["hard_limit_mb"] == 1024
     assert est_big["blocked"] is False
 
     est_forced_inline = estimate_upload("photo.jpg", 30 * 1024 * 1024, storage_mode="inline", sol_usd_price=100.0)
