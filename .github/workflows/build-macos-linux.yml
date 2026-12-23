@@ -66,6 +66,8 @@ jobs:
 
       - name: Set up Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
 
       - name: Run MANTIS test suite
         run: pytest -q
@@ -121,8 +123,11 @@ jobs:
           shopt -s nullglob
           for f in \
             src-tauri/target/release/bundle/dmg/*.dmg \
+            src-tauri/target/*/release/bundle/dmg/*.dmg \
             src-tauri/target/release/bundle/appimage/*.AppImage \
-            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/*/release/bundle/appimage/*.AppImage \
+            src-tauri/target/release/bundle/deb/*.deb \
+            src-tauri/target/*/release/bundle/deb/*.deb
           do
             cp -f "$f" "release-artifacts/$(basename "$f")"
             found=1
