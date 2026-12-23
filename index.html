@@ -640,6 +640,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 60px;background:rgba(5,6,
     <nav><a href="https://github.com/hzpwe/mantis">GitHub</a><a href="https://github.com/hzpwe/mantis/releases/latest">Releases</a><a href="https://github.com/hzpwe/mantis/blob/main/SECURITY.md">Security</a><a href="https://github.com/hzpwe/mantis/security/advisories/new">Report a vulnerability</a><a href="https://github.com/hzpwe/mantis/blob/main/docs/USER-GUIDE.md">User Guide</a><a href="legal.html#privacy">Privacy</a><a href="legal.html#terms">Terms</a><a href="legal.html#export">Export Control</a></nav>
   </div>
   <div class="fine">MIT license · open source · no official token</div>
+  <div class="fine" id="donate">Support MANTIS · optional Solana donation<br><span id="donate-address">9uqzbRJkoWKb3TQBnxBhYuUwbg8EZSpSoWVRwyH8WsAM</span> <button type="button" class="copy" id="donate-copy">Copy</button></div>
 </div></footer>
 
 <script>
@@ -1029,6 +1030,21 @@ document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', asyn
   setTimeout(() => b.textContent = 'Copy', 1600);
 }));
 }
+</script>
+
+<script>
+(function(){
+  var btn = document.getElementById("donate-copy");
+  var addr = document.getElementById("donate-address");
+  if(!btn || !addr) return;
+  btn.addEventListener("click", function(){
+    var value = addr.textContent.trim();
+    var ok = function(){ btn.textContent = "Copied"; setTimeout(function(){ btn.textContent = "Copy"; }, 1600); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(value).then(ok, function(){ btn.textContent = "Copy"; });
+    }
+  });
+})();
 </script>
 </body>
 </html>
