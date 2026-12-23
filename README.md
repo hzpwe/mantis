@@ -4,7 +4,9 @@
 
 <p align="center"><a href="https://mantis-drive.vercel.app"><b>Website: mantis-drive.vercel.app</b></a></p>
 
-<p align="center"><b>Status: Experimental / Open-Source Beta</b> — internally audited and tested (110+ automated tests), not yet audited by a third-party security firm.</p>
+<p align="center"><b>Status: Early Public Beta (v0.4.3 — Working Preview)</b> — first public stage under active development. Core features work today (132 automated tests: 126 Python + 6 Rust), but expect rough edges and do not rely on it as your only backup for irreplaceable files yet. Not yet audited by a third-party security firm.</p>
+
+<p align="center"><b>Found a bug, glitch, or have an idea?</b> Open a <a href="https://github.com/hzpwe/mantis/issues"><b>GitHub Issue</b></a> or message <a href="https://x.com/hzpwe_"><b>@hzpwe_ on X</b></a>.</p>
 
 <p align="center"><b>⚠ No official token.</b> MANTIS has no coin, no token and no airdrop. Anything claiming otherwise is a scam.</p>
 
