@@ -154,7 +154,8 @@ def _run_app() -> int:
     ap = argparse.ArgumentParser(description="MANTIS desktop app + tray")
     ap.add_argument("--network", choices=["devnet", "mainnet"], default=None)
     ap.add_argument("--port", type=int, default=int(os.environ.get("MANTIS_PANEL_PORT", "8765")))
-    ap.add_argument("--no-window", action="store_true", help="tray only, do not open the window")
+    ap.add_argument("--no-window", action="store_true", help="headless backend without opening a browser window")
+    ap.add_argument("--no-tray", action="store_true", help="do not create a system tray icon (used when hosted by Tauri)")
     args = ap.parse_args()
 
     from mantis_panel_server import MantisPanelServer, load_settings
@@ -183,6 +184,7 @@ def _run_app() -> int:
         url = panel.start()
     _log(f"[mantis] {network} · panel at {url}")
 
+    skip_tray = bool(args.no_tray) or os.environ.get("MANTIS_TAURI") == "1"
     stop = threading.Event()
     tray_icon = None
     try:
@@ -200,9 +202,10 @@ def _run_app() -> int:
                     height=WINDOW_SIZE[1],
                     min_size=(1100, 720),
                 )
-                tray_icon = create_tray_icon(url, stop, webview_window=win)
-                if tray_icon is not None:
-                    tray_icon.run_detached()
+                if not skip_tray:
+                    tray_icon = create_tray_icon(url, stop, webview_window=win)
+                    if tray_icon is not None:
+                        tray_icon.run_detached()
                 try:
                     webview.settings["ALLOW_DOWNLOADS"] = True
                 except Exception:
@@ -212,7 +215,8 @@ def _run_app() -> int:
 
             open_browser_window(url)
 
-        tray_icon = create_tray_icon(url, stop)
+        if not skip_tray:
+            tray_icon = create_tray_icon(url, stop)
         if tray_icon is not None:
             tray_icon.run()
         else:

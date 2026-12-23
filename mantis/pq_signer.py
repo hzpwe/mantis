@@ -23,6 +23,15 @@ def find_pq_binary(platform: Optional[str] = None) -> Optional[Path]:
     if meipass:
         mp = Path(meipass)
         candidates.extend([mp / "bin" / exe_name, mp / exe_name])
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        candidates.extend(
+            [
+                exe_dir / "_internal" / "bin" / exe_name,
+                exe_dir / "bin" / exe_name,
+                exe_dir / exe_name,
+            ]
+        )
     candidates.extend(
         [
             PROTO_DIR / "bin" / exe_name,

@@ -90,6 +90,7 @@ def mint_address(dk: bytes, diversifier: Optional[bytes] = None) -> dict[str, An
     if len(addr) != ADDR_BYTES:
         raise StealthKemError("pq-helper returned an address that is not 1,584 bytes")
     info["addr_bytes"] = ADDR_BYTES
+    info["copy_address"] = encode_copy_address(addr)
     return info
 
 
@@ -187,6 +188,41 @@ def open_envelope(dk: bytes, blob: bytes, ad: bytes = DEFAULT_AD) -> Optional[by
 
 def short_ghost_id(addr_hex: str) -> str:
     return "skem1_" + addr_hex[:4]
+
+
+def encode_copy_address(addr: bytes) -> str:
+    """Encode a 1,584-byte StealthKEM ghost address as a copyable skem1_<base64url> string."""
+    if len(addr) != ADDR_BYTES:
+        raise StealthKemError("address must be 1,584 bytes")
+    return "skem1_" + base64.urlsafe_b64encode(addr).decode("ascii").rstrip("=")
+
+
+def decode_copy_address(text: str) -> bytes:
+    """Parse a copyable skem1_<base64url> address or raw 3,168-char hex into 1,584 bytes."""
+    cleaned = "".join((text or "").split())
+    if not cleaned:
+        raise StealthKemError("Recipient ghost address is empty")
+    if cleaned.lower().startswith("skem1_"):
+        payload = cleaned[6:]
+        if not payload:
+            raise StealthKemError("Recipient ghost address is malformed (empty payload)")
+        pad = "=" * ((-len(payload)) % 4)
+        try:
+            raw = base64.urlsafe_b64decode(payload + pad)
+        except Exception as exc:
+            raise StealthKemError(
+                "Recipient ghost address is malformed (invalid base64url)"
+            ) from exc
+        if len(raw) != ADDR_BYTES:
+            raise StealthKemError(
+                f"Recipient ghost address must decode to 1,584 bytes (got {len(raw)} bytes)"
+            )
+        return raw
+    if len(cleaned) == ADDR_BYTES * 2 and all(ch in "0123456789abcdefABCDEF" for ch in cleaned):
+        return bytes.fromhex(cleaned)
+    raise StealthKemError(
+        "Recipient ghost address is malformed (paste a full skem1_... address or 3,168-char hex)"
+    )
 
 
 def encode_payload(
@@ -333,5 +369,5 @@ def helper_status() -> dict[str, Any]:
         "algorithm": "StealthKEM Diversified ML-KEM-1024",
         "addr_bytes": ADDR_BYTES,
         "ct_bytes": CT_BYTES,
-        "version": "0.4.1",
+        "version": "0.4.2",
     }

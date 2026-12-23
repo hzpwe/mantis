@@ -4,7 +4,20 @@ Welcome to **MANTIS** — your private, encrypted drive backed by Solana and Arw
 
 ---
 
-## What's new in v0.4.1
+## What's new in v0.4.2
+
+- **Two-machine Zcash × StealthKEM transfer:** Every minted 1,584-byte ghost address now has a **COPY** button (`skem1_...`), and the **Create & Seal Envelope** panel includes a **Recipient Ghost Address** field so Machine B can seal a `.skem` envelope directly to Machine A's ghost address. Your Root Viewing Key is derived deterministically from your vault key, so envelopes still unseal after restarting MANTIS.
+- **Single Windows system tray icon:** Fixed the duplicate tray icon when running the native Tauri desktop app.
+- **Windows SmartScreen & Smart App Control guide:** Added clear verification and troubleshooting steps below for unsigned open-source builds.
+
+### Windows SmartScreen & Smart App Control
+
+Because MANTIS is an open-source release compiled by GitHub Actions without a paid EV code-signing certificate (and bundles the official Tor Expert Bundle), Windows may warn on first launch:
+
+- **Windows SmartScreen:** Verify the SHA-256 hash against `SHA256SUMS.txt`, then click **More info → Run anyway**.
+- **Windows 11 Smart App Control:** Smart App Control blocks all unsigned open-source apps without an exception button. Either run MANTIS from source (`pip install git+https://github.com/hzpwe/mantis.git && mantis`), or turn off Smart App Control under **Windows Security → App & browser control → Smart App Control settings** (regular Windows Defender continues protecting your PC).
+
+### Earlier in v0.4.1
 
 - **First-launch Welcome & OPSEC Briefing:** never fund a Mainnet wallet from a KYC exchange or your personal wallet; a short Devnet vs. Mainnet guide explains the difference.
 - **Devnet vs. Mainnet:** Devnet is a free test network (free test SOL, nothing has real value). Mainnet is the real network: real SOL fees, permanent public transactions, and Arweave storage that costs real money.
@@ -18,13 +31,13 @@ Welcome to **MANTIS** — your private, encrypted drive backed by Solana and Arw
 
 ## 1. Windows SmartScreen Warning ("Windows protected your PC")
 
-When you run `MANTIS_0.4.1_x64-setup.exe` for the first time, Windows may show a blue popup saying **"Windows protected your PC"**.
+When you run `MANTIS_0.4.2_x64-setup.exe` for the first time, Windows may show a blue popup saying **"Windows protected your PC"**.
 
 **Why this happens:** MANTIS is free, open-source software and is not yet signed with a paid Microsoft EV code-signing certificate. Windows shows this warning by default for every new unsigned installer until it builds reputation.
 
 **How to install safely:**
 1. First, verify the installer's SHA-256 checksum using the steps in Section 2 below so you know the file has not been tampered with.
-2. Double-click `MANTIS_0.4.1_x64-setup.exe`.
+2. Double-click `MANTIS_0.4.2_x64-setup.exe`.
 3. On the blue **"Windows protected your PC"** window, click **"More info"** (the underlined link under the warning text).
 4. A new button appears at the bottom — click **"Run anyway"** to launch the MANTIS installer.
 
@@ -38,17 +51,17 @@ Download `SHA256SUMS.txt` from the [GitHub Release page](https://github.com/hzpw
 
 **Windows (PowerShell):**
 ```powershell
-Get-FileHash "$env:USERPROFILE\Downloads\MANTIS_0.4.1_x64-setup.exe" -Algorithm SHA256
+Get-FileHash "$env:USERPROFILE\Downloads\MANTIS_0.4.2_x64-setup.exe" -Algorithm SHA256
 ```
 
 **macOS (Terminal):**
 ```bash
-shasum -a 256 ~/Downloads/MANTIS_0.4.1_x64-setup.exe
+shasum -a 256 ~/Downloads/MANTIS_0.4.2_x64-setup.exe
 ```
 
 **Linux (Terminal):**
 ```bash
-sha256sum ~/Downloads/MANTIS_0.4.1_x64-setup.exe
+sha256sum ~/Downloads/MANTIS_0.4.2_x64-setup.exe
 ```
 
 Compare the 64-character hex string printed by your computer with the matching line in `SHA256SUMS.txt`. They must match character for character (uppercase and lowercase letters are equivalent). If they do not match, delete the file and download it again from the official release.

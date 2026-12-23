@@ -29,7 +29,9 @@ from stealthkem import (
     MAX_ATTACH_BYTES,
     StealthKemError,
     build_payment,
+    decode_copy_address,
     derive_viewing_key,
+    encode_copy_address,
     encode_payload,
     fingerprint,
     helper_status,
@@ -494,6 +496,7 @@ class MantisPanelServer:
             "addresses": [
                 {
                     "id": a["id"],
+                    "copy_address": a.get("copy_address") or encode_copy_address(bytes.fromhex(a["addr_hex"])),
                     "addr_bytes": 1584,
                     "minted_at": a["minted_at"],
                     "d_hex": a["d_hex"],
@@ -523,6 +526,7 @@ class MantisPanelServer:
             info = mint_address(dk)
             item = {
                 "id": short_ghost_id(info["addr_hex"]),
+                "copy_address": info["copy_address"],
                 "addr_hex": info["addr_hex"],
                 "d_hex": info["d_hex"],
                 "minted_at": time.time(),
@@ -530,7 +534,12 @@ class MantisPanelServer:
             self._stealth_addrs.insert(0, item)
             self._stealth_addrs = self._stealth_addrs[:12]
             out = self.stealth_public_status()
-            out["minted"] = {"id": item["id"], "addr_bytes": 1584, "addr_ms": info.get("addr_ms")}
+            out["minted"] = {
+                "id": item["id"],
+                "copy_address": item["copy_address"],
+                "addr_bytes": 1584,
+                "addr_ms": info.get("addr_ms"),
+            }
             return out
         if path == "/api/stealth/zip321":
             pay = build_payment(
@@ -542,11 +551,29 @@ class MantisPanelServer:
         if path == "/api/stealth/parse":
             return {"ok": True, "parsed": parse_zip321_uri(str(data.get("uri") or ""))}
         if path == "/api/stealth/seal":
-            if not self._stealth_addrs:
-                raise StealthKemError("Mint a 1,584 B StealthKEM address first")
-            idx = int(data.get("address_index") or 0)
-            if idx < 0 or idx >= len(self._stealth_addrs):
-                raise StealthKemError("Unknown minted address")
+            recipient_raw = str(data.get("recipient_address") or "").strip()
+            sealed_for_recipient = False
+            if recipient_raw:
+                addr = decode_copy_address(recipient_raw)
+                sealed_for_recipient = True
+            else:
+                if not self._stealth_addrs:
+                    info = mint_address(dk)
+                    self._stealth_addrs.insert(
+                        0,
+                        {
+                            "id": short_ghost_id(info["addr_hex"]),
+                            "copy_address": info["copy_address"],
+                            "addr_hex": info["addr_hex"],
+                            "d_hex": info["d_hex"],
+                            "minted_at": time.time(),
+                        },
+                    )
+                    self._stealth_addrs = self._stealth_addrs[:12]
+                idx = int(data.get("address_index") or 0)
+                if idx < 0 or idx >= len(self._stealth_addrs):
+                    raise StealthKemError("Unknown minted address")
+                addr = bytes.fromhex(self._stealth_addrs[idx]["addr_hex"])
             zcash_addr = str(data.get("address") or "").strip()
             amount = (str(data.get("amount")).strip() or None) if data.get("amount") not in (None, "") else None
             pay: dict[str, Any] = {"uri": "", "qr_svg": "", "parsed": {}}
@@ -577,18 +604,18 @@ class MantisPanelServer:
                 file_bytes=file_bytes or None,
                 attachment_label=attachment_label,
             )
-            addr = bytes.fromhex(self._stealth_addrs[idx]["addr_hex"])
             sealed = seal_envelope(addr, payload)
             skem_json = pack_skem_bundle(sealed)
             download_name = (filename + ".skem") if filename else "mantis-envelope.skem"
-            self._stealth_inbox.append(
-                {
-                    "own": True,
-                    "envelope_hex": sealed["envelope_hex"],
-                    "ct_hex": sealed["ct_hex"],
-                    "skem_json": skem_json,
-                }
-            )
+            if not sealed_for_recipient:
+                self._stealth_inbox.append(
+                    {
+                        "own": True,
+                        "envelope_hex": sealed["envelope_hex"],
+                        "ct_hex": sealed["ct_hex"],
+                        "skem_json": skem_json,
+                    }
+                )
             return {
                 "ok": True,
                 "uri": pay.get("uri") or "",
@@ -597,6 +624,8 @@ class MantisPanelServer:
                 "file_bytes": len(file_bytes),
                 "skem_json": skem_json,
                 "download_name": download_name,
+                "recipient_id": short_ghost_id(addr.hex()),
+                "sealed_for_recipient": sealed_for_recipient,
                 **sealed,
             }
         if path == "/api/stealth/unseal":

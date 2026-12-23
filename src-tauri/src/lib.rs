@@ -127,37 +127,55 @@ fn pick_port() -> u16 {
     18742
 }
 
-fn spawn_backend(port: u16, api_token: &str) -> Option<Child> {
+fn spawn_backend(port: u16, api_token: &str, resource_dir: Option<&std::path::Path>) -> Option<Child> {
     let port_str = port.to_string();
+    let backend_exe = if cfg!(windows) { "mantis-backend.exe" } else { "mantis-backend" };
+    let backend_args: Vec<String> = vec![
+        "--no-window".into(),
+        "--no-tray".into(),
+        "--port".into(),
+        port_str.clone(),
+    ];
     let mut candidates: Vec<(PathBuf, Vec<String>)> = Vec::new();
 
+    // 1. Prefer PyInstaller --onedir bundle inside Tauri resources
+    if let Some(rdir) = resource_dir {
+        for rel in [
+            format!("resources/mantis-backend/{}", backend_exe),
+            format!("mantis-backend/{}", backend_exe),
+        ] {
+            let p = rdir.join(rel);
+            if p.is_file() {
+                candidates.push((p, backend_args.clone()));
+            }
+        }
+    }
+
+    // 2. Check next to the Tauri executable (--onedir or legacy externalBin)
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             for bin in [
-                "mantis-backend.exe",
-                "mantis-backend",
-                "binaries/mantis-backend-x86_64-pc-windows-msvc.exe",
-                "binaries/mantis-backend-x86_64-unknown-linux-gnu",
-                "binaries/mantis-backend-aarch64-unknown-linux-gnu",
-                "binaries/mantis-backend-x86_64-apple-darwin",
-                "binaries/mantis-backend-aarch64-apple-darwin",
-                "mantis-backend-x86_64-unknown-linux-gnu",
-                "mantis-backend-aarch64-apple-darwin",
-                "mantis-backend-x86_64-apple-darwin",
-                "MANTIS-backend.exe",
+                format!("resources/mantis-backend/{}", backend_exe),
+                format!("mantis-backend/{}", backend_exe),
+                format!("../Resources/resources/mantis-backend/{}", backend_exe),
+                "mantis-backend.exe".to_string(),
+                "mantis-backend".to_string(),
+                "binaries/mantis-backend-x86_64-pc-windows-msvc.exe".to_string(),
+                "binaries/mantis-backend-x86_64-unknown-linux-gnu".to_string(),
+                "binaries/mantis-backend-aarch64-unknown-linux-gnu".to_string(),
+                "binaries/mantis-backend-x86_64-apple-darwin".to_string(),
+                "binaries/mantis-backend-aarch64-apple-darwin".to_string(),
+                "MANTIS-backend.exe".to_string(),
             ] {
                 let p = dir.join(bin);
                 if p.is_file() {
-                    candidates.push((
-                        p,
-                        vec!["--no-window".into(), "--port".into(), port_str.clone()],
-                    ));
+                    candidates.push((p, backend_args.clone()));
                 }
             }
         }
     }
 
-    // Development fallback: run mantis/mantis_desktop.py via Python
+    // 3. Development fallback: run mantis/mantis_desktop.py via Python
     let script_candidates = [
         PathBuf::from("mantis/mantis_desktop.py"),
         PathBuf::from("../mantis/mantis_desktop.py"),
@@ -170,6 +188,7 @@ fn spawn_backend(port: u16, api_token: &str) -> Option<Child> {
                 vec![
                     sc.to_string_lossy().into_owned(),
                     "--no-window".into(),
+                    "--no-tray".into(),
                     "--port".into(),
                     port_str.clone(),
                 ],
@@ -177,27 +196,36 @@ fn spawn_backend(port: u16, api_token: &str) -> Option<Child> {
         }
     }
 
-    let bundled_tor = std::env::current_exe().ok().and_then(|exe| {
-        exe.parent().and_then(|dir| {
-            let exe_name = if cfg!(windows) { "tor.exe" } else { "tor" };
-            for rel in [
-                format!("resources/tor/{}", exe_name),
-                format!("tor/{}", exe_name),
-                format!("../resources/tor/{}", exe_name),
-            ] {
-                let cand = dir.join(rel);
-                if cand.is_file() {
-                    return Some(cand);
-                }
+    let tor_name = if cfg!(windows) { "tor.exe" } else { "tor" };
+    let mut tor_roots: Vec<PathBuf> = Vec::new();
+    if let Some(rdir) = resource_dir {
+        tor_roots.push(rdir.to_path_buf());
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            tor_roots.push(dir.to_path_buf());
+        }
+    }
+    let bundled_tor = tor_roots.iter().find_map(|root| {
+        for rel in [
+            format!("resources/tor/{}", tor_name),
+            format!("tor/{}", tor_name),
+            format!("../resources/tor/{}", tor_name),
+            format!("../Resources/resources/tor/{}", tor_name),
+        ] {
+            let cand = root.join(rel);
+            if cand.is_file() {
+                return Some(cand);
             }
-            None
-        })
+        }
+        None
     });
 
     for (prog, args) in candidates {
         let mut cmd = Command::new(&prog);
         cmd.args(&args)
-            .env("MANTIS_API_TOKEN", api_token);
+            .env("MANTIS_API_TOKEN", api_token)
+            .env("MANTIS_TAURI", "1");
         if let Some(ref tor_bin) = bundled_tor {
             cmd.env("MANTIS_TOR_BIN", tor_bin);
         }
@@ -284,11 +312,10 @@ fn show_main_window(app: &AppHandle) {
 pub fn run() {
     let port = pick_port();
     let api_token = generate_api_token();
-    let child = spawn_backend(port, &api_token);
     let state = BackendState {
         port,
         api_token: api_token.clone(),
-        child: Arc::new(Mutex::new(child)),
+        child: Arc::new(Mutex::new(None)),
     };
     let child_for_exit = Arc::clone(&state.child);
     let token_for_exit = api_token.clone();
@@ -303,6 +330,13 @@ pub fn run() {
             }
         })
         .setup(move |app| {
+            // Spawn Python backend (--onedir resource bundle or dev fallback)
+            let res_dir = app.path().resource_dir().ok();
+            let child = spawn_backend(port, &token_for_ready, res_dir.as_deref());
+            if let Ok(mut guard) = app.state::<BackendState>().child.lock() {
+                *guard = child;
+            }
+
             // Build native system tray
             let show_i = MenuItem::with_id(app, "show", "Show MANTIS", true, None::<&str>)?;
             let wipe_i = MenuItem::with_id(app, "wipe", "Unmount & Wipe", true, None::<&str>)?;

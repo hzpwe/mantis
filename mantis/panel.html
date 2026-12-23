@@ -1160,12 +1160,15 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .dur-msg.err{color:#d96b6b}
 
 /* ===== Variant 8A: clean top bar, theme dropdown, centered modal, first-click guide ===== */
-.topbar{gap:8px!important;padding:0 12px!important}
+.topbar{gap:6px!important;padding:0 10px!important}
 .brand-sub{display:none!important}
 .nav-pill{display:none!important}
-.nav-well{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important;gap:5px!important;min-width:0}
+.nav-well{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important;gap:4px!important;flex-shrink:0}
 .nav-tab[data-t="files"]{display:none!important}
-.nav-tab{height:32px;padding:0 10px!important;border-radius:9px!important;background:var(--surf-well)!important;border:1px solid var(--border-well)!important;color:var(--text)!important;font-family:var(--font-mono)!important;font-size:10px!important;font-weight:700!important;letter-spacing:.06em!important;box-shadow:inset 0 1px 0 var(--inset-hi),0 2px 0 rgba(0,0,0,.3)}
+.nav-tab{height:32px;padding:0 8px!important;white-space:nowrap;border-radius:9px!important;background:var(--surf-well)!important;border:1px solid var(--border-well)!important;color:var(--text)!important;font-family:var(--font-mono)!important;font-size:9.5px!important;font-weight:700!important;letter-spacing:.04em!important;box-shadow:inset 0 1px 0 var(--inset-hi),0 2px 0 rgba(0,0,0,.3)}
+.top-right{gap:5px!important}
+.top-right .skem-entry{padding:0 8px!important;white-space:nowrap}
+.top-right .unmount-btn{padding:0 10px!important;white-space:nowrap}
 .nav-tab.active,.nav-tab.mx-on{background:var(--tab-act-bg)!important;color:var(--tab-act-txt)!important}
 .theme-dd{position:relative;flex-shrink:0;z-index:50}
 .theme-dd-btn{height:32px;padding:0 10px;border-radius:9px;background:var(--surf-well);border:1px solid var(--border-well);color:var(--accent-hi,var(--text));font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.07em;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
@@ -1291,7 +1294,7 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 #mx-tip.below::after{bottom:auto;top:-5px;border-right:none;border-bottom:none;border-left:1px solid var(--accent-hi,#A8C587);border-top:1px solid var(--accent-hi,#A8C587)}
 @media (max-width:860px){.sec-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* ===== MANTIS v0.4.1 StealthKEM × Zcash + Privacy Shield modal ===== */
+/* ===== MANTIS v0.4.2 StealthKEM × Zcash + Privacy Shield modal ===== */
 .zcash-gold{color:#F4B728}
 .zcash-mark{width:18px;height:18px;display:block;flex-shrink:0;color:#F4B728}
 .zcash-mark.lg{width:28px;height:28px}
@@ -1325,7 +1328,10 @@ input, textarea, select { font-family: var(--font-mono); outline: none; }
 .skem-key{display:flex;gap:6px;align-items:center;background:var(--surf-oled);border:1px solid var(--border-well);border-radius:8px;padding:8px 10px;font-family:var(--font-mono);font-size:11px}
 .skem-mint{width:100%;margin-top:10px;height:36px;border:none;border-radius:9px;background:linear-gradient(180deg,var(--accent-btn-top),var(--accent-btn-bot));color:var(--accent-btn-txt);font-family:var(--font-mono);font-weight:800;letter-spacing:.04em;cursor:pointer}
 .skem-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-.skem-row{display:flex;justify-content:space-between;align-items:center;padding:7px 8px;border-radius:8px;background:var(--surf-row);font-family:var(--font-mono);font-size:11px}
+.skem-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;background:var(--surf-row);font-family:var(--font-mono);font-size:11px}
+.skem-row-r{display:flex;align-items:center;gap:8px}
+.skem-row-sz{color:var(--text-muted);font-size:10px}
+.skem-row-copy{min-width:56px;padding:3px 8px;font-size:10px}
 .skem-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:6px}
 .skem-scan{margin-top:10px}
 .skem-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:6px}
@@ -4235,7 +4241,7 @@ function mantisFillLoaders(root){
         </div>
       </div>
       <div class="skem-hd-r">
-        <span class="skem-badge" id="skem-helper-badge">PQ-HELPER 0.4.1</span>
+        <span class="skem-badge" id="skem-helper-badge">PQ-HELPER 0.4.2</span>
         <button class="mx-btn" id="skem-guide-toggle" type="button" title="Show or hide the Zcash × StealthKEM quick-start guide" aria-label="Toggle Zcash StealthKEM guide">?</button>
         <button class="mx-btn" id="skem-close" type="button">ESC ×</button>
       </div>
@@ -4246,9 +4252,9 @@ function mantisFillLoaders(root){
         <button class="kcap" id="skem-guide-hide" type="button">Hide guide</button>
       </div>
       <ol>
-        <li><b>1. Receive privately:</b> Click <b>+ Mint</b> and give that one-time address to a sender. <b>Never share your Root Viewing Key</b> — that's your private mailbox key.</li>
-        <li><b>2. Seal &amp; send:</b> Pick any file (optional), optionally enter a Zcash <b>u1...</b> address + ZEC amount to create a scannable <b>Zashi</b> QR code, then click <b>Seal</b> &amp; <b>Download .skem</b> to send via Telegram, email, or Drive.</li>
-        <li><b>3. Open an envelope:</b> Drop or select any <b>.skem</b> file under <b>Unseal</b> on the left — MANTIS decrypts it locally with your key.</li>
+        <li><b>1. Receive privately:</b> Click <b>+ Mint</b>, then click <b>COPY</b> on the minted ghost address and send it to the sender. <b>Never share your Root Viewing Key</b> — it is derived from your vault key and survives restarts.</li>
+        <li><b>2. Seal &amp; send:</b> Paste the recipient's <b>skem1_...</b> ghost address (or leave empty to self-test), attach any file (optional), optionally add a Zcash <b>u1...</b> address + ZEC amount, then click <b>Seal</b> &amp; <b>Download .skem</b>.</li>
+        <li><b>3. Open an envelope:</b> Select any <b>.skem</b> file under <b>Unseal</b> on the left — MANTIS verifies ML-KEM-1024 + AES-256-GCM and decrypts it locally.</li>
       </ol>
     </div>
     <div class="skem-grid">
@@ -4279,7 +4285,10 @@ function mantisFillLoaders(root){
       <div class="skem-col">
         <div class="skem-k"><span>CREATE &amp; SEAL ENVELOPE</span><b>ZIP-321</b></div>
         <div class="skem-step">
-          <div class="skem-step-h">STEP 01 · ATTACH FILE (OPTIONAL)</div>
+          <div class="skem-step-h">STEP 01 · RECIPIENT &amp; FILE (OPTIONAL)</div>
+          <div class="skem-k"><span>RECIPIENT GHOST ADDRESS (OPTIONAL — LEAVE EMPTY TO SEAL FOR YOURSELF)</span></div>
+          <input class="skem-inp" id="skem-recip" value="" placeholder="Paste recipient skem1_... address (leave empty to seal for yourself)" spellcheck="false" aria-label="Recipient Ghost Address">
+          <div class="skem-help" style="margin-bottom:8px">Paste a full <b>skem1_...</b> address copied from another MANTIS machine, or leave empty to seal to your own latest ghost address.</div>
           <input type="file" id="skem-file-input" hidden>
           <div class="skem-drop" id="skem-drop">
             <div class="skem-file-acts">
@@ -4418,7 +4427,9 @@ function mantisFillLoaders(root){
     ta.style.position = "fixed";
     ta.style.left = "-9999px";
     document.body.appendChild(ta);
+    ta.focus();
     ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch(e) {}
     var ok = false;
     try { ok = document.execCommand("copy"); } catch(e) { ok = false; }
     document.body.removeChild(ta);
@@ -4508,7 +4519,7 @@ function mantisFillLoaders(root){
       var r = await skApi("/api/stealth/status");
       if(!r || !r.ok){ el("skem-msg").textContent = (r && r.error) || "Unlock the vault to use StealthKEM."; return; }
       el("skem-vk").textContent = r.viewing_key_hint || "skvk1 ••••";
-      el("skem-helper-badge").textContent = r.pq_helper_ready ? "PQ-HELPER 0.4.1" : "PQ-HELPER NOT BUILT";
+      el("skem-helper-badge").textContent = r.pq_helper_ready ? "PQ-HELPER 0.4.2" : "PQ-HELPER NOT BUILT";
       var pct = Number(r.linkability_pct || 0);
       el("skem-link").textContent = "LINKABILITY: " + pct.toFixed(3) + "%";
       var list = el("skem-list");
@@ -4516,7 +4527,36 @@ function mantisFillLoaders(root){
       (r.addresses || []).forEach(function(a){
         var row = document.createElement("div");
         row.className = "skem-row";
-        row.innerHTML = "<span><i class='skem-dot'></i>" + a.id + "</span><span>1,584 B</span>";
+        var left = document.createElement("span");
+        left.innerHTML = "<i class='skem-dot'></i>";
+        left.appendChild(document.createTextNode(a.id || "skem1_"));
+        var right = document.createElement("span");
+        right.className = "skem-row-r";
+        var sz = document.createElement("span");
+        sz.className = "skem-row-sz";
+        sz.textContent = "1,584 B";
+        var btn = document.createElement("button");
+        btn.className = "kcap skem-row-copy";
+        btn.type = "button";
+        btn.textContent = "COPY";
+        btn.setAttribute("data-copy-addr", a.copy_address || "");
+        btn.setAttribute("title", "Copy full 1,584 B StealthKEM ghost address");
+        btn.onclick = async function(){
+          var full = a.copy_address || "";
+          if(!full){ el("skem-msg").textContent = "Full ghost address unavailable — mint a new address."; return; }
+          var ok = await copyTextSafe(full);
+          if(ok){
+            btn.textContent = "COPIED";
+            el("skem-msg").textContent = "Copied full 1,584 B ghost address (" + a.id + ") — paste it into Recipient Ghost Address on the sender's MANTIS.";
+            setTimeout(function(){ btn.textContent = "COPY"; }, 1800);
+          } else {
+            el("skem-msg").textContent = "Could not access clipboard automatically.";
+          }
+        };
+        right.appendChild(sz);
+        right.appendChild(btn);
+        row.appendChild(left);
+        row.appendChild(right);
         list.appendChild(row);
       });
     }catch(e){ el("skem-msg").textContent = String(e); }
@@ -4567,9 +4607,15 @@ function mantisFillLoaders(root){
     var r = await skApi("/api/stealth/rotate", {});
     if(r && r.ok) refreshSkem();
   };
-  if(el("skem-copy")) el("skem-copy").onclick = function(){
+  if(el("skem-copy")) el("skem-copy").onclick = async function(){
     var hint = el("skem-vk").textContent || "";
-    if(navigator.clipboard) navigator.clipboard.writeText(hint);
+    var btn = el("skem-copy");
+    var ok = await copyTextSafe(hint);
+    if(ok){
+      btn.textContent = "COPIED";
+      el("skem-msg").textContent = "Copied viewing key fingerprint hint (your private key never leaves MANTIS).";
+      setTimeout(function(){ btn.textContent = "COPY"; }, 1600);
+    }
   };
   if(el("skem-scan")) el("skem-scan").onclick = async function(){
     var r = await skApi("/api/stealth/scan", {});
@@ -4604,12 +4650,16 @@ function mantisFillLoaders(root){
     });
   }
   if(el("skem-seal")) el("skem-seal").onclick = async function(){
-    var minted = await skApi("/api/stealth/status");
-    if(!minted || !(minted.addresses || []).length){
-      var m = await skApi("/api/stealth/mint", {});
-      if(!m || !m.ok){ el("skem-msg").textContent = (m && m.error) || "Mint an address first"; return; }
+    var recip = (el("skem-recip") && el("skem-recip").value || "").trim();
+    if(!recip){
+      var minted = await skApi("/api/stealth/status");
+      if(!minted || !(minted.addresses || []).length){
+        var m = await skApi("/api/stealth/mint", {});
+        if(!m || !m.ok){ el("skem-msg").textContent = (m && m.error) || "Mint an address first"; return; }
+      }
     }
     var body = {
+      recipient_address: recip,
       address: (el("skem-ua").value || "").trim(),
       amount: (el("skem-amt").value || "").trim(),
       memo: "skem-envelope",
@@ -4630,7 +4680,7 @@ function mantisFillLoaders(root){
       lastSkemJson = r.skem_json || "";
       lastSkemName = r.download_name || "mantis-envelope.skem";
       if(el("skem-download")) el("skem-download").disabled = !lastSkemJson;
-      el("skem-msg").textContent = "Sealed " + (r.kem_bytes || 1584) + " B StealthKEM envelope" + (r.filename ? (" with " + r.filename) : "");
+      el("skem-msg").textContent = "Sealed " + (r.kem_bytes || 1584) + " B StealthKEM envelope" + (r.sealed_for_recipient && r.recipient_id ? (" for " + r.recipient_id) : "") + (r.filename ? (" with " + r.filename) : "");
       refreshSkem();
     } else el("skem-msg").textContent = (r && r.error) || "Seal failed";
   };
