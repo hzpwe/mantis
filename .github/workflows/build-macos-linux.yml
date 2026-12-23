@@ -96,7 +96,7 @@ jobs:
           echo "${{ matrix.tor_sha256 }}  /tmp/tor-expert-bundle.tar.gz" | shasum -a 256 -c -
           mkdir -p /tmp/tor-extract
           tar -xzf /tmp/tor-expert-bundle.tar.gz -C /tmp/tor-extract
-          cp -f /tmp/tor-extract/tor/* src-tauri/resources/tor/
+          cp -rf /tmp/tor-extract/tor/* src-tauri/resources/tor/
           chmod +x src-tauri/resources/tor/tor || true
           ls -lh src-tauri/resources/tor
 
