@@ -143,7 +143,9 @@ MANTIS v0.4 adds **StealthKEM**, a Diversified ML-KEM-1024 viewing-key scheme fr
 
 Open **ZCASH · STEALTH** on the deck for the centered Zcash × StealthKEM panel, or **SHIELD v0.4** / **Privacy Shield → Configure** for the upgraded Privacy Shield comparison (**1,584 B** vs Zcash NU8 Bonsai **7,812 B**, **4.93× smaller**). Build the helper with `cd pq-helper && cargo build --release`. Viewing keys stay in RAM and are never written to logs.
 
-## Security Tab & Privacy Shield (v0.3.0)
+**New in v0.4.3:** a redesigned 3-tab hardware modal — `SEND FILE` (attach a file, optional collapsed ZEC ZIP-321 QR toggle), `OPEN .SKEM` (unseal) and `MY ADDRESS` (your `skem1_...` address with copy) — with all technical controls tucked under `⚙ ADVANCED`. One click on `SEAL & SAVE .SKEM FILE` saves the envelope straight to `Downloads` and offers `COPY FILE (CTRL+V IN TELEGRAM)`, `OPEN IN FOLDER` and **`SEND VIA SOLANA`**. Sent envelopes travel over the encrypted Share pipeline (SPL Memo) and land in the recipient's `SHARED / INCOMING` tab with a gold **`ZCASH · SKEM`** badge and a 1-click **`UNSEAL`**. Offline `.skem` files keep working exactly as before.
+
+## Security Tab & Privacy Shield (since v0.3.0)
 
 Open the **SECURITY** tab (or click the **TOR** pill / **Privacy Shield → Configure**). Everything runs locally; there is no MANTIS server.
 
@@ -158,7 +160,7 @@ Open the **SECURITY** tab (or click the **TOR** pill / **Privacy Shield → Conf
 | **Auto-Wipe on Exit** | Clears in-memory keys, pending one-time keys, the RAM tx cache and the Tor temp folder when the app closes. |
 | **Duress Vault** | Set a second decoy password. `vault.enc.json` always holds two identical-size encrypted slots, so the file cannot reveal whether a decoy exists. The decoy password opens a separate, fully working drive. |
 
-**Security hardening in v0.3.0:** the `drive_master_key` and the Falcon-512 key are derived from your 12-word seed (full recovery on any PC; the Falcon key is stored encrypted inside `vault.enc.json`), the local API requires a random 256-bit `X-Mantis-Token` plus strict `Host`/`Origin` checks, and Devnet has a one-click **Get Free SOL** button.
+**Security hardening (since v0.3.0):** the `drive_master_key` and the Falcon-512 key are derived from your 12-word seed (full recovery on any PC; the Falcon key is stored encrypted inside `vault.enc.json`), the local API requires a random 256-bit `X-Mantis-Token` plus strict `Host`/`Origin` checks, and Devnet has a one-click **Get Free SOL** button.
 
 **Honest limits:** funding a Mainnet one-time wallet from a KYC exchange or your main wallet creates a public on-chain link; metadata inside compressed PDF streams is not rewritten; a compromised PC (malware, keylogger) defeats any local encryption. See [SECURITY.md](SECURITY.md).
 
