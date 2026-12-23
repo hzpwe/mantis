@@ -110,3 +110,9 @@ After you unlock the vault, click **ZCASH · STEALTH** on the top bar. MANTIS lo
 Drive M:\ vault capacity is **unlimited**: you can store as many files as you want. In Hybrid mode each individual file can be up to **1 GB**, encrypted in 256 KiB chunks so large files do not need extra full copies in RAM. Pure on-chain mode and `.skem` envelopes stay capped at **25 MB per file**.
 
 Start on Devnet until you feel comfortable, then switch the top toggle to Mainnet whenever you are ready to store real files.
+
+## Support
+
+MANTIS is free and open source. Optional donations on Solana:
+
+`9uqzbRJkoWKb3TQBnxBhYuUwbg8EZSpSoWVRwyH8WsAM`

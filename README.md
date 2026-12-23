@@ -206,6 +206,12 @@ pytest -q
 
 See [SECURITY.md](SECURITY.md) for the security model and how to report vulnerabilities.
 
+## Support
+
+MANTIS is free and open source. Optional donations on Solana:
+
+`9uqzbRJkoWKb3TQBnxBhYuUwbg8EZSpSoWVRwyH8WsAM`
+
 ## License
 
 MIT (see [LICENSE](LICENSE)). Bundled fonts are licensed under SIL OFL 1.1 (`assets/fonts/OFL-FONTS-LICENSE.txt`). `jsQR` is licensed under Apache-2.0 (`assets/jsQR-LICENSE.txt`).
