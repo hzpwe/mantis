@@ -1,9 +1,9 @@
 <p align="center"><img src="docs/banner.png" width="100%" alt="MANTIS — Post-Quantum Encrypted Virtual Drive on Solana"></p>
 
 <p align="center">
-  <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.3"><img src="https://img.shields.io/badge/STATUS-EARLY_PUBLIC_BETA-D4A843?style=for-the-badge&labelColor=1B1F1B" alt="Status: Early Public Beta"></a>
-  <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.3"><img src="https://img.shields.io/badge/RELEASE-v0.4.3-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="Release v0.4.3"></a>
-  <a href="https://github.com/hzpwe/mantis/actions"><img src="https://img.shields.io/badge/TESTS-132_PASSING-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="132 Passing Tests"></a>
+  <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.4"><img src="https://img.shields.io/badge/STATUS-EARLY_PUBLIC_BETA-D4A843?style=for-the-badge&labelColor=1B1F1B" alt="Status: Early Public Beta"></a>
+  <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.4"><img src="https://img.shields.io/badge/RELEASE-v0.4.4-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="Release v0.4.4"></a>
+  <a href="https://github.com/hzpwe/mantis/actions"><img src="https://img.shields.io/badge/TESTS-142_PASSING-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="142 Passing Tests"></a>
   <a href="#security"><img src="https://img.shields.io/badge/TOKEN-NONE-2C3528?style=for-the-badge&labelColor=1B1F1B" alt="No Official Token"></a>
   <a href="https://github.com/hzpwe/mantis/issues"><img src="https://img.shields.io/badge/BUGS_%26_FEEDBACK-GITHUB_ISSUES-30363D?style=for-the-badge&labelColor=1B1F1B" alt="Report Bugs on GitHub Issues"></a>
   <a href="https://x.com/hzpwe_"><img src="https://img.shields.io/badge/X-@HZPWE__-30363D?style=for-the-badge&labelColor=1B1F1B" alt="X @hzpwe_"></a>
@@ -13,7 +13,7 @@
 
 <p align="center"><a href="https://mantis-drive.vercel.app"><b>Website: mantis-drive.vercel.app</b></a></p>
 
-<p align="center"><b>Status: Early Public Beta (v0.4.3 — Working Preview)</b> — first public stage under active development. Core features work today (132 automated tests: 126 Python + 6 Rust), but expect rough edges and do not rely on it as your only backup for irreplaceable files yet. Not yet audited by a third-party security firm.</p>
+<p align="center"><b>Status: Early Public Beta (v0.4.4 — Working Preview)</b> — first public stage under active development. Core features work today (142 automated tests: 136 Python + 6 Rust), but expect rough edges and do not rely on it as your only backup for irreplaceable files yet. Not yet audited by a third-party security firm.</p>
 
 <p align="center"><b>Found a bug, glitch, or have an idea?</b> Open a <a href="https://github.com/hzpwe/mantis/issues"><b>GitHub Issue</b></a> or message <a href="https://x.com/hzpwe_"><b>@hzpwe_ on X</b></a>.</p>
 
@@ -77,17 +77,17 @@ build-tauri-windows.bat
 
 | File | What it is |
 |---|---|
-| `MANTIS_0.4.3_x64-setup.exe` | Windows NSIS installer (with bundled Tor Expert Bundle) |
-| `MANTIS_0.4.3_x64_en-US.msi` | Windows MSI package (for managed installs) |
-| `MANTIS_0.4.3_aarch64.dmg` / `MANTIS_0.4.3_x64.dmg` | macOS disk image |
-| `MANTIS_0.4.3_amd64.AppImage` | Linux portable AppImage |
-| `MANTIS_0.4.3_amd64.deb` | Linux Debian/Ubuntu package |
+| `MANTIS_0.4.4_x64-setup.exe` | Windows NSIS installer (with bundled Tor Expert Bundle) |
+| `MANTIS_0.4.4_x64_en-US.msi` | Windows MSI package (for managed installs) |
+| `MANTIS_0.4.4_aarch64.dmg` / `MANTIS_0.4.4_x64.dmg` | macOS disk image |
+| `MANTIS_0.4.4_amd64.AppImage` | Linux portable AppImage |
+| `MANTIS_0.4.4_amd64.deb` | Linux Debian/Ubuntu package |
 | `SHA256SUMS.txt` | SHA-256 checksums |
 
 Verify before running:
 
 ```bat
-certutil -hashfile MANTIS_0.4.3_x64-setup.exe SHA256
+certutil -hashfile MANTIS_0.4.4_x64-setup.exe SHA256
 ```
 
 ### Windows SmartScreen & Smart App Control
@@ -171,7 +171,7 @@ Open the **SECURITY** tab (or click the **TOR** pill / **Privacy Shield → Conf
 ## Platform support
 
 - **From source (`pipx` / `pip` / `run-windows.bat` / `./run.sh`):** Windows, macOS, and Linux (Python 3.10+).
-- **Native Tauri desktop installers (v0.4.3):** Windows 10/11 x64 (`.exe` / `.msi`), macOS (`.dmg`), and Linux (`.AppImage` / `.deb`), all built by GitHub Actions.
+- **Native Tauri desktop installers (v0.4.4):** Windows 10/11 x64 (`.exe` / `.msi`), macOS (`.dmg`), and Linux (`.AppImage` / `.deb`), all built by GitHub Actions.
 
 ## Falcon helper (optional)
 

@@ -1,6 +1,6 @@
 [package]
 name = "mantis-desktop"
-version = "0.4.3"
+version = "0.4.4"
 description = "MANTIS — Zero-Trace Encrypted Virtual Drive on Solana & Arweave"
 authors = ["hzpwe"]
 edition = "2021"
