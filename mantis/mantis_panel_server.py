@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import hmac
 import json
 import mimetypes
@@ -511,11 +512,73 @@ class MantisPanelServer:
         self._bind_stealth_key(master_key)
         self._start_bg_sync(drv)
 
+    # StealthKEM ROTATE generation: only the integer counter is stored on disk (never a key),
+    # kept per vault so the primary vault and a duress decoy vault do not share it.
+    _STEALTH_GENERATION_MAX = 64
+
+    def _stealth_generation_file(self) -> Path:
+        return self.data_dir / "stealth-generation.json"
+
+    def _stealth_scope_id(self) -> str:
+        pub = ""
+        try:
+            if self.drive is not None:
+                pub = str(self.drive.transport.keypair.pubkey_b58 or "")
+        except Exception:
+            pub = ""
+        slot = "decoy" if self._is_duress_session else "primary"
+        return hashlib.sha256(b"mantis-stealth-generation-scope-v1\0" + slot.encode() + b"\0" + pub.encode()).hexdigest()[:24]
+
+    def _load_stealth_generation(self) -> int:
+        try:
+            doc = json.loads(self._stealth_generation_file().read_text("utf-8"))
+            val = int((doc.get("scopes") or {}).get(self._stealth_scope_id(), 0))
+        except Exception:
+            return 0
+        return max(0, min(val, self._STEALTH_GENERATION_MAX))
+
+    def _save_stealth_generation(self) -> None:
+        fp = self._stealth_generation_file()
+        doc: dict[str, Any] = {"scopes": {}}
+        try:
+            loaded = json.loads(fp.read_text("utf-8"))
+            if isinstance(loaded, dict) and isinstance(loaded.get("scopes"), dict):
+                doc = loaded
+        except Exception:
+            pass
+        doc["scopes"][self._stealth_scope_id()] = int(self._stealth_generation)
+        try:
+            fp.parent.mkdir(parents=True, exist_ok=True)
+            tmp = fp.with_suffix(".tmp")
+            tmp.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
+            tmp.replace(fp)
+        except OSError:
+            pass
+
+    def _stealth_generation_keys(self) -> list[bytes]:
+        """Viewing keys for the current generation and every earlier one (bounded), current first."""
+        if self._stealth_master is None:
+            return [bytes(self._stealth_dk)] if self._stealth_dk is not None else []
+        current = max(0, min(int(self._stealth_generation), self._STEALTH_GENERATION_MAX))
+        return [derive_viewing_key(self._stealth_master, g) for g in range(current, -1, -1)]
+
+    def _unseal_any_generation(self, raw: bytes) -> dict[str, Any]:
+        """Open an envelope sealed to an address from the current or any earlier ROTATE generation."""
+        last_err: Optional[Exception] = None
+        for dk in self._stealth_generation_keys():
+            try:
+                return unseal_envelope(dk, raw)
+            except StealthKemError as exc:
+                last_err = exc
+        if last_err is not None:
+            raise last_err
+        raise StealthKemError("Viewing key is not loaded")
+
     def _bind_stealth_key(self, master_key: str) -> None:
         raw = master_key.encode("utf-8") if isinstance(master_key, str) else bytes(master_key)
         self._stealth_master = raw
-        self._stealth_generation = 0
-        dk = derive_viewing_key(raw, 0)
+        self._stealth_generation = self._load_stealth_generation()
+        dk = derive_viewing_key(raw, self._stealth_generation)
         self._stealth_dk = bytearray(dk)
         self._stealth_addrs = []
         self._stealth_inbox = []
@@ -591,7 +654,10 @@ class MantisPanelServer:
         if path == "/api/stealth/rotate":
             if self._stealth_master is None:
                 raise StealthKemError("Vault master key is not loaded")
+            if self._stealth_generation >= self._STEALTH_GENERATION_MAX:
+                raise StealthKemError("ROTATE limit reached for this vault")
             self._stealth_generation += 1
+            self._save_stealth_generation()
             fresh = derive_viewing_key(self._stealth_master, self._stealth_generation)
             for i in range(len(self._stealth_dk)):
                 self._stealth_dk[i] = 0
@@ -820,7 +886,7 @@ class MantisPanelServer:
             if not token:
                 raise StealthKemError("Share token is required.")
             grant, raw = self.drive.decrypt_share_token(token)
-            opened = unseal_envelope(dk, raw)
+            opened = self._unseal_any_generation(raw)
             file_bytes = opened.get("file_bytes") or b""
             return {
                 "ok": True,
@@ -854,7 +920,7 @@ class MantisPanelServer:
                     raise StealthKemError("envelope_hex is not valid hex") from exc
             else:
                 raise StealthKemError("Choose a .skem envelope to unseal")
-            opened = unseal_envelope(dk, raw)
+            opened = self._unseal_any_generation(raw)
             file_bytes = opened.get("file_bytes") or b""
             return {
                 "ok": True,
@@ -891,24 +957,32 @@ class MantisPanelServer:
                     cts.append(blob[:1584])
                 else:
                     cts.append(blob.ljust(1584, b"\x00")[:1584])
-            scan = trial_scan(dk, cts)
+            # Try the current ROTATE generation and every earlier one (bounded by the counter),
+            # so packets sealed before and after ROTATE are both found.
             opened = []
-            for match in scan.get("matches") or []:
-                i = int(match["index"])
-                if 0 <= i < len(inbox):
-                    plain = open_envelope(dk, inbox[i])
-                    opened.append(
-                        {
-                            "index": i,
-                            "d_hex": match.get("d_hex"),
-                            "payload": plain.decode("utf-8", errors="replace") if plain else "",
-                        }
-                    )
+            seen: set[int] = set()
+            scan_ms = 0.0
+            for gen_dk in self._stealth_generation_keys() or [dk]:
+                scan = trial_scan(gen_dk, cts)
+                scan_ms += float(scan.get("scan_ms") or 0.0)
+                for match in scan.get("matches") or []:
+                    i = int(match["index"])
+                    if 0 <= i < len(inbox) and i not in seen:
+                        plain = open_envelope(gen_dk, inbox[i])
+                        seen.add(i)
+                        opened.append(
+                            {
+                                "index": i,
+                                "d_hex": match.get("d_hex"),
+                                "payload": plain.decode("utf-8", errors="replace") if plain else "",
+                            }
+                        )
+            opened.sort(key=lambda item: item["index"])
             return {
                 "ok": True,
                 "packets": len(cts),
-                "matched": int(scan.get("matched") or 0),
-                "scan_ms": float(scan.get("scan_ms") or 0.0),
+                "matched": len(opened),
+                "scan_ms": round(scan_ms, 3),
                 "native_rust": True,
                 "opened": opened,
             }

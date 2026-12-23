@@ -14,7 +14,7 @@ from typing import Any, Optional
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from pq_signer import find_pq_binary
+from pq_signer import find_pq_binary, pq_binary_missing_message
 from qr_svg import qr_to_svg
 from zip321 import build_zip321_uri, parse_zip321_uri
 
@@ -39,9 +39,7 @@ def pq_helper_available() -> bool:
 def _bin() -> str:
     path = find_pq_binary()
     if path is None or not path.is_file():
-        raise StealthKemError(
-            "pq-helper is not built yet. Run: cd pq-helper && cargo build --release"
-        )
+        raise StealthKemError(pq_binary_missing_message())
     return str(path)
 
 

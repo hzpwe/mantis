@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -14,8 +15,60 @@ PROTO_DIR = Path(__file__).resolve().parent
 DEFAULT_PQ_KEY = PROTO_DIR / "pq-falcon512.key"
 
 
+def _machine_arch() -> str:
+    import platform
+
+    m = platform.machine().lower()
+    if m in ("x86_64", "amd64", "x64"):
+        return "x86_64"
+    if m in ("arm64", "aarch64"):
+        return "arm64"
+    return m or "unknown"
+
+
+def bundled_pq_dir_name(platform: Optional[str] = None) -> Optional[str]:
+    """Folder under mantis/bin/ holding the prebuilt helper shipped for this OS/CPU, if any."""
+    plat = platform or sys.platform
+    arch = _machine_arch()
+    if plat == "win32" and arch == "x86_64":
+        return "windows-x86_64"
+    if plat.startswith("linux") and arch == "x86_64":
+        return "linux-x86_64"
+    return None
+
+
+def _looks_native(path: Path, plat: str) -> bool:
+    """Reject a helper built for another OS (e.g. a Linux ELF picked up on macOS)."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(4)
+    except OSError:
+        return False
+    if plat == "win32":
+        return head[:2] == b"MZ"
+    if plat == "darwin":
+        return head in (
+            b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xce",
+            b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca", b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca",
+        )
+    if plat.startswith("linux"):
+        return head == b"\x7fELF"
+    return True
+
+
+def _make_executable(path: Path) -> None:
+    if sys.platform == "win32":
+        return
+    try:
+        if not os.access(path, os.X_OK):
+            path.chmod(path.stat().st_mode | 0o755)
+    except OSError:
+        pass
+
+
 def find_pq_binary(platform: Optional[str] = None) -> Optional[Path]:
-    """Locate mantis-pq.exe (Windows) or mantis-pq (Linux/macOS), including PyInstaller _MEIPASS."""
+    """Locate mantis-pq.exe (Windows) or mantis-pq (Linux/macOS), including PyInstaller _MEIPASS
+    and the prebuilt helpers bundled inside the pip/pipx package (mantis/bin/<os>-<arch>/)."""
     plat = platform or sys.platform
     exe_name = "mantis-pq.exe" if plat == "win32" else "mantis-pq"
     candidates: list[Path] = []
@@ -40,10 +93,33 @@ def find_pq_binary(platform: Optional[str] = None) -> Optional[Path]:
             PROTO_DIR.parent / "pq-helper" / "target" / "release" / exe_name,
         ]
     )
+    bundled = bundled_pq_dir_name(plat)
+    if bundled:
+        candidates.append(PROTO_DIR / "bin" / bundled / exe_name)
     for cand in candidates:
-        if cand.is_file():
+        if cand.is_file() and _looks_native(cand, plat):
+            _make_executable(cand)
             return cand
     return None
+
+
+def pq_binary_missing_message() -> str:
+    """Plain explanation shown when the native helper is not available on this machine."""
+    plat = sys.platform
+    if plat == "darwin":
+        return (
+            "The native pq-helper (mantis-pq) is not included for macOS in the pip/pipx install, "
+            "so Zcash / StealthKEM and post-quantum signing are unavailable here. "
+            "Use the MANTIS desktop app for macOS, or build the helper from a git clone: "
+            "cd pq-helper && cargo build --release"
+        )
+    if bundled_pq_dir_name(plat) is None:
+        return (
+            f"The native pq-helper (mantis-pq) is not bundled for this system ({plat}/{_machine_arch()}). "
+            "Use the MANTIS desktop app, or build the helper from a git clone: "
+            "cd pq-helper && cargo build --release"
+        )
+    return "pq-helper is not built yet. Run: cd pq-helper && cargo build --release"
 
 
 PQ_BIN = find_pq_binary() or (PROTO_DIR / "bin" / ("mantis-pq.exe" if sys.platform == "win32" else "mantis-pq"))
@@ -93,8 +169,8 @@ class PqSigner:
         self.bin_path = resolved
         if not self.bin_path.is_file():
             raise FileNotFoundError(
-                f"Falcon-512 post-quantum signer binary not found ({self.bin_path.name}); "
-                f"checked path: {self.bin_path}"
+                f"Falcon-512 post-quantum signer binary not found ({self.bin_path.name}). "
+                + pq_binary_missing_message()
             )
         self._key_blob: Optional[bytearray] = bytearray(key_blob) if key_blob is not None else None
         self.key_path: Optional[Path] = None
@@ -111,8 +187,8 @@ class PqSigner:
         resolved = Path(bin_path) if bin_path is not None else (find_pq_binary() or PQ_BIN)
         if not resolved.is_file():
             raise FileNotFoundError(
-                f"Falcon-512 post-quantum signer binary not found ({resolved.name}); "
-                f"checked path: {resolved}"
+                f"Falcon-512 post-quantum signer binary not found ({resolved.name}). "
+                + pq_binary_missing_message()
             )
         res = _run_pq([str(resolved), "keygen-deterministic"], stdin_data=seed32.hex())
         info = json.loads(res.stdout.strip())

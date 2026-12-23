@@ -41,6 +41,6 @@ packages = ["mantis", "mantis.assets", "mantis.assets.fonts"]
 "mantis.assets.fonts" = "assets/fonts"
 
 [tool.setuptools.package-data]
-"mantis" = ["panel.html"]
+"mantis" = ["panel.html", "bin/linux-x86_64/mantis-pq", "bin/windows-x86_64/mantis-pq.exe"]
 "mantis.assets" = ["*.png", "*.ico", "*.js", "*.txt"]
 "mantis.assets.fonts" = ["*.woff2", "*.txt"]

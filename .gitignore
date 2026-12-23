@@ -22,3 +22,11 @@ build/
 
 # Built from source in pq-helper during CI/build
 mantis/bin/*.exe
+
+# Prebuilt pq-helper shipped inside the pip/pipx package (Zcash / StealthKEM)
+!mantis/bin/linux-x86_64/
+!mantis/bin/linux-x86_64/mantis-pq
+!mantis/bin/windows-x86_64/
+!mantis/bin/windows-x86_64/mantis-pq.exe
+
+*.egg-info/

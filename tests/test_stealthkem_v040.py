@@ -157,9 +157,12 @@ def test_panel_exposes_v04_modals_and_endpoints():
     html = (ROOT / "mantis" / "panel.html").read_text(encoding="utf-8")
     assert "STEALTHKEM × ZCASH" in html
     assert "PRIVACY SHIELD // v0.4" in html
-    assert "POST-QUANTUM DELIVERY · STEALTHKEM VS. ZCASH NU8 BONSAI" in html
-    assert "1,584 B" in html and "7,812 B" in html
-    assert "4.93× SMALLER · PRIVATE BY DEFAULT" in html
+    # The outside size comparison was removed from Privacy Shield on request.
+    assert "BONSAI" not in html.upper()
+    assert "7,812 B" not in html
+    assert "4.93× SMALLER" not in html
+    for doc in ("README.md", "docs/USER-GUIDE.md"):
+        assert "bonsai" not in (ROOT / doc).read_text(encoding="utf-8").lower()
     assert 'id="btn-stealthkem"' in html
     assert "ZCASH × STEALTHKEM" in html
     assert "ZCASH · STEALTH" in html
