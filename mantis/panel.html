@@ -4312,7 +4312,7 @@ function mantisFillLoaders(root){
         </div>
       </div>
       <div class="skem-hd-r">
-        <span class="skem-badge" id="skem-helper-badge">PQ-HELPER 0.4.5</span>
+        <span class="skem-badge" id="skem-helper-badge">PQ-HELPER 0.4.6</span>
         <button class="skem-adv-btn" id="skem-adv-toggle" type="button" aria-expanded="false" aria-controls="skem-advanced">⚙ ADVANCED</button>
         <button class="mx-btn" id="skem-close" type="button">ESC ×</button>
       </div>
@@ -4685,7 +4685,7 @@ function mantisFillLoaders(root){
         if(m && m.ok){ r = m; addrs = r.addresses || []; }
       }
       el("skem-vk").textContent = r.viewing_key_hint || "skvk1 ••••";
-      el("skem-helper-badge").textContent = r.pq_helper_ready ? "PQ-HELPER 0.4.5" : "PQ-HELPER NOT BUILT";
+      el("skem-helper-badge").textContent = r.pq_helper_ready ? "PQ-HELPER 0.4.6" : "PQ-HELPER NOT BUILT";
       var pct = Number(r.linkability_pct || 0);
       el("skem-link").textContent = pct.toFixed(3) + "% LINKABILITY";
       if(el("skem-addr-count")) el("skem-addr-count").textContent = addrs.length + (addrs.length === 1 ? " ADDRESS" : " ADDRESSES");
