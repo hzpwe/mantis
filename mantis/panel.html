@@ -3403,6 +3403,15 @@ function renderSettings(){
   document.querySelectorAll("[data-smode]").forEach(function(b){ b.classList.toggle("on", b.dataset.smode === (ST.storage_mode || "auto")); });
   $("smode-thr").value = ST.hybrid_threshold_kb || 4;
   var nodes = (ST.tun && ST.tun.nodes) || [];
+  var rpcNet = (ST.network === "mainnet") ? "mainnet" : "devnet";
+  if($("rpc-url")){
+    $("rpc-url").placeholder = "https://" + rpcNet + ".helius-rpc.com/?api-key=...";
+    if($("rpc-url").dataset.net && $("rpc-url").dataset.net !== rpcNet){ $("rpc-url").value = ""; if($("rpc-note")) $("rpc-note").textContent = ""; }
+    $("rpc-url").dataset.net = rpcNet;
+  }
+  if($("rpc-note") && !$("rpc-note").textContent){
+    $("rpc-note").textContent = ST.custom_rpc_set ? ("Custom RPC active for " + (rpcNet === "mainnet" ? "Mainnet" : "Devnet")) : ("Using free public " + (rpcNet === "mainnet" ? "Mainnet" : "Devnet") + " RPC");
+  }
   $("tun-body").innerHTML = nodes.map(function(n){
     return '<tr><td>' + esc(n.name) + '</td><td class="' + (n.healthy ? 'ok-txt' : 'err-txt') + '">' + (n.healthy ? 'Healthy' : 'Offline') + '</td>'
       + '<td>' + (n.latency_ms != null ? (n.latency_ms + ' ms') : '—') + '</td>'

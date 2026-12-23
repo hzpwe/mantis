@@ -62,6 +62,16 @@ class FailoverEvent:
     switch_ms: float
 
 
+def _url_net(url: str) -> Optional[str]:
+    try:
+        from urllib.parse import urlparse
+        host = (urlparse(url).hostname or url).lower()
+    except Exception:
+        host = str(url).lower()
+    d, m = "devnet" in host, "mainnet" in host
+    return "devnet" if d and not m else ("mainnet" if m and not d else None)
+
+
 class MantisTun:
     """Serverless multi-RPC tunnel with live health/latency probing and automatic mid-op failover."""
 
@@ -77,6 +87,8 @@ class MantisTun:
         custom = (custom_rpc_url or "").strip()
         if nodes is None:
             nodes = self.default_nodes_for_network(self.network)
+            if custom and _url_net(custom) not in (None, self.network):
+                custom = ""
             if custom.startswith(("http://", "https://")):
                 nodes.insert(0, RpcNode(name="Custom RPC", url=custom))
         self.has_dedicated_rpc: bool = bool(custom) or bool(os.environ.get("HELIUS_API_KEY", "").strip()) or any("helius" in n.url for n in nodes)

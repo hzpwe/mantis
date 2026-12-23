@@ -172,7 +172,41 @@ def _unique_download_path(downloads_dir: Path, filename: str) -> Path:
         i += 1
 
 
-DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False, "custom_rpc": "", "storage_mode": "auto", "hybrid_threshold_kb": 4, "privacy": dict(DEFAULT_PRIVACY_SETTINGS)}
+DEFAULT_SETTINGS: dict[str, Any] = {"network": "devnet", "tour_seen": False, "custom_rpc_devnet": "", "custom_rpc_mainnet": "", "storage_mode": "auto", "hybrid_threshold_kb": 4, "privacy": dict(DEFAULT_PRIVACY_SETTINGS)}
+
+
+def rpc_url_network(url: str) -> Optional[str]:
+    """Return the network a Custom RPC URL clearly belongs to (by hostname), or None."""
+    try:
+        from urllib.parse import urlparse
+        host = (urlparse(str(url or "").strip()).hostname or "").lower()
+    except Exception:
+        host = ""
+    if not host:
+        host = str(url or "").lower()
+    has_dev = "devnet" in host
+    has_main = "mainnet" in host
+    if has_dev and not has_main:
+        return "devnet"
+    if has_main and not has_dev:
+        return "mainnet"
+    return None
+
+
+def rpc_mismatch_error(url: str, network: str) -> str:
+    other = rpc_url_network(url) or "another network"
+    hint = "mainnet.helius-rpc.com" if network == "mainnet" else "devnet.helius-rpc.com"
+    return (f"This RPC URL points to {other.capitalize()}, but the active network is {network.capitalize()}. "
+            f"Use a {network.capitalize()} endpoint instead (e.g. https://{hint}/?api-key=...).")
+
+
+def custom_rpc_for_network(settings: dict[str, Any], network: str) -> Optional[str]:
+    """Custom RPC for the given network; never returns a URL that belongs to the other network."""
+    net = "mainnet" if network == "mainnet" else "devnet"
+    url = str(settings.get(f"custom_rpc_{net}") or "").strip()
+    if not url or rpc_url_network(url) not in (None, net):
+        return None
+    return url
 
 
 def settings_file_path(data_dir: Optional[Path] = None) -> Path:
@@ -191,8 +225,14 @@ def load_settings(data_dir: Optional[Path] = None) -> dict[str, Any]:
                     out["network"] = raw["network"]
                 if isinstance(raw.get("tour_seen"), bool):
                     out["tour_seen"] = raw["tour_seen"]
-                if isinstance(raw.get("custom_rpc"), str):
-                    out["custom_rpc"] = raw["custom_rpc"].strip()
+                for _net in ("devnet", "mainnet"):
+                    _v = raw.get(f"custom_rpc_{_net}")
+                    if isinstance(_v, str) and _v.strip() and rpc_url_network(_v) in (None, _net):
+                        out[f"custom_rpc_{_net}"] = _v.strip()
+                legacy = raw.get("custom_rpc")
+                if isinstance(legacy, str) and legacy.strip() and not out["custom_rpc_devnet"] and not out["custom_rpc_mainnet"]:
+                    target = rpc_url_network(legacy) or out["network"]
+                    out[f"custom_rpc_{target}"] = legacy.strip()
                 if isinstance(raw.get("privacy"), dict):
                     out["privacy"] = sanitize_privacy_settings(raw["privacy"])
         except Exception:
@@ -206,8 +246,13 @@ def save_settings(data_dir: Optional[Path], updates: dict[str, Any]) -> dict[str
         cur["network"] = updates["network"]
     if "tour_seen" in updates:
         cur["tour_seen"] = bool(updates["tour_seen"])
-    if "custom_rpc" in updates:
-        cur["custom_rpc"] = str(updates["custom_rpc"] or "").strip()
+    for _net in ("devnet", "mainnet"):
+        _k = f"custom_rpc_{_net}"
+        if _k in updates:
+            _v = str(updates[_k] or "").strip()
+            if _v and rpc_url_network(_v) not in (None, _net):
+                raise ValueError(rpc_mismatch_error(_v, _net))
+            cur[_k] = _v
     if "privacy" in updates and isinstance(updates["privacy"], dict):
         merged_priv = dict(cur.get("privacy") or DEFAULT_PRIVACY_SETTINGS)
         merged_priv.update(updates["privacy"])
@@ -389,7 +434,7 @@ class MantisPanelServer:
                 pq, _blob = PqSigner.from_seed(derive_falcon_seed32(kp.seed))
         except Exception:
             pq = None
-        tun = MantisTun(fee_mode="cheap", timeout=15.0, network=network, custom_rpc_url=self._settings.get("custom_rpc") or None)
+        tun = MantisTun(fee_mode="cheap", timeout=15.0, network=network, custom_rpc_url=custom_rpc_for_network(self._settings, network))
         transport = SolanaDevnetTransport(kp, tun=tun)
         drive = MantisDrive(transport, master_key, pq_signer=pq, cache_dir=self.data_dir, network=network)
         try:
@@ -895,7 +940,7 @@ class MantisPanelServer:
                 old = self.drive
                 kp = old.transport.keypair
                 fee_mode = old.transport.tun.fee_mode
-                tun = MantisTun(fee_mode=fee_mode, timeout=15.0, network=target_network, custom_rpc_url=self._settings.get("custom_rpc") or None)
+                tun = MantisTun(fee_mode=fee_mode, timeout=15.0, network=target_network, custom_rpc_url=custom_rpc_for_network(self._settings, target_network))
                 transport = SolanaDevnetTransport(kp, tun=tun)
                 new_drive = MantisDrive(transport, "", pq_signer=old.pq_signer, crypto=old.crypto, cache_dir=self.data_dir, network=target_network, storage_mode=old.storage_mode, hybrid_threshold_bytes=old.hybrid_threshold_bytes)
                 try:
@@ -998,7 +1043,8 @@ class MantisPanelServer:
             "tun": self.drive.transport.tun.status_dict(),
             "network": self.network,
             "tour_seen": bool(self._settings.get("tour_seen", False)),
-            "custom_rpc_set": bool(self._settings.get("custom_rpc")),
+            "custom_rpc_set": bool(custom_rpc_for_network(self._settings, self.network)),
+            "custom_rpc_networks": {n: bool(custom_rpc_for_network(self._settings, n)) for n in ("devnet", "mainnet")},
             "dedicated_rpc": bool(getattr(self.drive.transport.tun, "has_dedicated_rpc", False)),
             "syncing": bool(self._syncing),
             "index_integrity": dict(getattr(self.drive, "_index_integrity", {"verified": True, "status": "unanchored"})),
@@ -2177,16 +2223,20 @@ class MantisPanelServer:
                     if url and not url.startswith(("https://", "http://")):
                         self._send_json({"ok": False, "error": "RPC URL must start with https://"}, code=400)
                         return
-                    panel_ref._settings = save_settings(panel_ref.data_dir, {"custom_rpc": url})
+                    net = panel_ref.network
+                    if url and rpc_url_network(url) not in (None, net):
+                        self._send_json({"ok": False, "error": rpc_mismatch_error(url, net)}, code=400)
+                        return
+                    panel_ref._settings = save_settings(panel_ref.data_dir, {f"custom_rpc_{net}": url})
                     try:
                         old_tun = panel_ref.drive.transport.tun
-                        nt = MantisTun(fee_mode=old_tun.fee_mode, timeout=15.0, network=panel_ref.network, custom_rpc_url=url or None)
+                        nt = MantisTun(fee_mode=old_tun.fee_mode, timeout=15.0, network=net, custom_rpc_url=custom_rpc_for_network(panel_ref._settings, net))
                         nt.probe_all(select_best=True)
                         panel_ref.drive.transport.tun = nt
                     except Exception as exc:
                         self._send_json({"ok": False, "error": f"Saved, but RPC probe failed: {exc}"}, code=502)
                         return
-                    self._send_json({"ok": True, "custom_rpc_set": bool(url), "dedicated_rpc": nt.has_dedicated_rpc})
+                    self._send_json({"ok": True, "network": net, "custom_rpc_set": bool(url), "dedicated_rpc": nt.has_dedicated_rpc})
                 elif parsed.path == "/api/tour-seen":
                     seen = bool(data.get("seen", True))
                     panel_ref._settings = save_settings(panel_ref.data_dir, {"tour_seen": seen})
