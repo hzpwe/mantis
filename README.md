@@ -123,15 +123,8 @@ flowchart LR
 
 ## Interface
 
-<p align="center"><img src="docs/disk-panel.png" width="90%" alt="MANTIS Files tab: encrypted objects, storage meter, crypto engine"></p>
-
-<table>
-<tr>
-<td width="33%"><img src="docs/timetravel-panel.png" alt="Time Machine: on-chain snapshot history"><br><sub><b>Time Machine</b>: browse and restore earlier versions</sub></td>
-<td width="33%"><img src="docs/recovery-qr.png" alt="3-of-5 Shamir QR recovery"><br><sub><b>3-of-5 QR Recovery</b>: shard kit, photo scan, dry-run verifier</sub></td>
-<td width="33%"><img src="docs/share-panel.png" alt="Encrypted wallet-to-wallet share"><br><sub><b>Share</b>: encrypted wallet-to-wallet drops</sub></td>
-</tr>
-</table>
+<p align="center"><img src="docs/mantis-v043-tour.gif" width="100%" alt="MANTIS v0.4.3 product tour: encrypted Solana vault, Zcash × StealthKEM seal &amp; send, ghost address, ZCASH · SKEM inbox with 1-click UNSEAL, Anonymity Pack"></p>
+<p align="center"><sub><b>MANTIS v0.4.3 tour</b> · Encrypted vault · Zcash × StealthKEM seal &amp; send via Solana · <code>skem1_</code> ghost address · <code>ZCASH · SKEM</code> inbox + 1-click UNSEAL · Anonymity Pack · OPEN .SKEM</sub></p>
 
 ## Features
 
