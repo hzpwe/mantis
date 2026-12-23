@@ -1,5 +1,14 @@
 <p align="center"><img src="docs/banner.png" width="100%" alt="MANTIS — Post-Quantum Encrypted Virtual Drive on Solana"></p>
 
+<p align="center">
+  <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.3"><img src="https://img.shields.io/badge/STATUS-EARLY_PUBLIC_BETA-D4A843?style=for-the-badge&labelColor=1B1F1B" alt="Status: Early Public Beta"></a>
+  <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.3"><img src="https://img.shields.io/badge/RELEASE-v0.4.3-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="Release v0.4.3"></a>
+  <a href="https://github.com/hzpwe/mantis/actions"><img src="https://img.shields.io/badge/TESTS-132_PASSING-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="132 Passing Tests"></a>
+  <a href="#security"><img src="https://img.shields.io/badge/TOKEN-NONE-2C3528?style=for-the-badge&labelColor=1B1F1B" alt="No Official Token"></a>
+  <a href="https://github.com/hzpwe/mantis/issues"><img src="https://img.shields.io/badge/BUGS_%26_FEEDBACK-GITHUB_ISSUES-30363D?style=for-the-badge&labelColor=1B1F1B" alt="Report Bugs on GitHub Issues"></a>
+  <a href="https://x.com/hzpwe_"><img src="https://img.shields.io/badge/X-@HZPWE__-30363D?style=for-the-badge&labelColor=1B1F1B" alt="X @hzpwe_"></a>
+</p>
+
 <p align="center"><b>An encrypted personal drive backed by Solana and Arweave. No servers. No accounts. Only your key opens it.</b></p>
 
 <p align="center"><a href="https://mantis-drive.vercel.app"><b>Website: mantis-drive.vercel.app</b></a></p>
