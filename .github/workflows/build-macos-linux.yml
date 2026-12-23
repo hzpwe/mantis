@@ -29,7 +29,7 @@ jobs:
             sidecar_name: mantis-backend-aarch64-apple-darwin
             tor_bundle: tor-expert-bundle-macos-aarch64-16.0.4.tar.gz
             tor_sha256: cad68d130daeaa24a10a6dd3c42174f5c20cbc0a91e84a9e0a88422fafebf0c8
-          - os: macos-13
+          - os: macos-latest
             artifact: MANTIS-tauri-macos-x64
             rust_target: x86_64-apple-darwin
             pq_name: mantis-pq
