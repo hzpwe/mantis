@@ -1,4 +1,4 @@
-"""End-to-end two-machine Zcash x StealthKEM transfer tests (v0.4.2)."""
+"""End-to-end two-machine Zcash x StealthKEM transfer tests (v0.4.3)."""
 
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ def test_malformed_recipient_rejected_and_self_seal_and_trial_scan(tmp_path: Pat
         srv.handle_stealth("/api/stealth/seal", {"recipient_address": "skem1_broken"})
 
     # Self-seal with empty recipient_address auto-mints an address if none exists
-    data = b"self-test-payload-v0.4.2"
+    data = b"self-test-payload-v0.4.3"
     seal_res = srv.handle_stealth(
         "/api/stealth/seal",
         {
@@ -135,3 +135,135 @@ def test_malformed_recipient_rejected_and_self_seal_and_trial_scan(tmp_path: Pat
     assert scan["ok"] is True
     assert scan["packets"] == 8
     assert scan["matched"] >= 1
+
+
+def test_save_to_downloads_sanitizes_dedups_and_guards_actions(tmp_path: Path):
+    srv = _make_server(tmp_path, "dl_machine", "dl-test-master-key-delta")
+    srv._downloads_dir = tmp_path / "Downloads"
+
+    # Before any file is sealed, copy-file and reveal-file must reject cleanly
+    with pytest.raises(StealthKemError):
+        srv.handle_stealth("/api/stealth/copy-file", {})
+    with pytest.raises(StealthKemError):
+        srv.handle_stealth("/api/stealth/reveal-file", {})
+
+    # Seal with path-traversal filename + save_to_downloads=True
+    payload = b"hello-downloads-v0.4.3"
+    r1 = srv.handle_stealth(
+        "/api/stealth/seal",
+        {
+            "filename": r"../../evil\secret:photo?.png",
+            "file_b64": base64.b64encode(payload).decode("ascii"),
+            "save_to_downloads": True,
+        },
+    )
+    assert r1["ok"] is True
+    p1 = Path(r1["saved_path"])
+    assert p1.is_file()
+    assert p1.parent == (tmp_path / "Downloads").resolve()
+    assert p1.name == "secret_photo_.png.skem"
+    assert srv._last_saved_skem_path == p1
+
+    # Second save with same filename auto-dedups to -1.skem
+    r2 = srv.handle_stealth(
+        "/api/stealth/seal",
+        {
+            "filename": "secret_photo_.png",
+            "file_b64": base64.b64encode(payload).decode("ascii"),
+            "save_to_downloads": True,
+        },
+    )
+    p2 = Path(r2["saved_path"])
+    assert p2.is_file()
+    assert p2.name == "secret_photo_.png-1.skem"
+    assert srv._last_saved_skem_path == p2
+
+    # Unsealing the saved file from disk recovers exact bytes
+    opened = srv.handle_stealth("/api/stealth/unseal", {"skem_json": p2.read_text(encoding="utf-8")})
+    assert opened["ok"] is True
+    assert base64.b64decode(opened["file_b64"]) == payload
+
+
+def test_send_via_solana_tags_zcash_and_unseals_roundtrip(tmp_path: Path):
+    from types import SimpleNamespace
+
+    sender = _make_server(tmp_path, "sol_sender", "sol-sender-master-key-echo")
+    recipient = _make_server(tmp_path, "sol_recipient", "sol-recipient-master-key-foxtrot")
+    sender._downloads_dir = tmp_path / "Downloads"
+
+    # Recipient mints a StealthKEM ghost address
+    mint_res = recipient.handle_stealth("/api/stealth/mint", {})
+    ghost_addr = mint_res["minted"]["copy_address"]
+
+    # Sender seals a file to recipient's ghost address and saves to Downloads
+    secret_bytes = b"solana-delivered-zcash-skem-payload-v0.4.3-" + os.urandom(2048)
+    seal_res = sender.handle_stealth(
+        "/api/stealth/seal",
+        {
+            "recipient_address": ghost_addr,
+            "filename": "classified.png",
+            "file_b64": base64.b64encode(secret_bytes).decode("ascii"),
+            "save_to_downloads": True,
+        },
+    )
+    assert seal_res["ok"] is True
+
+    # Mock drive layer on sender + recipient
+    stored_blobs: dict[str, bytes] = {}
+    share_records: dict[str, dict] = {}
+
+    class _FakeSenderDrive:
+        def write_file(self, filename: str, data: bytes):
+            stored_blobs[filename] = data
+            return {"filename": filename, "size": len(data)}
+
+        def share_file(self, filename: str, recip: str, send_on_chain: bool = False, note: str = ""):
+            tok = f"mantis-share://v1:mock-{filename}"
+            share_records[tok] = {
+                "filename": filename,
+                "recipient": recip,
+                "send_on_chain": send_on_chain,
+                "note": note,
+                "bytes": stored_blobs[filename],
+            }
+            return {
+                "ok": True,
+                "filename": filename,
+                "recipient": recip,
+                "tx_sig": "5MockSolanaTxSigZcashSkem1111111111111111111",
+                "explorer_url": "https://explorer.solana.com/tx/5MockSolanaTxSigZcashSkem1111111111111111111?cluster=devnet",
+                "share_token": tok,
+                "note": note,
+            }
+
+    class _FakeRecipientDrive:
+        def decrypt_share_token(self, token: str):
+            rec = share_records[token]
+            grant = SimpleNamespace(
+                filename=rec["filename"],
+                sender_pubkey="SenderPubkey11111111111111111111111111111111",
+                note=rec["note"],
+            )
+            return grant, rec["bytes"]
+
+    sender.drive = _FakeSenderDrive()
+    recipient.drive = _FakeRecipientDrive()
+
+    send_res = sender.handle_stealth(
+        "/api/stealth/send-via-solana",
+        {"recipient": "RecipientSolanaWallet11111111111111111111111"},
+    )
+    assert send_res["ok"] is True
+    assert send_res["tx_sig"].startswith("5MockSolanaTxSig")
+    assert "[ZCASH·SKEM]" in send_res["note"]
+    tok = send_res["share_token"]
+    assert share_records[tok]["send_on_chain"] is True
+    assert "[ZCASH·SKEM]" in share_records[tok]["note"]
+
+    # Recipient clicks 1-click UNSEAL on the incoming Zcash share
+    unsealed = recipient.handle_stealth("/api/stealth/unseal-share", {"token": tok})
+    assert unsealed["ok"] is True
+    assert unsealed["verified"] is True
+    assert unsealed["filename"] == "classified.png"
+    assert "[ZCASH·SKEM]" in unsealed["note"]
+    assert base64.b64decode(unsealed["file_b64"]) == secret_bytes

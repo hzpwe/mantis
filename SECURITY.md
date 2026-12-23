@@ -1,4 +1,4 @@
-# Security Policy — MANTIS v0.4.2
+# Security Policy — MANTIS v0.4.3
 
 > **Status: Experimental / Open-Source Beta.** Internally audited and tested (110+ automated tests). **Not yet audited by a third-party security firm.** Do not store anything whose loss or exposure would be catastrophic.
 

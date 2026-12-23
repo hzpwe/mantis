@@ -165,12 +165,17 @@ def test_panel_exposes_v04_modals_and_endpoints():
     assert "ZCASH · STEALTH" in html
     assert 'id="skem-file-input"' in html
     assert "vault_blueprint.pdf" not in html
-    assert "STEP 01" in html and "STEP 02" in html and "STEP 03" in html
-    assert "UNSEAL .SKEM ENVELOPE" in html
-    assert "HOW ZCASH × STEALTHKEM WORKS (3 STEPS)" in html
-    assert 'id="skem-guide-hide"' in html
-    assert 'id="skem-guide-toggle"' in html
-    assert 'localStorage.setItem("mantis_skem_guide_hidden_v041", "1")' in html
+    assert "SEND FILE" in html and "OPEN .SKEM" in html and "MY ADDRESS" in html
+    assert "SEAL &amp; SAVE .SKEM FILE" in html
+    assert "Attach ZEC Payment Request" in html
+    assert "+ MINT NEW ADDRESS" in html
+    assert "⚙ ADVANCED" in html
+    assert "COPY FILE (CTRL+V IN TELEGRAM)" in html
+    assert "OPEN IN FOLDER" in html
+    assert "SEND VIA SOLANA" in html
+    assert "ZCASH · SKEM" in html
+    assert 'id="skem-adv-toggle"' in html
+    assert 'id="skem-pay-toggle"' in html
     server = (ROOT / "mantis" / "mantis_panel_server.py").read_text(encoding="utf-8")
     for path in (
         "/api/stealth/status",
@@ -180,6 +185,10 @@ def test_panel_exposes_v04_modals_and_endpoints():
         "/api/stealth/zip321",
         "/api/stealth/unseal",
         "/api/stealth/rotate",
+        "/api/stealth/copy-file",
+        "/api/stealth/reveal-file",
+        "/api/stealth/send-via-solana",
+        "/api/stealth/unseal-share",
     ):
         assert path in server
 

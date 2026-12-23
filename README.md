@@ -66,17 +66,17 @@ build-tauri-windows.bat
 
 | File | What it is |
 |---|---|
-| `MANTIS_0.4.2_x64-setup.exe` | Windows NSIS installer (with bundled Tor Expert Bundle) |
-| `MANTIS_0.4.2_x64_en-US.msi` | Windows MSI package (for managed installs) |
-| `MANTIS_0.4.2_aarch64.dmg` / `MANTIS_0.4.2_x64.dmg` | macOS disk image |
-| `MANTIS_0.4.2_amd64.AppImage` | Linux portable AppImage |
-| `MANTIS_0.4.2_amd64.deb` | Linux Debian/Ubuntu package |
+| `MANTIS_0.4.3_x64-setup.exe` | Windows NSIS installer (with bundled Tor Expert Bundle) |
+| `MANTIS_0.4.3_x64_en-US.msi` | Windows MSI package (for managed installs) |
+| `MANTIS_0.4.3_aarch64.dmg` / `MANTIS_0.4.3_x64.dmg` | macOS disk image |
+| `MANTIS_0.4.3_amd64.AppImage` | Linux portable AppImage |
+| `MANTIS_0.4.3_amd64.deb` | Linux Debian/Ubuntu package |
 | `SHA256SUMS.txt` | SHA-256 checksums |
 
 Verify before running:
 
 ```bat
-certutil -hashfile MANTIS_0.4.2_x64-setup.exe SHA256
+certutil -hashfile MANTIS_0.4.3_x64-setup.exe SHA256
 ```
 
 ### Windows SmartScreen & Smart App Control
@@ -137,7 +137,7 @@ flowchart LR
 | **Drive letter (optional)** | Advanced users can mount the drive as `M:\` through WinFsp + `mfusepy` with the CLI: `python mantis/mantis_cli.py mount`. |
 | **Resilience** | MANTIS-TUN multi-RPC failover with parallel node probing, direct `[ DEVNET | MAINNET ]` switcher with Mainnet confirmation guard, zero-trace lock and wipe. |
 
-## StealthKEM × Zcash (v0.4.2)
+## StealthKEM × Zcash (v0.4.3)
 
 MANTIS v0.4 adds **StealthKEM**, a Diversified ML-KEM-1024 viewing-key scheme from Anthropic note `000012-pq-zcash`. One 32-byte viewing key mints unlimited unlinkable **1,584-byte** addresses. A sender can attach a real file (up to 25 MB), optionally add a Zcash **ZIP-321** payment URI (`zcash:<u1 or t1 address>?amount=...`), and seal both inside a post-quantum `.skem` envelope. The recipient unseals the `.skem` file locally, verifies the ML-KEM-1024 decapsulation and AES-256-GCM tag, and saves the original attachment.
 
@@ -165,7 +165,7 @@ Open the **SECURITY** tab (or click the **TOR** pill / **Privacy Shield → Conf
 ## Platform support
 
 - **From source (`pipx` / `pip` / `run-windows.bat` / `./run.sh`):** Windows, macOS, and Linux (Python 3.10+).
-- **Native Tauri desktop installers (v0.4.2):** Windows 10/11 x64 (`.exe` / `.msi`), macOS (`.dmg`), and Linux (`.AppImage` / `.deb`), all built by GitHub Actions.
+- **Native Tauri desktop installers (v0.4.3):** Windows 10/11 x64 (`.exe` / `.msi`), macOS (`.dmg`), and Linux (`.AppImage` / `.deb`), all built by GitHub Actions.
 
 ## Falcon helper (optional)
 

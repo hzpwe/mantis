@@ -9,6 +9,8 @@ import mimetypes
 import os
 import re
 import secrets
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -301,6 +303,8 @@ class MantisPanelServer:
         self._stealth_addrs: list[dict[str, Any]] = []
         self._stealth_inbox: list[dict[str, Any]] = []
         self._stealth_master: Optional[bytes] = None
+        self._last_saved_skem_path: Optional[Path] = None
+        self._downloads_dir: Optional[Path] = None
 
     @staticmethod
     def _idle_progress() -> dict[str, Any]:
@@ -470,6 +474,7 @@ class MantisPanelServer:
         self._stealth_dk = bytearray(dk)
         self._stealth_addrs = []
         self._stealth_inbox = []
+        self._last_saved_skem_path = None
 
     def _wipe_stealth(self) -> None:
         if self._stealth_dk is not None:
@@ -480,6 +485,33 @@ class MantisPanelServer:
         self._stealth_addrs = []
         self._stealth_inbox = []
         self._stealth_generation = 0
+        self._last_saved_skem_path = None
+
+    @staticmethod
+    def _sanitize_skem_filename(name: str) -> str:
+        base = re.split(r"[/\\]", str(name or ""))[-1].strip()
+        base = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", base).strip(" ._")
+        if not base:
+            return "mantis-envelope.skem"
+        if not base.lower().endswith(".skem"):
+            base = base + ".skem"
+        if base.lower() == ".skem":
+            return "mantis-envelope.skem"
+        return base
+
+    def _save_skem_to_downloads(self, download_name: str, skem_json: str) -> Path:
+        dl_dir = self._downloads_dir if self._downloads_dir is not None else (Path.home() / "Downloads")
+        dl_dir.mkdir(parents=True, exist_ok=True)
+        safe_name = self._sanitize_skem_filename(download_name)
+        stem = safe_name[:-5]
+        target = dl_dir / f"{stem}.skem"
+        idx = 1
+        while target.exists() and idx < 10000:
+            target = dl_dir / f"{stem}-{idx}.skem"
+            idx += 1
+        target.write_text(skem_json, encoding="utf-8")
+        self._last_saved_skem_path = target.resolve()
+        return self._last_saved_skem_path
 
     def stealth_public_status(self) -> dict[str, Any]:
         ready = pq_helper_available()
@@ -616,7 +648,13 @@ class MantisPanelServer:
                         "skem_json": skem_json,
                     }
                 )
-            return {
+            saved_path_str = ""
+            saved_filename = download_name
+            if data.get("save_to_downloads"):
+                saved_p = self._save_skem_to_downloads(download_name, skem_json)
+                saved_path_str = str(saved_p)
+                saved_filename = saved_p.name
+            out_seal: dict[str, Any] = {
                 "ok": True,
                 "uri": pay.get("uri") or "",
                 "qr_svg": pay.get("qr_svg") or "",
@@ -627,6 +665,133 @@ class MantisPanelServer:
                 "recipient_id": short_ghost_id(addr.hex()),
                 "sealed_for_recipient": sealed_for_recipient,
                 **sealed,
+            }
+            if saved_path_str:
+                out_seal["saved_path"] = saved_path_str
+                out_seal["saved_filename"] = saved_filename
+            return out_seal
+        if path == "/api/stealth/copy-file":
+            p = self._last_saved_skem_path
+            if p is None or not p.is_file():
+                raise StealthKemError("No sealed .skem file in this session yet — seal a file first.")
+            try:
+                if sys.platform == "win32":
+                    env = {**os.environ, "MANTIS_SKEM_PATH": str(p)}
+                    res = subprocess.run(
+                        ["powershell", "-NoProfile", "-Command", "Set-Clipboard -LiteralPath $env:MANTIS_SKEM_PATH"],
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    )
+                    if res.returncode == 0:
+                        return {"ok": True, "path": str(p), "filename": p.name}
+                    return {"ok": False, "error": (res.stderr or res.stdout or "Clipboard copy failed").strip()}
+                if sys.platform == "darwin":
+                    env = {**os.environ, "MANTIS_SKEM_PATH": str(p)}
+                    res = subprocess.run(
+                        ["osascript", "-e", 'set the clipboard to (POSIX file (system attribute "MANTIS_SKEM_PATH"))'],
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                    )
+                    if res.returncode == 0:
+                        return {"ok": True, "path": str(p), "filename": p.name}
+                    return {"ok": False, "error": (res.stderr or "Clipboard copy failed").strip()}
+                uri = p.as_uri() + "\n"
+                if shutil.which("wl-copy"):
+                    res = subprocess.run(
+                        ["wl-copy", "--type", "text/uri-list"],
+                        input=uri.encode("utf-8"),
+                        capture_output=True,
+                        timeout=5,
+                    )
+                    if res.returncode == 0:
+                        return {"ok": True, "path": str(p), "filename": p.name}
+                    return {"ok": False, "error": "wl-copy failed to place file on clipboard."}
+                if shutil.which("xclip"):
+                    res = subprocess.run(
+                        ["xclip", "-selection", "clipboard", "-t", "text/uri-list"],
+                        input=uri.encode("utf-8"),
+                        capture_output=True,
+                        timeout=5,
+                    )
+                    if res.returncode == 0:
+                        return {"ok": True, "path": str(p), "filename": p.name}
+                    return {"ok": False, "error": "xclip failed to place file on clipboard."}
+                return {"ok": False, "error": "Clipboard file copy requires wl-copy or xclip on Linux — use Open in Folder instead."}
+            except Exception as exc:
+                return {"ok": False, "error": f"Clipboard copy failed: {exc}"}
+        if path == "/api/stealth/reveal-file":
+            p = self._last_saved_skem_path
+            if p is None or not p.is_file():
+                raise StealthKemError("No sealed .skem file in this session yet — seal a file first.")
+            try:
+                if sys.platform == "win32":
+                    subprocess.Popen(["explorer", f"/select,{str(p)}"])
+                    return {"ok": True, "path": str(p), "filename": p.name}
+                if sys.platform == "darwin":
+                    subprocess.Popen(["open", "-R", str(p)])
+                    return {"ok": True, "path": str(p), "filename": p.name}
+                if shutil.which("xdg-open"):
+                    subprocess.Popen(["xdg-open", str(p.parent)])
+                    return {"ok": True, "path": str(p), "filename": p.name}
+                return {"ok": False, "error": "No desktop file manager (xdg-open) available in this environment."}
+            except Exception as exc:
+                return {"ok": False, "error": f"Could not open folder: {exc}"}
+        if path == "/api/stealth/send-via-solana":
+            if self.drive is None:
+                raise StealthKemError("Unlock your MANTIS vault before sending via Solana.")
+            recipient = str(data.get("recipient") or "").strip()
+            if not recipient:
+                raise StealthKemError("Enter a recipient Solana wallet address.")
+            p = self._last_saved_skem_path
+            if p is None or not p.is_file():
+                raise StealthKemError("No sealed .skem file in this session yet — seal a file first.")
+            skem_bytes = p.read_bytes()
+            fname = p.name
+            self.drive.write_file(fname, skem_bytes)
+            note = "[ZCASH·SKEM] Post-quantum StealthKEM envelope"
+            res = self.drive.share_file(fname, recipient, send_on_chain=True, note=note)
+            try:
+                self.refresh_balance()
+            except Exception:
+                pass
+            return {
+                "ok": True,
+                "filename": fname,
+                "recipient": recipient,
+                "tx_sig": res.get("tx_sig"),
+                "explorer_url": res.get("explorer_url"),
+                "share_token": res.get("share_token"),
+                "note": res.get("note") or note,
+            }
+        if path == "/api/stealth/unseal-share":
+            if self.drive is None:
+                raise StealthKemError("Unlock your MANTIS vault first.")
+            token = str(data.get("token") or "").strip()
+            if not token:
+                raise StealthKemError("Share token is required.")
+            grant, raw = self.drive.decrypt_share_token(token)
+            opened = unseal_envelope(dk, raw)
+            file_bytes = opened.get("file_bytes") or b""
+            return {
+                "ok": True,
+                "verified": True,
+                "filename": opened.get("filename") or "",
+                "size": int(opened.get("size") or 0),
+                "uri": opened.get("uri") or "",
+                "amount": opened.get("amount") or "",
+                "address": opened.get("address") or "",
+                "attachment": opened.get("attachment") or "",
+                "has_file": bool(opened.get("has_file")),
+                "file_b64": base64.b64encode(file_bytes).decode("ascii") if file_bytes else "",
+                "kem_bytes": opened.get("kem_bytes") or 1584,
+                "envelope_bytes": opened.get("envelope_bytes") or 0,
+                "sender": grant.sender_pubkey,
+                "note": grant.note,
             }
         if path == "/api/stealth/unseal":
             raw = b""
