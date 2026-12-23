@@ -29,7 +29,7 @@ jobs:
             sidecar_name: mantis-backend-aarch64-apple-darwin
             tor_bundle: tor-expert-bundle-macos-aarch64-16.0.4.tar.gz
             tor_sha256: cad68d130daeaa24a10a6dd3c42174f5c20cbc0a91e84a9e0a88422fafebf0c8
-          - os: macos-13
+          - os: macos-latest
             artifact: MANTIS-tauri-macos-x64
             rust_target: x86_64-apple-darwin
             pq_name: mantis-pq
@@ -75,7 +75,7 @@ jobs:
         run: |
           cargo build --release --target ${{ matrix.rust_target }}
           mkdir -p ../mantis/bin
-          cp -f "target/release/${{ matrix.pq_name }}" "../mantis/bin/${{ matrix.pq_name }}"
+          cp -f "target/${{ matrix.rust_target }}/release/${{ matrix.pq_name }}" "../mantis/bin/${{ matrix.pq_name }}"
           chmod +x "../mantis/bin/${{ matrix.pq_name }}"
 
       - name: Build Python backend sidecar (PyInstaller)
@@ -112,7 +112,7 @@ jobs:
 
       - name: Build Tauri v2 native bundles
         working-directory: src-tauri
-        npx --yes @tauri-apps/cli@2 build --target ${{ matrix.rust_target }}
+        run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.rust_target }}
 
       - name: Collect installers and compute SHA-256 checksums
         run: |
