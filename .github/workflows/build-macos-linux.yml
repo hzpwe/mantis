@@ -29,7 +29,7 @@ jobs:
             sidecar_name: mantis-backend-aarch64-apple-darwin
             tor_bundle: tor-expert-bundle-macos-aarch64-16.0.4.tar.gz
             tor_sha256: cad68d130daeaa24a10a6dd3c42174f5c20cbc0a91e84a9e0a88422fafebf0c8
-          - os: macos-latest
+          - os: macos-15-intel
             artifact: MANTIS-tauri-macos-x64
             rust_target: x86_64-apple-darwin
             pq_name: mantis-pq
@@ -114,7 +114,13 @@ jobs:
 
       - name: Build Tauri v2 native bundles
         working-directory: src-tauri
-        run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.rust_target }}
+        env:
+          # linuxdeploy must not strip the PyInstaller backend, and must find the bundled Tor libraries
+          NO_STRIP: "true"
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then export LD_LIBRARY_PATH="$PWD/resources/tor"; fi
+          npx --yes @tauri-apps/cli@2 build --verbose --target ${{ matrix.rust_target }}
 
       - name: Collect installers and compute SHA-256 checksums
         run: |
@@ -139,13 +145,54 @@ jobs:
           fi
           (
             cd release-artifacts
-            if command -v sha256sum >/dev/null 2>&1; then
-              sha256sum * > SHA256SUMS.txt
-            else
-              shasum -a 256 * > SHA256SUMS.txt
-            fi
+            # one checksum file per system, so parallel jobs never overwrite each other's list
+            shasum -a 256 MANTIS* > "SHA256SUMS-${{ matrix.artifact }}.txt"
           )
           ls -lh release-artifacts
+
+      - name: Self-test the backend from the finished .dmg (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/mantis-dmg release-artifacts/*.dmg
+          cp -R /tmp/mantis-dmg/MANTIS.app /Applications/
+          hdiutil detach /tmp/mantis-dmg
+          codesign --verify --deep --verbose=2 /Applications/MANTIS.app
+          find /Applications/MANTIS.app -type f -perm +111 | head -20
+          lipo -archs /Applications/MANTIS.app/Contents/MacOS/*
+          python .github/scripts/selftest_backend.py \
+            /Applications/MANTIS.app/Contents/MacOS/mantis-backend \
+            /Applications/MANTIS.app/Contents/Resources/resources/tor/tor
+
+      - name: Open the app window, then quit and check nothing keeps running (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          open -a /Applications/MANTIS.app
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:18742/ && break; sleep 1; done
+          curl -fsS http://127.0.0.1:18742/ | grep -c MANTIS
+          sleep 8
+          screencapture -x mantis-window.png || true
+          osascript -e 'tell application "MANTIS" to quit' || true
+          sleep 6
+          if pgrep -fl "MANTIS.app"; then echo "MANTIS is still running after quit"; exit 1; fi
+          echo "Clean exit"
+
+      - name: Self-test the backend from the .deb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./release-artifacts/*.deb
+          dpkg -L "$(dpkg-deb -f release-artifacts/*.deb Package)" | grep -E 'bin/|tor' | head -20
+          python .github/scripts/selftest_backend.py /usr/bin/mantis-backend "$(find /usr/lib -path '*tor/tor' -type f | head -1)"
+
+      - name: Upload the window screenshot and the native helper
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-check
+          path: |
+            mantis-window.png
+            mantis/bin/mantis-pq
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload Tauri Unix installers artifact
         uses: actions/upload-artifact@v4

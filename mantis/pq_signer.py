@@ -34,6 +34,8 @@ def bundled_pq_dir_name(platform: Optional[str] = None) -> Optional[str]:
         return "windows-x86_64"
     if plat.startswith("linux") and arch == "x86_64":
         return "linux-x86_64"
+    if plat == "darwin" and arch in ("arm64", "x86_64"):
+        return f"macos-{arch}"
     return None
 
 
@@ -106,17 +108,11 @@ def find_pq_binary(platform: Optional[str] = None) -> Optional[Path]:
 def pq_binary_missing_message() -> str:
     """Plain explanation shown when the native helper is not available on this machine."""
     plat = sys.platform
-    if plat == "darwin":
-        return (
-            "The native pq-helper (mantis-pq) is not included for macOS in the pip/pipx install, "
-            "so Zcash / StealthKEM and post-quantum signing are unavailable here. "
-            "Use the MANTIS desktop app for macOS, or build the helper from a git clone: "
-            "cd pq-helper && cargo build --release"
-        )
     if bundled_pq_dir_name(plat) is None:
         return (
             f"The native pq-helper (mantis-pq) is not bundled for this system ({plat}/{_machine_arch()}). "
-            "Use the MANTIS desktop app, or build the helper from a git clone: "
+            "so Zcash / StealthKEM and post-quantum signing are unavailable here. "
+            "Build the helper from a git clone: "
             "cd pq-helper && cargo build --release"
         )
     return "pq-helper is not built yet. Run: cd pq-helper && cargo build --release"

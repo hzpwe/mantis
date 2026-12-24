@@ -28,5 +28,9 @@ mantis/bin/*.exe
 !mantis/bin/linux-x86_64/mantis-pq
 !mantis/bin/windows-x86_64/
 !mantis/bin/windows-x86_64/mantis-pq.exe
+!mantis/bin/macos-arm64/
+!mantis/bin/macos-arm64/mantis-pq
+!mantis/bin/macos-x86_64/
+!mantis/bin/macos-x86_64/mantis-pq
 
 *.egg-info/

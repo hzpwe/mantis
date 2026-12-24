@@ -128,7 +128,7 @@ class TorManager:
                 self.bootstrap_summary = ""
                 self.last_error = (
                     "Bundled Tor binary not found and no local Tor proxy is listening on 9050/9150. "
-                    "Use the Windows installer build (includes Tor) or start Tor Browser."
+                    "Use a MANTIS app build (includes Tor) or start Tor Browser."
                 )
                 return self._status_unlocked()
 

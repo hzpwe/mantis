@@ -31,6 +31,21 @@ fn kill_process_tree(child: &mut Child) {
             .creation_flags(CREATE_NO_WINDOW)
             .status();
     }
+    // The backend runs in its own process group: stop it together with Tor and
+    // the PyInstaller child process, otherwise they would survive on macOS and Linux.
+    #[cfg(unix)]
+    {
+        let group = format!("-{}", child.id());
+        for (signal, wait_ms) in [("-TERM", 1500u64), ("-KILL", 0)] {
+            let _ = Command::new("/bin/kill")
+                .args([signal, "--", &group])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+            thread::sleep(Duration::from_millis(wait_ms));
+        }
+    }
     let _ = child.kill();
     let _ = child.wait();
 }
@@ -238,6 +253,11 @@ fn spawn_backend(port: u16, api_token: &str, resource_dir: Option<&std::path::Pa
             use std::os::windows::process::CommandExt;
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             cmd.creation_flags(CREATE_NO_WINDOW);
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            cmd.process_group(0);
         }
         if let Ok(child) = cmd.spawn() {
             return Some(child);
