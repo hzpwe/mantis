@@ -123,11 +123,11 @@ function hit() { let i = 0; while (i < secs.length - 1 && SY > secs[i + 1].a) i+
 /* real encryption, in the page */
 function tryIt(textShape, N) {
   const f = $('#tryf'), inp = $('#tryi'), b = $('#tryb'), w = $('#tryw'), o = $('#tryo'); let key = null, box = null, tm;
-  const hex = (u) => [...u].map((x) => x.toString(16).padStart(2, '0')).join(' '), upd = (n, L) => { sw.put(ID[n], L); sw.tex.needsUpdate = true; };
+  const hex = (u) => [...u].map((x) => x.toString(16).padStart(2, '0')).join(' '), upd = (n, L) => { if (!sw) return; sw.put(ID[n], L); sw.tex.needsUpdate = true; };
   inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { if (inp.value.trim()) { upd('text', textShape(inp.value)); burst = Math.max(burst, .30); } }, 160); });
   const to = (s) => { tween = { from: ID[textState], t: 0, d: calm ? .01 : 1.5 }; textState = s; };
   f.addEventListener('submit', async (e) => { e.preventDefault(); const t = inp.value.trim(); if (!box) { if (!t) return inp.focus(); key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(t))); box = { iv, c }; upd('cipher', S.noiseCube(N, c)); to('cipher'); snd.play.lock(); inp.disabled = true; b.textContent = 'Open with your key'; w.hidden = false; o.textContent = hex(c); }
     else { const p = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: box.iv }, key, box.c)); upd('text', textShape(p)); to('text'); snd.play.open(); box = null; inp.disabled = false; inp.value = p; b.textContent = 'Encrypt'; w.hidden = true; o.textContent = 'Same key, same words. Change them and try again.'; } });
   w.onclick = async () => { const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: box.iv }, k, box.c); } catch { snd.play.wrong(); burst = .55; o.textContent = 'Wrong key. The noise stays noise.'; } };
 }
-boot().catch((e) => { console.error(e); root.classList.add('noweb'); root.classList.remove('js'); document.title = 'nowebgl'; });
+boot().catch((e) => { console.error(e); sw = null; tryIt(() => [], 600); root.classList.add('noweb'); root.classList.remove('js'); document.title = 'nowebgl'; });
