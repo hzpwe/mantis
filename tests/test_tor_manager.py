@@ -1,6 +1,7 @@
 """Tests for MANTIS Bundled Tor Lifecycle Manager (Part A)."""
 
 from __future__ import annotations
+import os
 import sys
 import time
 from pathlib import Path
@@ -127,5 +128,5 @@ def test_bundled_linux_tor_finds_its_own_libraries(tmp_path, monkeypatch):
     assert _bundled_tor_env(tor)["LD_LIBRARY_PATH"] == "/opt/user"
     (tmp_path / "libevent-2.1.so.7").write_bytes(b"")
     env = _bundled_tor_env(tor)
-    assert env["LD_LIBRARY_PATH"].split(":")[0] == str(tmp_path.resolve())
+    assert env["LD_LIBRARY_PATH"].split(os.pathsep)[0] == str(tmp_path.resolve())
     assert "_MEI123" not in env["LD_LIBRARY_PATH"]
