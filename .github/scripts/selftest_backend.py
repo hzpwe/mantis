@@ -84,7 +84,12 @@ try:
             blob = json.dumps(st) if code == 200 else ""
             if '"tor_ready": true' in blob or '"bootstrap_pct": 100' in blob:
                 break
-        code, res = api("/api/privacy/test-tor", {})
+        # the first circuit can be slow or the check site busy: that is the network, not the build
+        for _ in range(6):
+            code, res = api("/api/privacy/test-tor", {})
+            if code == 200 and res.get("is_tor"):
+                break
+            time.sleep(10)
         check("bundled Tor connects", code == 200 and bool(res.get("ok")) and bool(res.get("is_tor")), str(res if code != 200 else {k: res.get(k) for k in ("ok", "is_tor", "rtt_ms", "error")})[:200] + " " + str({k: st.get(k) for k in ("tor_mode", "bootstrap_pct", "last_error")} if isinstance(st, dict) else st)[:200])
 finally:
     try:
