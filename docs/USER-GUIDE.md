@@ -18,7 +18,7 @@ Welcome to **MANTIS** — your private, encrypted drive backed by Solana and Arw
 
 ### Earlier in v0.4.5
 
-- **Zcash works after `pipx` / `pip` install:** the native `mantis-pq` helper needed for Zcash × StealthKEM is now bundled with the `pipx` and `pip` installs on **Linux x86_64** and **Windows x86_64**. On macOS, build the helper with `cd pq-helper && cargo build --release`.
+- **Zcash works after `pipx` / `pip` install:** the native `mantis-pq` helper needed for Zcash × StealthKEM is now bundled with the `pipx` and `pip` installs on **Linux x86_64** and **Windows x86_64**. macOS followed in v0.4.7.
 - **ROTATE survives a restart:** after pressing **ROTATE**, MANTIS remembers the current key generation across restarts, and when opening a file it also tries earlier generations, so files sent before and after ROTATE both open. Only the generation number is stored, never keys.
 - **Comparison removed:** the comparison section was removed from the README, user guide, app and website.
 - Includes the **v0.4.4** per-network Custom RPC split.
@@ -33,14 +33,7 @@ Welcome to **MANTIS** — your private, encrypted drive backed by Solana and Arw
 
 - **Two-machine Zcash × StealthKEM transfer:** Every minted 1,584-byte ghost address now has a **COPY** button (`skem1_...`), and the **Create & Seal Envelope** panel includes a **Recipient Ghost Address** field so Machine B can seal a `.skem` envelope directly to Machine A's ghost address. Your Root Viewing Key is derived deterministically from your vault key, so envelopes still unseal after restarting MANTIS.
 - **Single Windows system tray icon:** Fixed the duplicate tray icon when running the native Tauri desktop app.
-- **Windows SmartScreen & Smart App Control guide:** Added clear verification and troubleshooting steps below for unsigned open-source builds.
-
-### Windows SmartScreen & Smart App Control
-
-Because MANTIS is an open-source release compiled by GitHub Actions without a paid EV code-signing certificate (and bundles the official Tor Expert Bundle), Windows may warn on first launch:
-
-- **Windows SmartScreen:** Verify the SHA-256 hash against `SHA256SUMS.txt`, then click **More info → Run anyway**.
-- **Windows 11 Smart App Control:** Smart App Control blocks all unsigned open-source apps without an exception button. Either run MANTIS from source (`pip install git+https://github.com/hzpwe/mantis.git && mantis`), or turn off Smart App Control under **Windows Security → App & browser control → Smart App Control settings** (regular Windows Defender continues protecting your PC).
+- **Windows SmartScreen & Smart App Control guide:** Added clear verification and troubleshooting steps for unsigned open-source builds.
 
 ### Earlier in v0.4.1
 
@@ -50,11 +43,12 @@ Because MANTIS is an open-source release compiled by GitHub Actions without a pa
 - **Zcash × StealthKEM:** official Zcash logo, a 3-step guide, real file picker, `.skem` seal / download / unseal, and Zashi / Zingo link copy.
 - **Header icons:** Tor (onion), Zcash and Shield with hover glow.
 - **8 themes**, including the new **Zcash Gold**.
-- **Installers for Windows, macOS and Linux:** `.exe` / `.msi`, `.dmg`, `.AppImage` / `.deb`. The app is not signed by Apple, so the first time macOS blocks it: open **System Settings → Privacy & Security** and press **Open Anyway**. On Linux, run `chmod +x` on the AppImage first.
 
 ---
 
-## 1. Windows SmartScreen Warning ("Windows protected your PC")
+## 1. First Launch on Windows, macOS and Linux
+
+### Windows: "Windows protected your PC"
 
 When you run `MANTIS_0.4.7_x64-setup.exe` for the first time, Windows may show a blue popup saying **"Windows protected your PC"**.
 
@@ -65,6 +59,21 @@ When you run `MANTIS_0.4.7_x64-setup.exe` for the first time, Windows may show a
 2. Double-click `MANTIS_0.4.7_x64-setup.exe`.
 3. On the blue **"Windows protected your PC"** window, click **"More info"** (the underlined link under the warning text).
 4. A new button appears at the bottom — click **"Run anyway"** to launch the MANTIS installer.
+
+**Windows 11 Smart App Control** blocks all unsigned open-source apps without an exception button. Either run MANTIS from source (`pip install git+https://github.com/hzpwe/mantis.git && mantis`), or turn off Smart App Control under **Windows Security → App & browser control → Smart App Control settings**. Windows only lets you turn it back on by reinstalling Windows; regular Windows Defender keeps working.
+
+### macOS: "Apple could not verify MANTIS"
+
+1. Pick the right file: `MANTIS_0.4.7_aarch64.dmg` for Apple silicon (M1 and newer), `MANTIS_0.4.7_x64.dmg` for Intel. macOS 11 or newer.
+2. Open the `.dmg` and drag **MANTIS** to **Applications**.
+3. Open MANTIS once. macOS blocks it, because the app is not signed by Apple.
+4. Open **System Settings → Privacy & Security**, scroll down and press **Open Anyway**.
+
+### Linux
+
+- **Ubuntu / Debian:** `sudo apt install ./MANTIS_0.4.7_amd64.deb`
+- **AppImage:** `chmod +x MANTIS_0.4.7_amd64.AppImage`, then run it.
+- **Portable:** extract `MANTIS_0.4.7_linux_x64.tar.gz` and run `./launch-mantis.sh`.
 
 ---
 
@@ -81,12 +90,12 @@ Get-FileHash "$env:USERPROFILE\Downloads\MANTIS_0.4.7_x64-setup.exe" -Algorithm 
 
 **macOS (Terminal):**
 ```bash
-shasum -a 256 ~/Downloads/MANTIS_0.4.7_x64-setup.exe
+shasum -a 256 ~/Downloads/MANTIS_0.4.7_aarch64.dmg
 ```
 
 **Linux (Terminal):**
 ```bash
-sha256sum ~/Downloads/MANTIS_0.4.7_x64-setup.exe
+sha256sum ~/Downloads/MANTIS_0.4.7_amd64.deb
 ```
 
 Compare the 64-character hex string printed by your computer with the matching line in `SHA256SUMS.txt`. They must match character for character (uppercase and lowercase letters are equivalent). If they do not match, delete the file and download it again from the official release.
@@ -109,7 +118,7 @@ Your **master password** only locks your local vault file on this PC. Your actua
 
 ---
 
-## 4. StealthKEM × Zcash Payment Envelopes (v0.4)
+## 4. StealthKEM × Zcash Payment Envelopes
 
 After you unlock the vault, click **ZCASH · STEALTH** on the top bar. MANTIS loads a viewing key in RAM (never shown in full, never logged) and can mint unlimited unlinkable 1,584-byte StealthKEM addresses from that one key. Follow the three steps: attach an optional file, paste an optional Zcash `u1` or `t1` address, then seal and download a `.skem` envelope. The QR code is generated locally from the `zcash:` URI. **Run Trial Scan** asks the native Rust `pq-helper` to try every inbox packet and reports real scan latency. **OPEN IN ZASHI / ZINGO** copies the ZIP-321 payment link so you can scan the QR with Zashi or paste it into Zingo. Use **UNSEAL .SKEM ENVELOPE** to decrypt a received `.skem` file and save the original attachment. Click **SHIELD v0.4** to review the anonymity pack and its privacy settings.
 

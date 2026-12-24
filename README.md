@@ -4,7 +4,6 @@
   <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.7"><img src="https://img.shields.io/badge/STATUS-EARLY_PUBLIC_BETA-D4A843?style=for-the-badge&labelColor=1B1F1B" alt="Status: Early Public Beta"></a>
   <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.7"><img src="https://img.shields.io/badge/RELEASE-v0.4.7-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="Release v0.4.7"></a>
   <a href="https://github.com/hzpwe/mantis/actions"><img src="https://img.shields.io/badge/TESTS-152_PASSING-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="152 Passing Tests"></a>
-  <a href="#security"><img src="https://img.shields.io/badge/TOKEN-NONE-2C3528?style=for-the-badge&labelColor=1B1F1B" alt="No Official Token"></a>
   <a href="https://github.com/hzpwe/mantis/issues"><img src="https://img.shields.io/badge/BUGS_%26_FEEDBACK-GITHUB_ISSUES-30363D?style=for-the-badge&labelColor=1B1F1B" alt="Report Bugs on GitHub Issues"></a>
   <a href="https://x.com/hzpwe_"><img src="https://img.shields.io/badge/X-@HZPWE__-30363D?style=for-the-badge&labelColor=1B1F1B" alt="X @hzpwe_"></a>
 </p>
@@ -16,8 +15,6 @@
 <p align="center"><b>Status: Early Public Beta (v0.4.7 — Working Preview)</b> — first public stage under active development. Core features work today (152 automated tests: 146 Python + 6 Rust), but expect rough edges and do not rely on it as your only backup for irreplaceable files yet. Not yet audited by a third-party security firm.</p>
 
 <p align="center"><b>Found a bug, glitch, or have an idea?</b> Open a <a href="https://github.com/hzpwe/mantis/issues"><b>GitHub Issue</b></a> or message <a href="https://x.com/hzpwe_"><b>@hzpwe_ on X</b></a>.</p>
-
-<p align="center"><b>⚠ No official token.</b> MANTIS has no coin, no token and no airdrop. Anything claiming otherwise is a scam.</p>
 
 ---
 
@@ -55,7 +52,7 @@ MANTIS starts locally on `127.0.0.1` (protected by a random 256-bit session toke
 
 ### Option 2 — Build Your Own Native Windows App from Source
 
-Every line is in this repo. Requires Windows and [Python 3.11+](https://www.python.org/):
+Every line is in this repo. Requires Windows and [Python 3.12+](https://www.python.org/):
 
 ```bat
 git clone https://github.com/hzpwe/mantis.git
@@ -143,13 +140,13 @@ flowchart LR
 | **Drive letter (optional)** | Advanced users can mount the drive as `M:\` through WinFsp + `mfusepy` with the CLI: `python mantis/mantis_cli.py mount`. |
 | **Resilience** | MANTIS-TUN multi-RPC failover with parallel node probing, direct `[ DEVNET | MAINNET ]` switcher with Mainnet confirmation guard, zero-trace lock and wipe. |
 
-## StealthKEM × Zcash (v0.4.3)
+## StealthKEM × Zcash
 
-MANTIS v0.4 adds **StealthKEM**, a Diversified ML-KEM-1024 viewing-key scheme from Anthropic note `000012-pq-zcash`. One 32-byte viewing key mints unlimited unlinkable **1,584-byte** addresses. A sender can attach a real file (up to 25 MB), optionally add a Zcash **ZIP-321** payment URI (`zcash:<u1 or t1 address>?amount=...`), and seal both inside a post-quantum `.skem` envelope. The recipient unseals the `.skem` file locally, verifies the ML-KEM-1024 decapsulation and AES-256-GCM tag, and saves the original attachment.
+**StealthKEM** is a Diversified ML-KEM-1024 viewing-key scheme. It follows the public research note [`000012-pq-zcash`](https://github.com/anthropics/crypto-notes/tree/main/notes/000012-pq-zcash) from Anthropic's crypto-notes; MANTIS is an independent project and is not affiliated with Anthropic or Zcash. One 32-byte viewing key mints unlimited unlinkable **1,584-byte** addresses. A sender can attach a real file (up to 25 MB), optionally add a Zcash **ZIP-321** payment URI (`zcash:<u1 or t1 address>?amount=...`), and seal both inside a post-quantum `.skem` envelope. The recipient unseals the `.skem` file locally, verifies the ML-KEM-1024 decapsulation and AES-256-GCM tag, and saves the original attachment.
 
 Open **ZCASH · STEALTH** on the deck for the centered Zcash × StealthKEM panel, or **SHIELD v0.4** / **Privacy Shield → Configure** for the Privacy Shield settings. The `pipx` / `pip` install includes the native helper for Linux x86_64, Windows x86_64 and macOS; on other systems build it with `cd pq-helper && cargo build --release`. Viewing keys stay in RAM and are never written to logs.
 
-**New in v0.4.3:** a redesigned 3-tab hardware modal — `SEND FILE` (attach a file, optional collapsed ZEC ZIP-321 QR toggle), `OPEN .SKEM` (unseal) and `MY ADDRESS` (your `skem1_...` address with copy) — with all technical controls tucked under `⚙ ADVANCED`. One click on `SEAL & SAVE .SKEM FILE` saves the envelope straight to `Downloads` and offers `COPY FILE (CTRL+V IN TELEGRAM)`, `OPEN IN FOLDER` and **`SEND VIA SOLANA`**. Sent envelopes travel over the encrypted Share pipeline (SPL Memo) and land in the recipient's `SHARED / INCOMING` tab with a gold **`ZCASH · SKEM`** badge and a 1-click **`UNSEAL`**. Offline `.skem` files keep working exactly as before.
+The panel has three tabs: `SEND FILE` (attach a file, optional collapsed ZEC ZIP-321 QR toggle), `OPEN .SKEM` (unseal) and `MY ADDRESS` (your `skem1_...` address with copy). All technical controls sit under `⚙ ADVANCED`. One click on `SEAL & SAVE .SKEM FILE` saves the envelope straight to `Downloads` and offers `COPY FILE (CTRL+V IN TELEGRAM)`, `OPEN IN FOLDER` and **`SEND VIA SOLANA`**. Sent envelopes travel over the encrypted Share pipeline (SPL Memo) and land in the recipient's `SHARED / INCOMING` tab with a gold **`ZCASH · SKEM`** badge and a 1-click **`UNSEAL`**. Offline `.skem` files work without any network.
 
 ## Security Tab & Privacy Shield (since v0.3.0)
 
@@ -157,7 +154,7 @@ Open the **SECURITY** tab (or click the **TOR** pill / **Privacy Shield → Conf
 
 | Feature | What it does |
 |---|---|
-| **Anonymous Mode (Tor)** | One click starts the bundled official **Tor Expert Bundle 16.0.4** (Windows release builds) or connects to a local Tor / Tor Browser (`9050`/`9150`). All Solana RPC, Arweave/Irys and price lookups go through `socks5h://` (remote DNS). Fail-closed: if Tor is not at 100%, requests are blocked instead of leaking. |
+| **Anonymous Mode (Tor)** | One click starts the official **Tor Expert Bundle 16.0.4** that ships inside every release app (Windows, macOS, Linux), or connects to a local Tor / Tor Browser (`9050`/`9150`). All Solana RPC, Arweave/Irys and price lookups go through `socks5h://` (remote DNS). Fail-closed: if Tor is not at 100%, requests are blocked instead of leaking. |
 | **One-Time Upload Wallets** | Each upload uses a fresh RAM-only keypair that is zeroed right after use. Devnet funds it automatically. On Mainnet, a Solana Pay QR modal shows one address and one amount; that single deposit covers the upload and the manifest commit. |
 | **HD Stealth Manifest Chain** | With one-time wallets on, each manifest update is committed from a new address derived from your 12-word seed. Restoring from the 12 words walks the chain and recovers everything, with no server. |
 | **File-Size Padding** | Pads files to 64 KiB–256 MiB buckets so on-chain size reveals little. v0.2.0 files still open. |
@@ -187,13 +184,23 @@ copy /Y target\release\mantis-pq.exe ..\mantis\bin\mantis-pq.exe
 
 ### CI
 
-[`.github/workflows/build-tauri-windows.yml`](.github/workflows/build-tauri-windows.yml) runs on GitHub Actions. It runs the full pytest suite, builds `pq-helper` from source, builds the backend, downloads and SHA-256-verifies the official Tor Expert Bundle into `src-tauri/resources/tor/`, and produces the Tauri NSIS/MSI installers with SHA-256 checksums. Version tags (`v*`) attach the installers to a GitHub Release automatically.
+Everything on the release page is built by GitHub Actions from this repo:
+
+- [`build-tauri-windows.yml`](.github/workflows/build-tauri-windows.yml) and [`build-macos-linux.yml`](.github/workflows/build-macos-linux.yml) run the full pytest suite, build `pq-helper` and the backend from source, download and SHA-256-verify the official Tor Expert Bundle, build the installers, install them, open the app and test it. Version tags (`v*`) attach the files and `SHA256SUMS.txt` to the release.
+- [`test-release.yml`](.github/workflows/test-release.yml) downloads the published files on Windows, macOS (Apple silicon and Intel) and Linux and uses every feature: upload, download, sharing, Time Machine, StealthKEM, one-time wallets, recovery from 12 words and from 3 of 5 shards, duress password and wipe. It runs against a local Solana runtime and an Arweave stand-in.
 
 ## Tests
 
 ```bash
 pip install -e ".[dev]"
 pytest -q
+```
+
+Every feature of a built app, on a local Solana runtime:
+
+```bash
+pip install solders cryptography pillow
+python tests/e2e/full_run.py <path to mantis-backend>
 ```
 
 ## First launch
@@ -219,5 +226,3 @@ MANTIS is free and open source. Optional donations on Solana:
 ## License
 
 MIT (see [LICENSE](LICENSE)). Bundled fonts are licensed under SIL OFL 1.1 (`assets/fonts/OFL-FONTS-LICENSE.txt`). `jsQR` is licensed under Apache-2.0 (`assets/jsQR-LICENSE.txt`).
-
-**No official token.**

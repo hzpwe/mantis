@@ -1,4 +1,5 @@
 //! Diversified ML-KEM-1024 (StealthKEM) from Anthropic note 000012-pq-zcash.
+//! https://github.com/anthropics/crypto-notes/tree/main/notes/000012-pq-zcash
 //!
 //! Byte-for-byte port of `scheme.txt` / `reference.py`:
 //! addresses `d (16) || g (32) || b (1,536)` = 1,584 B,

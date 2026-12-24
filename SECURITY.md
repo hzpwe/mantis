@@ -1,6 +1,6 @@
 # Security Policy — MANTIS v0.4.7
 
-> **Status: Experimental / Open-Source Beta.** Internally audited and tested (110+ automated tests). **Not yet audited by a third-party security firm.** Do not store anything whose loss or exposure would be catastrophic.
+> **Status: Experimental / Open-Source Beta.** Internally reviewed and tested (152 automated tests, plus a full feature run of every release on Windows, macOS and Linux). **Not yet audited by a third-party security firm.** Do not store anything whose loss or exposure would be catastrophic.
 
 ## Reporting a vulnerability
 
@@ -36,4 +36,3 @@ Do not open public issues for security bugs. Never send seed phrases, passwords 
 ## Notes
 
 - Recovery seed/shards are never logged or written by the app.
-- No official token exists. Anyone selling a "MANTIS token" is a scam.
