@@ -1,0 +1,62 @@
+name: Test a published release (every feature, every OS)
+
+# Downloads the files people download, checks their hashes, installs them and runs
+# tests/e2e/full_run.py: a real Solana runtime and an Arweave stand-in on the same machine.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to test
+        default: v0.4.7
+
+permissions:
+  contents: read
+
+jobs:
+  full-run:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, file: x64-setup.exe }
+          - { os: macos-15, file: aarch64.dmg }
+          - { os: macos-15-intel, file: x64.dmg }
+          - { os: ubuntu-22.04, file: amd64.deb }
+          - { os: ubuntu-22.04, file: linux_x64.tar.gz }
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.file }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install solders cryptography pillow
+      - name: Download and check the hash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir rel && cd rel
+          f="MANTIS_${TAG#v}_${{ matrix.file }}"
+          for n in "$f" SHA256SUMS.txt; do curl -fsSLO --retry 5 "https://github.com/${{ github.repository }}/releases/download/$TAG/$n"; done
+          python - "$f" <<'PY'
+          import hashlib, sys
+          want = {l.split()[1].lstrip("*"): l.split()[0] for l in open("SHA256SUMS.txt")}
+          got = hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest()
+          print(sys.argv[1], got); assert want[sys.argv[1]] == got
+          PY
+      - name: Install
+        run: |
+          f=$(ls rel/MANTIS_*)
+          case "$f" in
+            *.exe) powershell -Command "Start-Process -FilePath '$f' -ArgumentList '/S' -Wait"; exe="$(cygpath -u "$LOCALAPPDATA")/MANTIS/mantis-backend.exe"; [ -f "$exe" ] || exe="$(find "$(cygpath -u "$LOCALAPPDATA")" "/c/Program Files" -name mantis-backend.exe 2>/dev/null | head -1)" ;;
+            *.dmg) mkdir -p /tmp/dmg; hdiutil attach -nobrowse -mountpoint /tmp/dmg "$f"; cp -R /tmp/dmg/MANTIS.app /Applications/; hdiutil detach /tmp/dmg; exe=/Applications/MANTIS.app/Contents/MacOS/mantis-backend ;;
+            *.deb) sudo apt-get update -qq; sudo apt-get install -y -qq "./$f" >/dev/null; exe=/usr/bin/mantis-backend ;;
+            *.tar.gz) mkdir /tmp/portable; tar xzf "$f" -C /tmp/portable --strip-components 1; exe=/tmp/portable/launch-mantis.sh ;;
+          esac
+          test -f "$exe"; echo "EXE=$exe" >> "$GITHUB_ENV"
+      - name: Use every feature
+        run: python tests/e2e/full_run.py "$(if command -v cygpath >/dev/null; then cygpath -w "$EXE"; else echo "$EXE"; fi)"
