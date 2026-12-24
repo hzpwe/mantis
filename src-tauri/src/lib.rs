@@ -240,7 +240,8 @@ fn spawn_backend(port: u16, api_token: &str, resource_dir: Option<&std::path::Pa
         let mut cmd = Command::new(&prog);
         cmd.args(&args)
             .env("MANTIS_API_TOKEN", api_token)
-            .env("MANTIS_TAURI", "1");
+            .env("MANTIS_TAURI", "1")
+            .env("MANTIS_PARENT_PID", std::process::id().to_string());
         if let Some(ref tor_bin) = bundled_tor {
             cmd.env("MANTIS_TOR_BIN", tor_bin);
         }

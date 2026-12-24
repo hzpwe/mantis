@@ -150,6 +150,29 @@ def create_tray_icon(url: str, stop_event: threading.Event, webview_window=None)
     )
 
 
+def _watch_parent(panel, parent_pid: int, poll_s: float = 2.0) -> None:
+    """Lock the vault and exit when the app window process is gone (crash or force quit).
+
+    Without this the hidden backend would stay alive on macOS and Linux with the vault still unlocked.
+    """
+    import time
+
+    while True:
+        time.sleep(poll_s)
+        try:
+            os.kill(parent_pid, 0)
+        except ProcessLookupError:
+            break
+        except OSError:
+            continue
+    for step in (panel.lock_vault, panel.privacy.shutdown, panel.stop):
+        try:
+            step()
+        except Exception:
+            pass
+    os._exit(0)
+
+
 def _run_app() -> int:
     ap = argparse.ArgumentParser(description="MANTIS desktop app + tray")
     ap.add_argument("--network", choices=["devnet", "mainnet"], default=None)
@@ -183,6 +206,10 @@ def _run_app() -> int:
         panel.port = 0
         url = panel.start()
     _log(f"[mantis] {network} · panel at {url}")
+    parent_pid = os.environ.get("MANTIS_PARENT_PID", "")
+    # os.kill(pid, 0) only probes on macOS/Linux; on Windows it would end the process
+    if os.name == "posix" and parent_pid.isdigit() and int(parent_pid) > 1:
+        threading.Thread(target=_watch_parent, args=(panel, int(parent_pid)), daemon=True).start()
 
     skip_tray = bool(args.no_tray) or os.environ.get("MANTIS_TAURI") == "1"
     stop = threading.Event()

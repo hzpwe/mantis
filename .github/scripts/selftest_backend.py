@@ -92,6 +92,9 @@ finally:
     if os.name == "nt":
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
     else:
-        os.killpg(proc.pid, 15)
+        try:
+            os.killpg(proc.pid, 15)
+        except OSError:
+            pass  # already gone
 print("RESULT", "failed: " + ", ".join(failed) if failed else "all required checks passed")
 sys.exit(1 if failed else 0)

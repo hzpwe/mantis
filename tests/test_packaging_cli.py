@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
+import time
 import tomllib
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -54,3 +59,28 @@ def test_native_helper_folder_covers_macos(monkeypatch):
         helper = Path(pq_signer.__file__).resolve().parent / "bin" / folder / "mantis-pq"
         if helper.is_file():
             assert pq_signer._looks_native(helper, "darwin")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="macOS / Linux only")
+def test_backend_locks_and_exits_when_the_window_process_dies():
+    """Crash or force quit of the app window must not leave an unlocked vault running in the background."""
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]);"
+        "from mantis_desktop import _watch_parent;"
+        "import types; log = [];"
+        "p = types.SimpleNamespace(lock_vault=lambda: print('locked', flush=True),"
+        " privacy=types.SimpleNamespace(shutdown=lambda: None), stop=lambda: None);"
+        "_watch_parent(p, int(sys.argv[2]), 0.05)"
+    )
+    parent = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    child = subprocess.Popen([sys.executable, "-c", code, str(ROOT / "mantis"), str(parent.pid)], stdout=subprocess.PIPE, text=True)
+    try:
+        time.sleep(1.0)
+        assert child.poll() is None
+        parent.kill()
+        parent.wait()
+        out, _ = child.communicate(timeout=10)
+        assert child.returncode == 0 and "locked" in out
+    finally:
+        parent.kill()
+        child.kill()
