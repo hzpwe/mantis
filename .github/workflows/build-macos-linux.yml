@@ -181,7 +181,7 @@ jobs:
             for i in $(seq 1 15); do pgrep -f "MANTIS.app/Contents/MacOS" >/dev/null || { echo "$1: nothing keeps running"; return 0; }; sleep 1; done
             pgrep -fl "MANTIS.app/Contents/MacOS"; echo "$1: MANTIS is still running"; exit 1
           }
-          start; sleep 10
+          t0=$(date +%s); start; echo "Window ready after $(( $(date +%s) - t0 )) s"; sleep 6
           screencapture -x mantis-window.png && sips -Z 1100 -s format jpeg mantis-window.png --out mantis-window.jpg >/dev/null
           echo "SHOT-BEGIN"; base64 -b 4000 -i mantis-window.jpg; echo "SHOT-END"
           osascript -e 'tell application "MANTIS" to activate' -e 'delay 1' -e 'tell application "System Events" to keystroke "q" using command down'

@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from socketserver import TCPServer
 from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import parse_qs, quote, urlparse
@@ -305,6 +306,18 @@ def format_friendly_rpc_error(exc: Exception | str, network: str = "devnet") -> 
         return (f"{head or 'Transaction failed'}: RPC rejected the transaction. Check your balance and network, then retry.", False)
     first_line = raw.splitlines()[0] if raw else "Operation failed"
     return (first_line[:220], False)
+
+
+class _LocalHTTPServer(ThreadingHTTPServer):
+    """Local panel server that never looks up its own host name.
+
+    The standard server_bind() calls socket.getfqdn(). On macOS that lookup goes out over mDNS: it delays the
+    start by many seconds and makes the system ask to "find devices on local networks", which MANTIS never does.
+    """
+
+    def server_bind(self) -> None:
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 class MantisPanelServer:
@@ -2324,7 +2337,7 @@ class MantisPanelServer:
                 else:
                     self.send_error(404)
 
-        self._server = ThreadingHTTPServer((self.host, self.port), Handler)
+        self._server = _LocalHTTPServer((self.host, self.port), Handler)
         self.port = self._server.server_address[1]
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()

@@ -84,3 +84,21 @@ def test_backend_locks_and_exits_when_the_window_process_dies():
     finally:
         parent.kill()
         child.kill()
+
+
+def test_panel_server_starts_without_host_name_lookup(tmp_path, monkeypatch):
+    """A name lookup at start makes macOS ask for access to the local network."""
+    import socket
+
+    from mantis_panel_server import MantisPanelServer
+
+    def no_lookup(*_a, **_k):
+        raise AssertionError("host name lookup")
+
+    monkeypatch.setattr(socket, "getfqdn", no_lookup)
+    monkeypatch.setattr(socket, "gethostbyaddr", no_lookup)
+    panel = MantisPanelServer(drive=None, host="127.0.0.1", port=0, data_dir=tmp_path)
+    try:
+        assert panel.start().startswith("http://127.0.0.1:")
+    finally:
+        panel.stop()

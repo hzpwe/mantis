@@ -402,7 +402,7 @@ pub fn run() {
             // Wait for local backend to become healthy, then navigate main WebView
             let handle = app.handle().clone();
             thread::spawn(move || {
-                let deadline = Instant::now() + Duration::from_secs(20);
+                let deadline = Instant::now() + Duration::from_secs(60);
                 while Instant::now() < deadline {
                     if is_backend_ready(port, &token_for_ready) {
                         break;

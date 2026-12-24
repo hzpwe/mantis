@@ -97,7 +97,8 @@ exe = EXE(
     upx=False,
     upx_exclude=[],
     runtime_tmpdir=None,
-    console=False,
+    # On macOS a windowed build shows a second icon in the Dock next to the real app
+    console=sys.platform == "darwin",
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
