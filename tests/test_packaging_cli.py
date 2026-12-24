@@ -43,3 +43,14 @@ def test_source_launchers_exist_and_readme_highlights_source_install():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "pipx install git+https://github.com/hzpwe/mantis.git && mantis" in readme
     assert "run-windows.bat" in readme and "./run.sh" in readme
+
+
+def test_native_helper_folder_covers_macos(monkeypatch):
+    import pq_signer
+
+    for machine, folder in (("arm64", "macos-arm64"), ("x86_64", "macos-x86_64")):
+        monkeypatch.setattr(pq_signer, "_machine_arch", lambda m=machine: m)
+        assert pq_signer.bundled_pq_dir_name("darwin") == folder
+        helper = Path(pq_signer.__file__).resolve().parent / "bin" / folder / "mantis-pq"
+        if helper.is_file():
+            assert pq_signer._looks_native(helper, "darwin")

@@ -55,6 +55,26 @@ def find_tor_binary(platform: Optional[str] = None) -> Optional[Path]:
     return None
 
 
+def _bundled_tor_env(tor_bin: Path) -> dict[str, str]:
+    """Environment for the bundled Linux Tor: its own libevent/OpenSSL sit next to the binary.
+
+    The PyInstaller backend puts its unpacked folder first in LD_LIBRARY_PATH, so without this Tor either
+    does not find libevent or loads the wrong OpenSSL. A system Tor (no libraries next to it) gets the
+    original search path back.
+    """
+    env = dict(os.environ)
+    original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original is not None:
+        env["LD_LIBRARY_PATH"] = original
+    elif getattr(sys, "frozen", False):
+        env.pop("LD_LIBRARY_PATH", None)
+    tor_dir = Path(tor_bin).resolve().parent
+    if any(tor_dir.glob("libevent*.so*")):
+        rest = env.get("LD_LIBRARY_PATH", "")
+        env["LD_LIBRARY_PATH"] = str(tor_dir) + (os.pathsep + rest if rest else "")
+    return env
+
+
 def _pick_free_local_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
@@ -153,6 +173,8 @@ class TorManager:
             }
             if sys.platform == "win32":
                 kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            elif sys.platform.startswith("linux"):
+                kwargs["env"] = _bundled_tor_env(tor_bin)
 
             try:
                 proc = subprocess.Popen(cmd, **kwargs)

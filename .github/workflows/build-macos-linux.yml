@@ -22,7 +22,7 @@ jobs:
             sidecar_name: mantis-backend-x86_64-unknown-linux-gnu
             tor_bundle: tor-expert-bundle-linux-x86_64-16.0.4.tar.gz
             tor_sha256: a5ac5838df392c793e98170ff86b4de01d85e9ac11a6471e5c8b6b60c83fc6c7
-          - os: macos-latest
+          - os: macos-15
             artifact: MANTIS-tauri-macos-arm64
             rust_target: aarch64-apple-darwin
             pq_name: mantis-pq
@@ -158,7 +158,7 @@ jobs:
           hdiutil detach /tmp/mantis-dmg
           codesign --verify --deep --verbose=2 /Applications/MANTIS.app
           find /Applications/MANTIS.app -type f -perm +111 | head -20
-          lipo -archs /Applications/MANTIS.app/Contents/MacOS/*
+          for f in /Applications/MANTIS.app/Contents/MacOS/*; do echo "$(basename "$f"): $(lipo -archs "$f")"; done
           python .github/scripts/selftest_backend.py \
             /Applications/MANTIS.app/Contents/MacOS/mantis-backend \
             /Applications/MANTIS.app/Contents/Resources/resources/tor/tor

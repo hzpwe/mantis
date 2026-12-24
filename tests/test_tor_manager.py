@@ -114,3 +114,18 @@ def test_tor_manager_bootstrap_parsing_fail_closed_and_cleanup(tmp_path: Path, m
     assert fake_proc.terminated is True
     assert tm.mode == "stopped"
     assert not data_dir.exists()
+
+
+def test_bundled_linux_tor_finds_its_own_libraries(tmp_path, monkeypatch):
+    """Tor must load the libevent/OpenSSL shipped next to it, not the ones unpacked by PyInstaller."""
+    from tor_manager import _bundled_tor_env
+
+    tor = tmp_path / "tor"
+    tor.write_bytes(b"")
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/_MEI123")
+    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/opt/user")
+    assert _bundled_tor_env(tor)["LD_LIBRARY_PATH"] == "/opt/user"
+    (tmp_path / "libevent-2.1.so.7").write_bytes(b"")
+    env = _bundled_tor_env(tor)
+    assert env["LD_LIBRARY_PATH"].split(":")[0] == str(tmp_path.resolve())
+    assert "_MEI123" not in env["LD_LIBRARY_PATH"]

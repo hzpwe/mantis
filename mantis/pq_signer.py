@@ -110,7 +110,7 @@ def pq_binary_missing_message() -> str:
     plat = sys.platform
     if bundled_pq_dir_name(plat) is None:
         return (
-            f"The native pq-helper (mantis-pq) is not bundled for this system ({plat}/{_machine_arch()}). "
+            f"The native pq-helper (mantis-pq) is not bundled for this system ({plat}/{_machine_arch()}), "
             "so Zcash / StealthKEM and post-quantum signing are unavailable here. "
             "Build the helper from a git clone: "
             "cd pq-helper && cargo build --release"

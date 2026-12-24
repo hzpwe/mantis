@@ -73,7 +73,7 @@ try:
         time.sleep(6)
         code, res = api("/api/download?name=selftest.txt", timeout=120, raw=True)
         check("download and decrypt", code == 200 and res == text, required=False)
-    if tor:
+    if tor and os.environ.get("SELFTEST_NO_NETWORK") != "1":
         api("/api/privacy/settings", {"tor_enabled": True})
         st = {}
         for _ in range(75):
@@ -83,7 +83,7 @@ try:
             if '"tor_ready": true' in blob or '"bootstrap_pct": 100' in blob:
                 break
         code, res = api("/api/privacy/test-tor", {})
-        check("bundled Tor connects", code == 200 and bool(res.get("ok")) and bool(res.get("is_tor")), str(res if code != 200 else {k: res.get(k) for k in ("ok", "is_tor", "rtt_ms", "error")})[:200])
+        check("bundled Tor connects", code == 200 and bool(res.get("ok")) and bool(res.get("is_tor")), str(res if code != 200 else {k: res.get(k) for k in ("ok", "is_tor", "rtt_ms", "error")})[:200] + " " + str({k: st.get(k) for k in ("tor_mode", "bootstrap_pct", "last_error")} if isinstance(st, dict) else st)[:200])
 finally:
     try:
         api("/api/wipe-on-exit", {}, 10)
