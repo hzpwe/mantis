@@ -1,45 +1,13 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<!doctype html>
+<html lang="en" class="solid">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MANTIS · Legal</title>
-<meta name="description" content="MANTIS: an encrypted personal drive backed by Solana and Arweave. No servers. No accounts. Only your key opens it.">
-<link rel="icon" href="assets/favicon.png">
-<style>
-@font-face{font-family:Outfit;src:url(assets/fonts/outfit-400.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Outfit;src:url(assets/fonts/outfit-600.woff2) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:Outfit;src:url(assets/fonts/outfit-700.woff2) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:JBM;src:url(assets/fonts/jetbrains-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:JBM;src:url(assets/fonts/jetbrains-mono-600.woff2) format("woff2");font-weight:600;font-display:swap}
-:root{color-scheme:dark;--bg:#050605;--bg2:#0b0d0a;--line:rgba(165,193,132,.18);--ink:#eef2e4;--dim:#93a08a;--olive:#7a9b57;--hi:#a5c184;--glow:#e0b04f;--mono:JBM,ui-monospace,Consolas,monospace;--sans:Outfit,system-ui,sans-serif}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:clip}
-a{color:inherit}code,pre,.mono{font-family:var(--mono)}code{overflow-wrap:anywhere}pre{overflow-x:auto}
-.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
-h2{font:600 clamp(30px,4.4vw,48px)/1.05 var(--mono);margin:0 0 18px;letter-spacing:-.02em}
-h2::before{content:"> ";color:var(--olive)}
-.lede{color:var(--dim);max-width:62ch;margin:0 0 40px}
-.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border-radius:2px;border:1px solid var(--hi);background:rgba(5,6,5,.75);color:var(--ink);text-decoration:none;font:600 15px var(--mono);cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
-.btn:hover{border-color:var(--hi);transform:translateY(-1px)}.btn.go{background:var(--hi);color:#050605}.btn.go:hover{background:#c3dca6}
-:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-<style>
-.lg{max-width:860px;margin:0 auto;padding:40px clamp(16px,4vw,40px) 80px}
-.lg h1{font:600 clamp(28px,4vw,40px)/1.15 var(--mono);margin:0 0 14px}
-.lg h2{font-size:clamp(22px,3vw,30px);margin:34px 0 12px}
-.lg p,.lg li{color:#c9ccc2}.lg b{color:var(--ink)}.lg code{color:var(--hi)}.lg i{color:var(--dim)}
-.lg hr{border:0;border-top:1px solid var(--line);margin:30px 0}
-.top{display:flex;align-items:center;justify-content:space-between;min-height:64px;border-bottom:1px solid var(--line)}
-.top a{text-decoration:none;font:600 14px var(--mono);color:var(--dim)}.top a:hover{color:var(--ink)}
-.brand{display:flex;align-items:center;gap:10px;font:700 18px var(--sans)!important;letter-spacing:.14em;color:var(--ink)!important}.brand img{width:28px}
-</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MANTIS: privacy, terms and export notice</title><meta name="description" content="Privacy policy, terms of service and export notice for MANTIS."><meta name="theme-color" content="#050604">
+<link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-<div class="wrap top"><a class="brand" href="./"><img src="assets/mascot.webp" alt="">MANTIS</a><a href="./">&larr; back to site</a></div>
-<main class="lg">
+<header><a class="logo" href="./"><img src="assets/favicon.png" alt="" width="30" height="30"><b>MANTIS</b></a><nav><a href="./#eight">How it works</a><a href="./#functions">Functions</a><a href="docs.html">Docs</a><a href="https://github.com/hzpwe/mantis">GitHub</a></nav><a class="btn small" href="./#download">Download</a></header>
+<div class="doc">
 <h1>MANTIS Legal Notice (Privacy Policy, Terms of Service &amp; Export Control)</h1>
 <p><i>Last updated: December 24, 2026</i></p>
 <p><i>Applies to the MANTIS desktop application, CLI, source repository (<code>hzpwe/mantis</code>), and website (<code>mantis-drive.vercel.app</code>).</i></p>
@@ -68,7 +36,8 @@ h2::before{content:"> ";color:var(--olive)}
 <li>Under U.S. Export Administration Regulations (EAR), cryptographic software may fall under <b>ECCN 5D002</b>; publicly available open-source encryption source code and corresponding object code are generally eligible for the <b>TSU (Technology and Software — Unrestricted)</b> exception under 15 CFR § 742.15(b) / § 740.13(e), subject to applicable export control rules.</li>
 <li>Laws governing the import, export, possession, and use of strong encryption software vary by country. <b>You are solely responsible</b> for checking and complying with the encryption and export-control laws of your country before downloading, using, or redistributing MANTIS.</li>
 </ul>
-</main>
-<div class="wrap" style="border-top:1px solid var(--line);padding:28px clamp(16px,4vw,40px) 50px;font:13px var(--mono);color:var(--dim)">MIT license · open source · <a href="https://github.com/hzpwe/mantis/blob/main/docs/LEGAL.md">source of this page</a></div>
+
+
+</div>
 </body>
 </html>

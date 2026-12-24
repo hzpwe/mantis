@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" class="solid">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MANTIS docs</title><meta name="description" content="Install MANTIS, check your download, first launch, security and building from source."><meta name="theme-color" content="#050604">
+<link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header><a class="logo" href="./"><img src="assets/favicon.png" alt="" width="30" height="30"><b>MANTIS</b></a><nav><a href="./#eight">How it works</a><a href="./#functions">Functions</a><a href="docs.html">Docs</a><a href="https://github.com/hzpwe/mantis">GitHub</a></nav><a class="btn small" href="./#download">Download</a></header>
+<div class="doc">
+<h1>Docs</h1>
+<p class="toc"><a href="#install">Install</a><a href="#start">First launch</a><a href="#security">Security</a><a href="#build">Build from source</a><a href="https://github.com/hzpwe/mantis/blob/main/docs/USER-GUIDE.md">Full user guide</a></p>
+
+<h2 id="install">Install</h2>
+<p>Take the file for your system from the <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.7">v0.4.7 release</a>.</p>
+<table>
+<tr><th>System</th><th>File</th></tr>
+<tr><td>Windows 10 and 11</td><td><a href="https://github.com/hzpwe/mantis/releases/download/v0.4.7/MANTIS_0.4.7_x64-setup.exe">MANTIS_0.4.7_x64-setup.exe</a> or <a href="https://github.com/hzpwe/mantis/releases/download/v0.4.7/MANTIS_0.4.7_x64_en-US.msi">.msi</a></td></tr>
+<tr><td>Mac with Apple silicon</td><td><a href="https://github.com/hzpwe/mantis/releases/download/v0.4.7/MANTIS_0.4.7_aarch64.dmg">MANTIS_0.4.7_aarch64.dmg</a></td></tr>
+<tr><td>Mac with Intel</td><td><a href="https://github.com/hzpwe/mantis/releases/download/v0.4.7/MANTIS_0.4.7_x64.dmg">MANTIS_0.4.7_x64.dmg</a></td></tr>
+<tr><td>Ubuntu, Debian</td><td><a href="https://github.com/hzpwe/mantis/releases/download/v0.4.7/MANTIS_0.4.7_amd64.deb">MANTIS_0.4.7_amd64.deb</a></td></tr>
+<tr><td>Other Linux</td><td><a href="https://github.com/hzpwe/mantis/releases/download/v0.4.7/MANTIS_0.4.7_amd64.AppImage">.AppImage</a> or <a href="https://github.com/hzpwe/mantis/releases/download/v0.4.7/MANTIS_0.4.7_linux_x64.tar.gz">.tar.gz</a></td></tr>
+</table>
+<h3>Check the file first</h3>
+<p>The result must match the line for your file in <a href="https://github.com/hzpwe/mantis/releases/download/v0.4.7/SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
+<pre><code>Windows   certutil -hashfile MANTIS_0.4.7_x64-setup.exe SHA256
+Mac       shasum -a 256 MANTIS_0.4.7_aarch64.dmg
+Linux     sha256sum MANTIS_0.4.7_amd64.deb</code></pre>
+<h3>Windows says “Unknown publisher”</h3>
+<p>The installers are built by GitHub from the public code and are not signed by Microsoft yet. After the check above, press <b>More info</b>, then <b>Run anyway</b>.</p>
+<h3>macOS does not open it</h3>
+<p>The app is not signed by Apple yet. Open it once, then go to <b>System Settings, Privacy &amp; Security</b> and press <b>Open Anyway</b>.</p>
+<h3>Linux</h3>
+<p>For the AppImage, run <code>chmod +x</code> on the file first. For the portable version, unpack it and run <code>./launch-mantis.sh</code>.</p>
+
+<h2 id="start">First launch</h2>
+<ol>
+<li>Create a master password, at least 6 characters. A longer one is better.</li>
+<li>Write down your <b>12 words</b>. They are shown once.</li>
+<li>Optional: make the <b>3-of-5 QR cards</b> and keep them in different places.</li>
+<li>Press <b>Get Free SOL</b> for 1 test SOL on Devnet. If it is busy, copy your address to <a href="https://faucet.solana.com">faucet.solana.com</a> and refresh.</li>
+<li>Drop in a file, check the price and upload.</li>
+</ol>
+<p><b>Mainnet</b> spends real SOL and always asks first. Do not fund it from an exchange that knows your name if you want to stay unlinked. Devnet is a test network, its data can be reset.</p>
+
+<h2 id="security">Security</h2>
+<ul>
+<li>Files are encrypted on your computer. Solana and Arweave store only encrypted bytes, for good.</li>
+<li>Your keys sit in <code>~/.mantis/vault.enc.json</code>, locked with scrypt and AES-256-GCM.</li>
+<li>The file list carries a Falcon-512 signature, a post-quantum scheme.</li>
+<li>The app talks only to Solana, Irys and Arweave, and a price source. With Anonymous Mode, all of it goes through Tor.</li>
+<li>Lose the 12 words, the password and the cards, and the data is gone. Nobody can recover it.</li>
+<li>MANTIS cannot protect a computer that already has malware on it.</li>
+<li>There was <b>no third-party audit</b> yet. Do not make MANTIS your only backup.</li>
+</ul>
+<p>The full list of what it protects against, and what it does not, is in <a href="https://github.com/hzpwe/mantis/blob/main/SECURITY.md">SECURITY.md</a>. Found a hole? <a href="https://github.com/hzpwe/mantis/security/advisories/new">Report it privately</a>.</p>
+
+<h2 id="build">Build from source</h2>
+<p>Run it without an installer on Windows, macOS or Linux, with Python 3.10 or newer:</p>
+<pre><code>pipx install git+https://github.com/hzpwe/mantis.git
+mantis</code></pre>
+<p>Or from a copy of the repo:</p>
+<pre><code>git clone https://github.com/hzpwe/mantis.git
+cd mantis
+./run.sh              # macOS, Linux
+run-windows.bat       # Windows</code></pre>
+<p>Building the desktop app and running the tests is described in the <a href="https://github.com/hzpwe/mantis#readme">README</a>.</p>
+</div>
+</body>
+</html>

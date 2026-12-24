@@ -1,0 +1,32 @@
+// 11 x 11 pictures. g glow, b bone, a amber, o olive, k metal, v violet, r red, m moss
+const I = (s) => s.trim().split(/\s+/);
+export const ICON = {
+  lock: I('....bbb.... ...b...b... ..b.....b.. ..b.....b.. .ggggggggg. .ggggggggg. .gggg.gggg. .gggaaaggg. .gggg.gggg. .ggggggggg. ...........'),
+  words: I('........... bbb.bbb.bbb ........... bbb.aaa.bbb ........... bbb.bbb.bbb ........... aaa.bbb.bbb ........... ........... ...........'),
+  words12: I('bb.bb.bb.bb bb.bb.bb.bb ........... ........... bb.bb.aa.bb bb.bb.aa.bb ........... ........... aa.bb.bb.bb aa.bb.bb.bb ...........'),
+  cards: I('........... gg.gg.gg... gg.gg.gg... gg.gg.gg... gg.gg.gg... ....mm.mm.. ....mm.mm.. ....mm.mm.. ....mm.mm.. ........... ...........'),
+  photo: I('ggggggggggg g.........g g......aa.g g..b...aa.g g.bbb.....g gbbbbb.b..g gbbbbbbbb.g gbbbbbbbbbg ggggggggggg ........... ...........'),
+  size: I('ggg.....ggg g.........g g.........g ....bbb.... ....bab.... ....bbb.... ........... g.........g g.........g ggg.....ggg ...........'),
+  noise: I('bbbbb.g..g. bbbb.g.g..g bbbbb.gg.g. bbbb.g..g.g bbbbbg.g.g. bbbb.g.g.gg bbbbb..g.g. bbbb.gg..g. bbbbb.g.gg. bbbb.g.g..g bbbbb..g.g.'),
+  seal: I('...ggggg... ..g.....g.. .g...b...g. g...bbb...g g..bbabb..g g...bbb...g .g..b.b..g. ..g.....g.. ..aggggga.. ..aa...aa.. ..a.....a..'),
+  tor: I('...vvvvv... ..v.....v.. .v..vvv..v. v..v...v..v v.v..b..v.v v.v.bbb.v.v v.v..b..v.v v..v...v..v .v..vvv..v. ..v.....v.. ...vvvvv...'),
+  stop: I('........... g....a..... gg...a..r.r ggg..a...r. gggg.a..r.r ggggga..... gggg.a..r.r ggg..a...r. gg...a..r.r g....a..... ...........'),
+  match: I('.....a..... ....aa..... ....aaa.... ...aabaa... ...abbba... ....aba.... .....b..... .....b..... .....b..... .....b..... .....b.....'),
+  branch: I('g...g...g.. g...g...g.. ggg.g.ggg.. ..g.g.g.... ..ggggg.... ....g...... ....a...... ....a...... ....a...... ...aaa..... ...........'),
+  nodes: I('.......ggg. .......gbg. ..g....ggg. .g.g..g.... bb..gg..... bb......... bb..aa..... .a.a..a.... ..a....rrr. .......r.r. .......rrr.'),
+  store: I('...bbbbbbb. ..ooooooo.. .bbbbbbb... ........... .bbbbbbb... ..ooooooo.. ...bbbbbbb. ........... ...bbbbbbb. ..ooooooo.. .bbbbbbb...'),
+  price: I('...aaaaa... ..a.....a.. .a..bbb..a. a..b......a a..b......a a...bb....a a.....b...a a.....b...a .a.bbb...a. ..a.....a.. ...aaaaa...'),
+  time: I('...ggggg... ..g.....g.. .g...b...g. g....b....g g....b....g g....bbb..g g.........g g.........g .g.......g. ..g.....g.. ...ggggg...'),
+  share: I('........... ggg........ gbg.....aa. ggg....aaaa ..bbb..aaaa ....bbb.aa. ..bbb..aaaa ggg....aaaa gbg.....aa. ggg........ ...........'),
+  tree: I('....ggg.... ..ggggggg.. .ggbgggbgg. .ggggggggg. ggbggagggbg .ggggaggggg ..ggaaagg.. ....aa..... ....aa..... ....aa..... ...aaaa....'),
+  zcash: I('...aaaaa... ..a..b..a.. .a.bbbbb.a. a......b..a a.....b...a a....b....a a...b.....a a..b......a .a.bbbbb.a. ..a..b..a.. ...aaaaa...'),
+  eye: I('........... ...ggggg... ..g.....g.. .g..bbb..g. g..bbbbb..g g..bbabb..g g..bbbbb..g .g..bbb..g. ..g.....g.. ...ggggg... ...........'),
+  decoy: I('ggggg.aaaaa g...g.a...a g.b.g.a.b.a gbbbg.abbba g.b.g.a.b.a g...g.a...a g.b.g.a...a g.b.g.a.b.a g...g.a...a ggggg.aaaaa ...........'),
+  wipe: I('........... bbbb....... bbbbb..b... bbbb.b...b. bbbbb.b.... bbb.b....b. bbbb...b... bb.b.b..... b...b....b. bb.....b... ...........'),
+  search: I('..ggggg.... .g.....g... g..bbb..g.. g.......g.. g..bbbb.g.. g.......g.. .g.....g... ..ggggga... .......aa.. ........aa. .........aa'),
+  drive: I('........... bb...bb.... bbb.bbb..a. bbbbbbb.... b..b..b.... b.....b..a. b.....b.... ........... ggggggggggg g.......a.g ggggggggggg'),
+  themes: I('ooo.bbb.aaa ooo.bbb.aaa ooo.bbb.aaa ........... ggg.vvv.rrr ggg.vvv.rrr ggg.vvv.rrr ........... mmm.kkk.... mmm.kkk.... mmm.kkk....'),
+  key: I('..aaa...... .a...a..... a.....a.... a.....aaaaa a.....a..a. .a...a...a. ..aaa...... ........... ........... ........... ...........'),
+  wallet: I('........... aaaaaaaaaa. a........a. a........aa a.....bbbba a.....b..ba a.....bbbba a........aa a........a. aaaaaaaaaa. ...........'),
+};
+export const PALI = { b: 0, o: 1, k: 2, a: 3, g: 4, v: 5, m: 6, p: 7, r: 8 };

@@ -1,0 +1,12 @@
+{
+  "name": "mantis-website",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild main.js --bundle --minify --format=esm --target=es2020 --legal-comments=eof --outfile=../assets/site.js && cp site.css ../assets/site.css"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}
