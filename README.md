@@ -25,7 +25,7 @@
 
 ### Option 1 — Run Directly from GitHub Source (Recommended · No `.exe` · 100% Auditable)
 
-You do **not** need to trust or download an unsigned `.exe`. Run MANTIS straight from this repository on **Windows, macOS, or Linux** (requires Python 3.10+). The `pipx` and `pip` installs ship the native Zcash / StealthKEM helper for **Linux x86_64** and **Windows x86_64**. On macOS (and other CPUs) use the desktop app, or clone the repo and build the helper with `cd pq-helper && cargo build --release`, to use Zcash / StealthKEM:
+You do **not** need to trust or download an unsigned `.exe`. Run MANTIS straight from this repository on **Windows, macOS, or Linux** (requires Python 3.10+). The `pipx` and `pip` installs ship the native Zcash / StealthKEM helper for **Linux x86_64**, **Windows x86_64** and **macOS** (Apple silicon and Intel). On other CPUs, clone the repo and build the helper with `cd pq-helper && cargo build --release` to use Zcash / StealthKEM:
 
 **One-liner with `pipx` (clean isolated install):**
 
@@ -143,7 +143,7 @@ flowchart LR
 
 MANTIS v0.4 adds **StealthKEM**, a Diversified ML-KEM-1024 viewing-key scheme from Anthropic note `000012-pq-zcash`. One 32-byte viewing key mints unlimited unlinkable **1,584-byte** addresses. A sender can attach a real file (up to 25 MB), optionally add a Zcash **ZIP-321** payment URI (`zcash:<u1 or t1 address>?amount=...`), and seal both inside a post-quantum `.skem` envelope. The recipient unseals the `.skem` file locally, verifies the ML-KEM-1024 decapsulation and AES-256-GCM tag, and saves the original attachment.
 
-Open **ZCASH · STEALTH** on the deck for the centered Zcash × StealthKEM panel, or **SHIELD v0.4** / **Privacy Shield → Configure** for the Privacy Shield settings. The `pipx` / `pip` install includes the native helper for Linux x86_64 and Windows x86_64; on other systems build it with `cd pq-helper && cargo build --release`. Viewing keys stay in RAM and are never written to logs.
+Open **ZCASH · STEALTH** on the deck for the centered Zcash × StealthKEM panel, or **SHIELD v0.4** / **Privacy Shield → Configure** for the Privacy Shield settings. The `pipx` / `pip` install includes the native helper for Linux x86_64, Windows x86_64 and macOS; on other systems build it with `cd pq-helper && cargo build --release`. Viewing keys stay in RAM and are never written to logs.
 
 **New in v0.4.3:** a redesigned 3-tab hardware modal — `SEND FILE` (attach a file, optional collapsed ZEC ZIP-321 QR toggle), `OPEN .SKEM` (unseal) and `MY ADDRESS` (your `skem1_...` address with copy) — with all technical controls tucked under `⚙ ADVANCED`. One click on `SEAL & SAVE .SKEM FILE` saves the envelope straight to `Downloads` and offers `COPY FILE (CTRL+V IN TELEGRAM)`, `OPEN IN FOLDER` and **`SEND VIA SOLANA`**. Sent envelopes travel over the encrypted Share pipeline (SPL Memo) and land in the recipient's `SHARED / INCOMING` tab with a gold **`ZCASH · SKEM`** badge and a 1-click **`UNSEAL`**. Offline `.skem` files keep working exactly as before.
 

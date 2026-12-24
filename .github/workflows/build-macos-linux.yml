@@ -182,20 +182,22 @@ jobs:
             pgrep -fl "MANTIS.app/Contents/MacOS"; echo "$1: MANTIS is still running"; exit 1
           }
           t0=$(date +%s); start; echo "Window ready after $(( $(date +%s) - t0 )) s"; sleep 6
-          screencapture -x mantis-window.png && sips -Z 1100 -s format jpeg mantis-window.png --out mantis-window.jpg >/dev/null
-          echo "SHOT-BEGIN"; base64 -b 4000 -i mantis-window.jpg; echo "SHOT-END"
+          screencapture -x mantis-window.png || true
           osascript -e 'tell application "MANTIS" to activate' -e 'delay 1' -e 'tell application "System Events" to keystroke "q" using command down'
           gone "Quit with Cmd+Q"
           start; sleep 3
           pkill -9 -f mantis-desktop
           gone "Force quit"
 
-      - name: Hand over the native helper for the pip package (macOS)
+      - name: Self-test the pip / pipx install (macOS)
         if: runner.os == 'macOS'
         run: |
-          strip -x mantis/bin/mantis-pq -o /tmp/mantis-pq || cp mantis/bin/mantis-pq /tmp/mantis-pq
-          codesign -f -s - /tmp/mantis-pq; shasum -a 256 /tmp/mantis-pq; lipo -archs /tmp/mantis-pq
-          echo "HELPER-BEGIN"; gzip -9c /tmp/mantis-pq | base64 -b 4000; echo "HELPER-END"
+          python -m venv /tmp/pipcheck
+          if [ "${{ matrix.rust_target }}" = "x86_64-apple-darwin" ]; then
+            export OPENSSL_STATIC=1 OPENSSL_DIR="$(brew --prefix openssl@3)"
+          fi
+          /tmp/pipcheck/bin/pip install -q .
+          SELFTEST_NO_NETWORK=1 SELFTEST_CLI=1 python .github/scripts/selftest_backend.py /tmp/pipcheck/bin/mantis
 
       - name: Self-test the backend from the .deb (Linux)
         if: runner.os == 'Linux'

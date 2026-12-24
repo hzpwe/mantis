@@ -20,7 +20,9 @@ home, port, token = tempfile.mkdtemp(), "18977", "selftest-token"
 env = {**os.environ, "HOME": home, "MANTIS_API_TOKEN": token}
 if tor:
     env["MANTIS_TOR_BIN"] = os.path.abspath(tor)
-proc = subprocess.Popen([exe, "--no-window", "--no-tray", "--port", port], env=env, start_new_session=True)
+# the app backend and the pip command take different options for "no window"
+options = ["--no-browser"] if os.environ.get("SELFTEST_CLI") == "1" else ["--no-window", "--no-tray"]
+proc = subprocess.Popen([exe, *options, "--port", port], env=env, start_new_session=True)
 base, failed = f"http://127.0.0.1:{port}", []
 
 
