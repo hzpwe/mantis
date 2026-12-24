@@ -17,7 +17,7 @@ import urllib.request
 
 exe, tor = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "")
 home, port, token = tempfile.mkdtemp(), "18977", "selftest-token"
-env = {**os.environ, "HOME": home, "MANTIS_API_TOKEN": token}
+env = {**os.environ, "HOME": home, "USERPROFILE": home, "MANTIS_API_TOKEN": token}
 if tor:
     env["MANTIS_TOR_BIN"] = os.path.abspath(tor)
 # the app backend and the pip command take different options for "no window"

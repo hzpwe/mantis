@@ -4,7 +4,15 @@ Welcome to **MANTIS** — your private, encrypted drive backed by Solana and Arw
 
 ---
 
-## What's new in v0.4.6
+## What's new in v0.4.7
+
+- **MANTIS for Mac:** a real app in a `.dmg`, for Apple silicon (M1 and newer) and for Intel Macs.
+- **More ways to run it on Linux:** `.deb` and `.AppImage` next to the portable `.tar.gz`.
+- **Zcash and StealthKEM after `pipx` on macOS:** the native helper is now included there too.
+- **Safer closing:** if the app window crashes or is force-closed on macOS or Linux, the hidden part locks the vault and exits as well.
+- **Built-in Tor on Linux** now starts in the installed app.
+
+### Earlier in v0.4.6
 
 - **Donation address at the bottom:** the optional Solana donation address now sits in a separate line under the status bar, with **Copy** and a GitHub icon that opens https://github.com/hzpwe.
 
@@ -42,19 +50,19 @@ Because MANTIS is an open-source release compiled by GitHub Actions without a pa
 - **Zcash × StealthKEM:** official Zcash logo, a 3-step guide, real file picker, `.skem` seal / download / unseal, and Zashi / Zingo link copy.
 - **Header icons:** Tor (onion), Zcash and Shield with hover glow.
 - **8 themes**, including the new **Zcash Gold**.
-- **Installers for Windows, macOS and Linux:** `.exe` / `.msi`, `.dmg`, `.AppImage` / `.deb`. macOS Gatekeeper may say the app is from an unidentified developer (right-click → Open); on Linux, run `chmod +x` on the AppImage first.
+- **Installers for Windows, macOS and Linux:** `.exe` / `.msi`, `.dmg`, `.AppImage` / `.deb`. The app is not signed by Apple, so the first time macOS blocks it: open **System Settings → Privacy & Security** and press **Open Anyway**. On Linux, run `chmod +x` on the AppImage first.
 
 ---
 
 ## 1. Windows SmartScreen Warning ("Windows protected your PC")
 
-When you run `MANTIS_0.4.6_x64-setup.exe` for the first time, Windows may show a blue popup saying **"Windows protected your PC"**.
+When you run `MANTIS_0.4.7_x64-setup.exe` for the first time, Windows may show a blue popup saying **"Windows protected your PC"**.
 
 **Why this happens:** MANTIS is free, open-source software and is not yet signed with a paid Microsoft EV code-signing certificate. Windows shows this warning by default for every new unsigned installer until it builds reputation.
 
 **How to install safely:**
 1. First, verify the installer's SHA-256 checksum using the steps in Section 2 below so you know the file has not been tampered with.
-2. Double-click `MANTIS_0.4.6_x64-setup.exe`.
+2. Double-click `MANTIS_0.4.7_x64-setup.exe`.
 3. On the blue **"Windows protected your PC"** window, click **"More info"** (the underlined link under the warning text).
 4. A new button appears at the bottom — click **"Run anyway"** to launch the MANTIS installer.
 
@@ -68,17 +76,17 @@ Download `SHA256SUMS.txt` from the [GitHub Release page](https://github.com/hzpw
 
 **Windows (PowerShell):**
 ```powershell
-Get-FileHash "$env:USERPROFILE\Downloads\MANTIS_0.4.6_x64-setup.exe" -Algorithm SHA256
+Get-FileHash "$env:USERPROFILE\Downloads\MANTIS_0.4.7_x64-setup.exe" -Algorithm SHA256
 ```
 
 **macOS (Terminal):**
 ```bash
-shasum -a 256 ~/Downloads/MANTIS_0.4.6_x64-setup.exe
+shasum -a 256 ~/Downloads/MANTIS_0.4.7_x64-setup.exe
 ```
 
 **Linux (Terminal):**
 ```bash
-sha256sum ~/Downloads/MANTIS_0.4.6_x64-setup.exe
+sha256sum ~/Downloads/MANTIS_0.4.7_x64-setup.exe
 ```
 
 Compare the 64-character hex string printed by your computer with the matching line in `SHA256SUMS.txt`. They must match character for character (uppercase and lowercase letters are equivalent). If they do not match, delete the file and download it again from the official release.

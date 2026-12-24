@@ -367,5 +367,5 @@ def helper_status() -> dict[str, Any]:
         "algorithm": "StealthKEM Diversified ML-KEM-1024",
         "addr_bytes": ADDR_BYTES,
         "ct_bytes": CT_BYTES,
-        "version": "0.4.6",
+        "version": "0.4.7",
     }

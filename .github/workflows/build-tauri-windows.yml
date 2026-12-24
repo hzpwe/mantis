@@ -2,6 +2,11 @@ name: Build MANTIS Native Tauri App (Windows)
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Attach the finished files to this release (a draft is fine), e.g. v0.4.7"
+        required: false
+        default: ""
   push:
     tags:
       - "v*"
@@ -110,17 +115,47 @@ jobs:
           path: release-artifacts/*
           retention-days: 30
 
-      - name: Attach installers to GitHub Release (tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Install the finished .exe, self-test it, open the window and close it
         shell: pwsh
+        run: |
+          $setup = (Get-Item "release-artifacts\*-setup.exe").FullName
+          Start-Process -FilePath $setup -ArgumentList "/S" -Wait
+          $app = "$env:LOCALAPPDATA\MANTIS"
+          Get-ChildItem $app -Recurse -Include *.exe | ForEach-Object { $_.FullName }
+          python .github/scripts/selftest_backend.py "$app\mantis-backend.exe" "$app\resources\tor\tor.exe"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Start-Process -FilePath "$app\mantis-desktop.exe"
+          $up = $false
+          foreach ($i in 1..60) {
+            try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 http://127.0.0.1:18742/; if ($r.Content -match "MANTIS") { $up = $true; break } } catch {}
+            Start-Sleep -Seconds 1
+          }
+          if (-not $up) { throw "The app window backend did not come up" }
+          Start-Sleep -Seconds 8
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\windows-window.png")
+          (Get-Process mantis-desktop).CloseMainWindow() | Out-Null
+          Start-Sleep -Seconds 8
+          $left = Get-Process mantis-desktop, mantis-backend, tor -ErrorAction SilentlyContinue
+          if ($left) { $left | Format-Table; throw "MANTIS is still running after its window was closed" }
+          Write-Host "Window opened and closed, nothing keeps running"
+
+      - name: Upload the window screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MANTIS-tauri-windows-x64-check
+          path: windows-window.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Attach installers to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          $tag = "${{ github.ref_name }}"
-          $assets = Get-ChildItem -Path "release-artifacts\*" | ForEach-Object { $_.FullName }
-          gh release view $tag 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            gh release create $tag @assets --title "MANTIS $tag (Native Tauri)" --notes "Automated Windows Tauri v2 build from GitHub Actions. Verify checksums in SHA256SUMS.txt."
-          } else {
-            gh release upload $tag @assets --clobber
-          }
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: bash .github/scripts/attach_to_release.sh release-artifacts

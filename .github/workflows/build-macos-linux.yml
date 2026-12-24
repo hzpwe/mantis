@@ -2,6 +2,11 @@ name: Build MANTIS Native Tauri App (macOS + Linux)
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Attach the finished files to this release (a draft is fine), e.g. v0.4.7"
+        required: false
+        default: ""
   push:
     tags:
       - "v*"
@@ -93,7 +98,7 @@ jobs:
         run: |
           mkdir -p src-tauri/binaries
           cp -f dist/MANTIS "src-tauri/binaries/${{ matrix.sidecar_name }}"
-          chmod +x "src-tauri/binaries/${{ matrix.sidecar_name }}"
+          chmod 755 "src-tauri/binaries/${{ matrix.sidecar_name }}"
           ls -lh "src-tauri/binaries/${{ matrix.sidecar_name }}"
 
       - name: Download and verify official Tor Expert Bundle 16.0.4
@@ -105,7 +110,7 @@ jobs:
           mkdir -p /tmp/tor-extract
           tar -xzf /tmp/tor-expert-bundle.tar.gz -C /tmp/tor-extract
           cp -rf /tmp/tor-extract/tor/* src-tauri/resources/tor/
-          chmod +x src-tauri/resources/tor/tor || true
+          chmod -R u+rwX,go+rX src-tauri/resources/tor && chmod 755 src-tauri/resources/tor/tor
           ls -lh src-tauri/resources/tor
 
       - name: Cache Rust build artifacts
@@ -127,6 +132,16 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then export LD_LIBRARY_PATH="$PWD/resources/tor"; fi
           npx --yes @tauri-apps/cli@2 build --verbose --target ${{ matrix.rust_target }}
+
+      - name: Pack the portable Linux bundle (.tar.gz)
+        if: runner.os == 'Linux'
+        run: |
+          v="$(python -c 'import json;print(json.load(open("src-tauri/tauri.conf.json"))["version"])')"
+          d="MANTIS-$v-linux-x64"; mkdir -p "$d/bin" "$d/tor"
+          cp dist/MANTIS "$d/MANTIS"; cp mantis/bin/mantis-pq "$d/bin/"; cp -r /tmp/tor-extract/tor/* "$d/tor/"
+          cp packaging/linux/launch-mantis.sh "$d/"; sed "s/@VERSION@/$v/g" packaging/linux/README-LINUX.txt > "$d/README-LINUX.txt"
+          chmod +x "$d/MANTIS" "$d/bin/mantis-pq" "$d/tor/tor" "$d/launch-mantis.sh"
+          mkdir -p release-artifacts; tar -czf "release-artifacts/MANTIS_${v}_linux_x64.tar.gz" "$d"
 
       - name: Collect installers and compute SHA-256 checksums
         run: |
@@ -206,6 +221,28 @@ jobs:
           dpkg -L "$(dpkg-deb -f release-artifacts/*.deb Package)" | grep -E 'bin/|tor' | head -20
           python .github/scripts/selftest_backend.py /usr/bin/mantis-backend "$(find /usr/lib -path '*tor/tor' -type f | head -1)"
 
+      - name: Self-test the portable bundle, then open the AppImage and .deb windows (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir /tmp/portable && tar -xzf release-artifacts/*.tar.gz -C /tmp/portable --strip-components 1
+          python .github/scripts/selftest_backend.py /tmp/portable/launch-mantis.sh
+          python .github/scripts/selftest_backend.py /tmp/portable/MANTIS /tmp/portable/tor/tor
+          sudo apt-get install -y xvfb imagemagick >/dev/null
+          chmod +x release-artifacts/*.AppImage
+          export DISPLAY=:77 APPIMAGE_EXTRACT_AND_RUN=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
+          Xvfb :77 -screen 0 1366x900x24 >/dev/null 2>&1 & sleep 2
+          show() {
+            "$2" >/tmp/$1.log 2>&1 &
+            for i in $(seq 1 60); do curl -fsS -m 3 -o /dev/null http://127.0.0.1:18742/ 2>/dev/null && break; sleep 1; done
+            curl -fsS http://127.0.0.1:18742/ | grep -c MANTIS || { tail -20 /tmp/$1.log; exit 1; }
+            sleep 8; import -window root "linux-window-$1.png"
+            pkill -9 -x mantis-desktop || pkill -9 -f mantis-desktop
+            for i in $(seq 1 15); do pgrep -f mantis-backend >/dev/null || { echo "$1: window opened, nothing keeps running"; return 0; }; sleep 1; done
+            echo "$1: MANTIS is still running"; exit 1
+          }
+          show appimage "$(ls -d "$PWD"/release-artifacts/*.AppImage)"
+          show deb /usr/bin/mantis-desktop
+
       - name: Upload the window screenshot and the native helper
         if: always()
         uses: actions/upload-artifact@v4
@@ -213,6 +250,7 @@ jobs:
           name: ${{ matrix.artifact }}-check
           path: |
             mantis-window.png
+            linux-window-*.png
             mantis/bin/mantis-pq
           if-no-files-found: ignore
           retention-days: 7
@@ -224,14 +262,27 @@ jobs:
           path: release-artifacts/*
           retention-days: 30
 
-      - name: Attach installers to GitHub Release (tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach installers to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: bash .github/scripts/attach_to_release.sh release-artifacts "SHA256SUMS-${{ matrix.artifact }}.txt"
+
+  checksums:
+    name: One SHA256SUMS.txt for every file of the release
+    needs: build-tauri-unix
+    if: always() && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Collect the checksums of all attached files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          tag="${{ github.ref_name }}"
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" release-artifacts/* --title "MANTIS $tag" --notes "Automated macOS/Linux Tauri v2 build from GitHub Actions. Verify checksums in SHA256SUMS.txt."
-          else
-            gh release upload "$tag" release-artifacts/* --clobber
-          fi
+          # the Windows build runs in its own workflow, give it time to finish
+          for i in $(seq 1 40); do gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.msi$' && break; sleep 30; done
+          mkdir files && cd files && gh release download "$TAG" --pattern 'MANTIS_*'
+          sha256sum MANTIS_* | tee SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber

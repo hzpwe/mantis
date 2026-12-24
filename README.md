@@ -1,9 +1,9 @@
 <p align="center"><img src="docs/banner.png" width="100%" alt="MANTIS — Post-Quantum Encrypted Virtual Drive on Solana"></p>
 
 <p align="center">
-  <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.6"><img src="https://img.shields.io/badge/STATUS-EARLY_PUBLIC_BETA-D4A843?style=for-the-badge&labelColor=1B1F1B" alt="Status: Early Public Beta"></a>
-  <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.6"><img src="https://img.shields.io/badge/RELEASE-v0.4.6-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="Release v0.4.6"></a>
-  <a href="https://github.com/hzpwe/mantis/actions"><img src="https://img.shields.io/badge/TESTS-148_PASSING-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="148 Passing Tests"></a>
+  <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.7"><img src="https://img.shields.io/badge/STATUS-EARLY_PUBLIC_BETA-D4A843?style=for-the-badge&labelColor=1B1F1B" alt="Status: Early Public Beta"></a>
+  <a href="https://github.com/hzpwe/mantis/releases/tag/v0.4.7"><img src="https://img.shields.io/badge/RELEASE-v0.4.7-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="Release v0.4.7"></a>
+  <a href="https://github.com/hzpwe/mantis/actions"><img src="https://img.shields.io/badge/TESTS-152_PASSING-4A5D3F?style=for-the-badge&labelColor=1B1F1B" alt="152 Passing Tests"></a>
   <a href="#security"><img src="https://img.shields.io/badge/TOKEN-NONE-2C3528?style=for-the-badge&labelColor=1B1F1B" alt="No Official Token"></a>
   <a href="https://github.com/hzpwe/mantis/issues"><img src="https://img.shields.io/badge/BUGS_%26_FEEDBACK-GITHUB_ISSUES-30363D?style=for-the-badge&labelColor=1B1F1B" alt="Report Bugs on GitHub Issues"></a>
   <a href="https://x.com/hzpwe_"><img src="https://img.shields.io/badge/X-@HZPWE__-30363D?style=for-the-badge&labelColor=1B1F1B" alt="X @hzpwe_"></a>
@@ -13,7 +13,7 @@
 
 <p align="center"><a href="https://mantis-drive.vercel.app"><b>Website: mantis-drive.vercel.app</b></a></p>
 
-<p align="center"><b>Status: Early Public Beta (v0.4.6 — Working Preview)</b> — first public stage under active development. Core features work today (148 automated tests: 142 Python + 6 Rust), but expect rough edges and do not rely on it as your only backup for irreplaceable files yet. Not yet audited by a third-party security firm.</p>
+<p align="center"><b>Status: Early Public Beta (v0.4.7 — Working Preview)</b> — first public stage under active development. Core features work today (152 automated tests: 146 Python + 6 Rust), but expect rough edges and do not rely on it as your only backup for irreplaceable files yet. Not yet audited by a third-party security firm.</p>
 
 <p align="center"><b>Found a bug, glitch, or have an idea?</b> Open a <a href="https://github.com/hzpwe/mantis/issues"><b>GitHub Issue</b></a> or message <a href="https://x.com/hzpwe_"><b>@hzpwe_ on X</b></a>.</p>
 
@@ -77,15 +77,19 @@ build-tauri-windows.bat
 
 | File | What it is |
 |---|---|
-| `MANTIS_0.4.6_x64-setup.exe` | Windows NSIS installer (with bundled Tor Expert Bundle) |
-| `MANTIS_0.4.6_x64_en-US.msi` | Windows MSI package (for managed installs) |
-| `MANTIS_0.4.6_linux_x64.tar.gz` | Linux x64 portable bundle (MANTIS binary + `mantis-pq` + verified Tor Expert Bundle 16.0.4); extract and run `./launch-mantis.sh` |
+| `MANTIS_0.4.7_x64-setup.exe` | Windows NSIS installer (with bundled Tor Expert Bundle) |
+| `MANTIS_0.4.7_x64_en-US.msi` | Windows MSI package (for managed installs) |
+| `MANTIS_0.4.7_aarch64.dmg` | macOS app for Apple silicon (M1 and newer, macOS 11+, with bundled Tor) |
+| `MANTIS_0.4.7_x64.dmg` | macOS app for Intel Macs (macOS 11+, with bundled Tor) |
+| `MANTIS_0.4.7_amd64.deb` | Linux x64 package for Debian / Ubuntu (with bundled Tor) |
+| `MANTIS_0.4.7_amd64.AppImage` | Linux x64 single file: `chmod +x`, then run (with bundled Tor) |
+| `MANTIS_0.4.7_linux_x64.tar.gz` | Linux x64 portable bundle (MANTIS binary + `mantis-pq` + verified Tor Expert Bundle 16.0.4); extract and run `./launch-mantis.sh` |
 | `SHA256SUMS.txt` | SHA-256 checksums |
 
 Verify before running:
 
 ```bat
-certutil -hashfile MANTIS_0.4.6_x64-setup.exe SHA256
+certutil -hashfile MANTIS_0.4.7_x64-setup.exe SHA256
 ```
 
 ### Windows SmartScreen & Smart App Control
@@ -169,7 +173,7 @@ Open the **SECURITY** tab (or click the **TOR** pill / **Privacy Shield → Conf
 ## Platform support
 
 - **From source (`pipx` / `pip` / `run-windows.bat` / `./run.sh`):** Windows, macOS, and Linux (Python 3.10+).
-- **Prebuilt release downloads (v0.4.6):** Windows 10/11 x64 native Tauri installers (`.exe` / `.msi`) built by GitHub Actions, and a Linux x64 portable bundle (`.tar.gz`). macOS and Linux users can also run MANTIS from source (**Option 1**).
+- **Prebuilt release downloads (v0.4.7):** Windows 10/11 x64 (`.exe` / `.msi`), macOS 11+ for Apple silicon and Intel (`.dmg`), and Linux x64 (`.deb`, `.AppImage`, portable `.tar.gz`), all built and self-tested by GitHub Actions. The macOS app is not signed by Apple: on first launch open **System Settings → Privacy & Security** and press **Open Anyway**.
 
 ## Falcon helper (optional)
 

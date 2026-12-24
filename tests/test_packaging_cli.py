@@ -18,7 +18,7 @@ def test_pyproject_toml_valid_and_has_mantis_entrypoint():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     proj = data["project"]
     assert proj["name"] == "mantis-drive"
-    assert proj["version"] == "0.4.6"
+    assert proj["version"] == "0.4.7"
     assert proj["scripts"]["mantis"] == "mantis.cli:main"
     pkg_data = data["tool"]["setuptools"]["package-data"]
     assert "panel.html" in pkg_data["mantis"]
@@ -30,7 +30,7 @@ def test_cli_parser_and_version():
     import mantis
     from mantis.cli import build_parser
 
-    assert mantis.__version__ == "0.4.6"
+    assert mantis.__version__ == "0.4.7"
     p = build_parser()
     args = p.parse_args(["--no-browser", "--port", "18765", "--network", "devnet"])
     assert args.no_browser is True
