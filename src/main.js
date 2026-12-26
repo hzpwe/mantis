@@ -69,10 +69,16 @@ async function boot() {
   tween = { from: ID.dust, t: 0, d: calm ? .01 : 2.6 }; tryIt(textShape, N); pointer();
   if (still) { window.__frame = (y, t = 6, o = {}) => { root.style.scrollBehavior = 'auto'; scrollTo(0, y); SY = y; tween = null; Object.assign(ptr, { force: 0 }, o.ptr || {}); if (o.drag != null) drag.ry = o.drag; if (o.state) textState = o.state; if (o.scr != null) burst = o.scr; if (o.hover != null) for (let i = 0; i < 30; i++) wall.hover(o.hover, true), wall.update(.03, t, ptr, innerHeight, true); tNow = t; frame(0, true); return new Promise((r) => requestAnimationFrame(() => { sw.render(); r(); })); }; document.title = 'ready'; return; }
   if (location.hash.length > 1) { const t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(() => { measure(); scrollTo(0, t.offsetTop + (t.querySelector('.stick') ? (t.offsetHeight - innerHeight) * .5 : 0)); }, 60); }
-  let last = performance.now(), slow = 0, q = 0, D = Math.min(devicePixelRatio, big ? 1.75 : 2);
-  const loop = (n) => { requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000), raw = n - last; last = n; if (document.hidden) return; tNow += dt * (calm ? 0 : 1); frame(dt); sw.render();
-    // a slower computer gets fewer pixels, then no glow, then no reflection
-    slow = slow * .95 + (raw > 24 ? 1 : 0) * .05; if (slow > .6 && q < 4 && tNow > 3) { q++; slow = 0; if (q == 1) resize(D = Math.max(1, D * .75)); else if (q == 2) resize(D = 1); else if (q == 3) sw.mirror.visible = false; else sw.setBloom(false); } };
+  // a slower computer gets fewer pixels, then no reflection, then no glow; if that changes nothing, the browser is the limit and everything comes back
+  const D = Math.min(devicePixelRatio, big ? 1.75 : 2), set = (n) => { q = n; resize([D, Math.max(1, D * .75), 1, 1, 1][n]); sw.mirror.visible = big && n < 3; sw.setBloom(n < 4); };
+  let last = performance.now(), q = 0, sum = 0, cnt = 0, base = 0, good = 0, ups = 0, lock = false;
+  const loop = (n) => {
+    requestAnimationFrame(loop); const raw = n - last, dt = Math.min(.05, raw / 1000); last = n; if (document.hidden) return; tNow += calm ? 0 : dt; frame(dt); sw.render();
+    if (raw > 120) { sum = cnt = 0; return; }            // the tab was covered or paused, that says nothing about the computer
+    sum += raw; if (++cnt < 70 || tNow < 3 && !calm) return; const avg = sum / cnt; sum = cnt = 0; if (lock) return;
+    if (avg > 23) { good = 0; if (!q) base = avg; if (q < 4) set(q + 1); else if (avg > base * .85) { lock = true; set(0); } else lock = true; }
+    else if (q && avg < 15 && ++good > 5 && ups < 2) { good = 0; ups++; set(q - 1); }
+  };
   requestAnimationFrame(loop);
 }
 let DPR; function resize(d) { if (typeof d == 'number') DPR = d; sw.size(innerWidth, innerHeight, DPR); }
